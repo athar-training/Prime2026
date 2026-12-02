@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ATHAR PRIME 02 — «الشبكة الحية» (Living Grid) — 30s</title>
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root{--bg:#F5F4F9;--ink:#3D1A6E;--purple:#6B3FA0;--teal:#00B4AA;--mute:#9388B3;--lav:#E9E2F4;--mint:#D9F2EE}
+  html,body,#stage{background:var(--bg)}
+  .mod{position:absolute;left:0;top:0;overflow:hidden;z-index:2}
+  .lay{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
+  .lay img{position:absolute;left:0;top:0;max-width:none}
+  .ov{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
+  .wd{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;opacity:0;transform-origin:100% 50%;z-index:3}
+  #chip{position:absolute;left:0;top:0;width:196px;height:98px;border-radius:0;background:var(--ink);z-index:3;display:flex;align-items:center;justify-content:center;opacity:0}
+  #chip img{width:146px;display:block}
+  .gfx{position:absolute;left:0;top:0;z-index:3}
+  #play{width:0;height:0;border-style:solid;border-width:22px 0 22px 36px;border-color:transparent transparent transparent var(--ink);opacity:0}
+  #trk{height:8px;background:var(--lav);opacity:0}
+  #prg{height:8px;background:var(--teal);opacity:0}
+  #strike{height:6px;background:var(--teal);z-index:4;width:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="chip"><img src="../../shared/brand/logo-white.png"></div>
+  <div class="gfx" id="play"></div><div class="gfx" id="trk"></div><div class="gfx" id="prg"></div><div class="gfx" id="strike"></div>
+</div>
+<script src="../../shared/vendor/gsap.min.js"></script>
+<script src="../../shared/vendor/CustomEase.min.js"></script>
+<script>
+gsap.registerPlugin(CustomEase);
+window.DURATION = 30;
+const $ = s => document.querySelector(s), stage = $('#stage');
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', bg:'#F5F4F9', lav:'#E9E2F4', mint:'#D9F2EE', white:'#FFFFFF' };
+const EZ = {
+  out:  CustomEase.create('out', '0.16,1,0.3,1'),
+  io:   CustomEase.create('io', '0.8,0,0.14,1'),               // grid moves: decisive, no overshoot
+  inn:  CustomEase.create('inn', '0.7,0,0.84,0'),
+  soft: CustomEase.create('soft', '0.45,0,0.2,1'),
+};
+const WK = '../../shared/works/', HI = '../../shared/works_hi/';
+
+/* ---------- grid: every module is a rect; its works are layers that can slide or be wiped ---------- */
+const X0 = 32, X1 = 1048, FW = 1016, G = 12, CW = (FW - 2*G)/3, Y1 = 1888;
+const xA = X1 - CW, xB = X0 + CW + G, xC = X0;                  // reading order: A (right) → B → C (left)
+const MOD = {}, ORDER = [];
+function mod(id, color, layers = [], over = C.mint){
+  const e = document.createElement('div'); e.className = 'mod'; e.style.background = color;
+  const m = { id, e, s:{ x:0, y:0, w:0, h:0, o:1, c2:0, fl:0 }, layers:[] };
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.style.background = over; e.appendChild(ov); m.ov = ov;
+  layers.forEach(([src, ar, o]) => {
+    const le = document.createElement('div'); le.className = 'lay'; const img = new Image(); img.src = src; le.appendChild(img); e.appendChild(le);
+    m.layers.push({ le, img, ar, s:Object.assign({ ox:0, oy:0, z:1, fx:.5, fy:.5, ct:0, cb:0, o:1 }, o) });
+  });
+  const fl = document.createElement('div'); fl.className = 'ov'; fl.style.background = '#FFFFFF'; e.appendChild(fl); m.flash = fl;
+  stage.appendChild(e); MOD[id] = m; ORDER.push(m); return m;
+}
+function placeMod(m){
+  const s = m.s;
+  if (s.w < .5 || s.h < .5 || s.o <= 0) { m.e.style.opacity = 0; return; }
+  Object.assign(m.e.style, { opacity:s.o, width:s.w+'px', height:s.h+'px', transform:`translate(${s.x}px,${s.y}px)` });
+  m.ov.style.opacity = s.c2; m.flash.style.opacity = s.fl;
+  m.layers.forEach(l => { const q = l.s;
+    if (q.o <= 0 || Math.abs(q.ox) >= 1 || Math.abs(q.oy) >= 1 || q.ct + q.cb >= 1) { l.le.style.opacity = 0; return; }
+    l.le.style.opacity = q.o; l.le.style.transform = `translate(${q.ox*s.w}px,${q.oy*s.h}px)`;
+    l.le.style.clipPath = (q.ct || q.cb) ? `inset(${(q.ct*s.h).toFixed(2)}px 0px ${(q.cb*s.h).toFixed(2)}px 0px)` : 'none';
+    const cw = Math.max(s.w, s.h*l.ar)*q.z, ch = cw/l.ar;
+    const lx = Math.min(0, Math.max(s.w-cw, s.w/2 - q.fx*cw)), ty = Math.min(0, Math.max(s.h-ch, s.h/2 - q.fy*ch));
+    l.img.style.width = cw+'px'; l.img.style.height = ch+'px'; l.img.style.transform = `translate(${lx}px,${ty}px)`; });
+}
+const A = mod('A', C.lav, [[WK+'RT_AI41.jpg', 1281/1800, { fx:.56, fy:.52, z:1.3 }], [WK+'FO_AI06.jpg', 1206/1613, { fx:.47, fy:.56, oy:1 }]]);
+const B = mod('B', C.lav, [[WK+'RT_AI05.jpg', .8, { fx:.5, fy:.42, z:1.3 }], [WK+'RT_AI24.jpg', 1439/1800, { fx:.66, fy:.56, oy:1 }], [WK+'BS_PS01.jpg', 1024/1536, { fx:.5, fy:.6, oy:1 }]]);
+const Cc = mod('C', C.lav, [[WK+'FO_AI02.jpg', 1206/1613, { fx:.7, fy:.36, z:1.3 }], [WK+'IH_PS02.jpg', .8, { fx:.52, fy:.55, oy:1 }]]);
+const T = mod('T', C.lav, [], C.white);
+const M = mod('M', C.lav, [[WK+'MZ_PS02.jpg', 1122/1402, { fx:.5, fy:.5, z:1.12 }], [HI+'HA_AI02.jpg', 2401/3000, { oy:1 }], [HI+'RT_AI07.jpg', 2133/3000, { oy:1 }], [HI+'FO_PS02.jpg', 2134/3000, { oy:1 }], [WK+'SA_PS14.jpg', 1012/1800, { oy:1 }]], C.lav);
+const K = mod('K', C.white, [[HI+'HA_AI02.jpg', 2401/3000, { oy:-1, z:2.5, fx:.775, fy:.78 }], [HI+'RT_AI07.jpg', 2133/3000, { oy:-1, z:2.3, fx:.42, fy:.42 }], [HI+'FO_PS02.jpg', 2134/3000, { oy:-1, z:2.2, fx:.5, fy:.6 }], [WK+'SA_PS14.jpg', 1012/1800, { oy:-1, z:1.3, fx:.3, fy:.22 }]], C.white);
+const N = mod('N', C.lav, [[HI+'HA_AI02.jpg', 2401/3000, { z:1.5, fx:.5, fy:.2 }], [HI+'RT_AI07.jpg', 2133/3000, { z:1.7, fx:.7, fy:.2, ox:-1 }], [HI+'FO_PS02.jpg', 2134/3000, { z:1.6, fx:.45, fy:.13, ox:-1 }]]);
+// caps: a slim strip over each column = one month; month one is split in two halves (two weeks)
+const Q = [mod('Q0', C.lav, [], C.teal), mod('Q1', C.lav, [], C.purple), mod('Q2', C.lav, [], C.purple), mod('Q3', C.lav, [], C.purple)], CAP = { h:0, p0:0 };
+const DL = mod('DL', C.mint), CTA = mod('CTA', C.ink);
+// initial rects
+Object.assign(A.s,  { x:xA, y:32,  w:CW, h:700 });
+Object.assign(B.s,  { x:xB, y:542, w:CW, h:700 });
+Object.assign(Cc.s, { x:xC, y:32,  w:CW, h:560 });
+Object.assign(T.s,  { x:X0, y:32,  w:FW, h:0 });
+Object.assign(M.s,  { x:X0, y:1000, w:FW, h:0 });
+Object.assign(K.s,  { x:X0, y:1012, w:FW, h:0 });
+Object.assign(N.s,  { x:X0, y:1888, w:FW, h:0 });
+Object.assign(DL.s, { x:X0, y:972, w:FW, h:0 });
+Object.assign(CTA.s,{ x:X0, y:1132, w:FW, h:0 });
+
+/* ---------- typography ---------- */
+const LINES = {};
+function line(id, words, o){
+  const L = { id, o, words:[], X:o.x, cy:o.cy, shift:0, par:o.parent || null };
+  words.forEach((txt,i) => {
+    const d = document.createElement('div'); d.className = 'wd'; d.textContent = txt;
+    d.style.fontSize = o.size+'px'; d.style.fontWeight = (o.weights && o.weights[i]) || o.weight; d.style.color = (o.colors && o.colors[i]) || o.color;
+    if (o.z) d.style.zIndex = o.z;
+    (L.par ? L.par.e : stage).appendChild(d); L.words.push({ d, a:0, dy:0, bl:0, sc:1 });
+  });
+  LINES[id] = L; return L;
+}
+function measure(){
+  for (const L of Object.values(LINES)) {
+    const gap = L.o.gap || L.o.size*0.27; let x = 0;
+    L.words.forEach(w => { const r = w.d.getBoundingClientRect(); w.w = r.width; w.h = r.height; w.off = x; x += r.width + gap; });
+    L.total = k => { const w = L.words[k-1]; return w ? w.off + w.w : 0; };
+    if (L.o.centerFull) L.shift = L.total(L.words.length)/2;
+    if (L.o.left != null) L.X = L.o.left + L.total(L.words.length);           // left-aligned block (still grows right→left)
+  }
+}
+function placeLine(L){
+  const px = L.par ? L.par.s.x : 0, py = L.par ? L.par.s.y : 0;
+  L.words.forEach(w => {
+    w.d.style.opacity = w.a; if (w.a <= 0) return;
+    const xr = L.X + L.shift - w.off;
+    w.d.style.transform = `translate(${xr - w.w - px}px,${L.cy - w.h/2 + w.dy - py}px) scale(${w.sc})`;
+    w.d.style.filter = w.bl > 0.05 ? `blur(${w.bl}px)` : 'none';
+  });
+}
+const TX = 1000;                                                   // right text edge inside the top module
+const T1  = line('T1',  ['تطبيقات','متدربينا'],          { size:64, weight:700, color:C.ink, x:X1, cy:1334 });
+const H2  = line('H2',  ['بعد','أسبوعين','فقط'],         { size:104, weight:800, color:C.ink, colors:[C.ink,C.teal,C.ink], x:TX, cy:440, parent:T });
+const H3a = line('H3a', ['ولسّا','ما','كملنا'],           { size:54, weight:600, color:C.mute, x:TX, cy:318, parent:T });
+const H3b = line('H3b', ['الثلاثة','أشهر'],              { size:104, weight:800, color:C.ink, x:TX, cy:440, parent:T });
+const LB  = line('LB',  ['أسبوعين'],                    { size:38, weight:700, color:C.teal, x:TX, cy:560, parent:T });
+const H4a = line('H4a', ['الفرصة','ما','راحت','عليك'],    { size:84, weight:800, color:C.ink, x:TX, cy:440, parent:T });
+const H4b = line('H4b', ['تقدر','تكمّل','معاهم'],         { size:84, weight:800, color:C.purple, x:TX, cy:440, parent:T });
+const H5a = line('H5a', ['متبقّي'],                      { size:56, weight:600, color:C.mute, x:TX, cy:438, parent:T });
+const H5b = line('H5b', ['شهرين','ونص'],                { size:136, weight:800, color:C.purple, x:TX, cy:592, parent:T });
+const H5c = line('H5c', ['على','انتهاء','المعسكر'],       { size:46, weight:600, color:C.mute, x:TX, cy:744, parent:T });
+const H6a = line('H6a', ['وتقدر','تشوف'],                { size:46, weight:600, color:C.mute, x:TX, cy:292, parent:T });
+const H6b = line('H6b', ['تسجيل','الدورات','السابقة'],    { size:76, weight:800, color:C.ink, x:TX, cy:384, parent:T });
+const D1  = line('D1',  ['مو','أعمال','مدربين'],          { size:66, weight:800, color:C.ink, colors:[C.purple,C.ink,C.ink], x:TX, cy:262, parent:T });
+const D2  = line('D2',  ['ولا','مصممين','محترفين'],        { size:66, weight:800, color:C.ink, colors:[C.purple,C.ink,C.ink], x:TX, cy:344, parent:T });
+const E1  = line('E1',  ['تطبيقات','فعلية','للمتدربين'],   { size:76, weight:800, color:C.ink, colors:[C.ink,C.teal,C.ink], x:TX, cy:306, parent:T });
+const BR  = line('BR',  ['معسكر','المصمم','المحترف','PRIME'], { size:46, weight:700, color:C.ink, x:TX, cy:410, parent:T });
+const PO1 = line('PO1', ['من'],     { size:44, weight:600, color:C.mute, x:0, cy:606 });
+const PO2 = line('PO2', ['٢٦٦٠'],   { size:120, weight:800, color:C.ink, x:0, cy:772 });
+const PN1 = line('PN1', ['إلى'],    { size:44, weight:600, color:C.mute, x:0, cy:606 });
+const PN2 = line('PN2', ['١٣٩٦'],   { size:150, weight:800, color:C.ink, x:0, cy:766 });
+const PN3 = line('PN3', ['ريال'],   { size:48, weight:700, color:C.ink, x:0, cy:790 });
+const DL1 = line('DL1', ['عروض','البلاك','فرايدي'],        { size:46, weight:700, color:C.ink, x:TX, cy:1046 });
+const DL2 = line('DL2', ['لمدة','يومين','فقط'],           { size:46, weight:700, color:C.ink, colors:[C.ink,'#008F87',C.ink], left:80, cy:1046 });
+const CT  = line('CT',  ['سجل','الآن'],                   { size:72, weight:800, color:'#FFFFFF', x:540, cy:1231, centerFull:true });
+
+const G6 = { play:0, trk:0, p:0 }, STK = { p:0 }, CHIP = { o:0, dy:20 };
+function placeGfx(){
+  const k = K.s;                                                    // scrubber lives inside K while K is the player strip
+  Object.assign($('#play').style, { opacity:G6.play, transform:`translate(${k.x + k.w - 92}px,${k.y + k.h/2 - 22}px)` });
+  const tw = k.w - 190, tx = k.x + 56, ty = k.y + k.h/2 - 4;
+  Object.assign($('#trk').style, { opacity:G6.trk, width:tw+'px', transform:`translate(${tx}px,${ty}px)` });
+  Object.assign($('#prg').style, { opacity:G6.trk, width:tw*G6.p+'px', transform:`translate(${tx + tw*(1-G6.p)}px,${ty}px)` });   // fills right→left
+  const o = PO2.words[0], xr = PO2.X, sw = (o.w*o.sc + 24)*STK.p;
+  Object.assign($('#strike').style, { width:sw+'px', transform:`translate(${xr + 12 - sw}px,${PO2.cy + 4}px)` });
+  Object.assign($('#chip').style, { opacity:CHIP.o, transform:`translate(${TX-196}px,${262 + CHIP.dy}px)` });
+}
+function placeCaps(){
+  const h = CAP.h, y = A.s.y - h - 12, half = A.s.w/2;
+  Object.assign(Q[0].s, { x:A.s.x + half + half*(1-CAP.p0), y, w:half*CAP.p0, h });   // teal half grows from the right edge
+  Object.assign(Q[1].s, { x:A.s.x, y, w:half*2 - half*CAP.p0, h });
+  Object.assign(Q[2].s, { x:B.s.x, y, w:B.s.w, h }); Object.assign(Q[3].s, { x:Cc.s.x, y, w:Cc.s.w, h });
+  Q[0].s.c2 = 1;
+}
+function render(){
+  placeCaps();
+  // price text follows its module (right edge − padding)
+  const pad = 44; PO1.X = PO2.X = M.s.x + M.s.w - pad; PN1.X = PN2.X = K.s.x + K.s.w - pad; PN3.X = PN2.X - PN2.words[0].w*PN2.words[0].sc - 22;
+  ORDER.forEach(placeMod); for (const L of Object.values(LINES)) placeLine(L); placeGfx();
+}
+
+/* ---------- choreography (music 100 BPM → eighth-note grid every 0.3 s) ---------- */
+const tl = gsap.timeline({ paused:true, defaults:{ ease:EZ.out } });
+window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
+const wIn  = (L,i,t,d=.36) => tl.fromTo(L.words[i], { a:0, dy:24, bl:12 }, { a:1, dy:0, bl:0, duration:d, ease:EZ.out, immediateRender:false }, t);
+const wOut = (L,i,t,d=.22,dy=-18) => tl.to(L.words[i], { a:0, dy, bl:10, duration:d, ease:EZ.inn }, t);
+const lIn  = (L,t,st=.07,d=.36) => L.words.forEach((w,i) => wIn(L,i,t+i*st,d));
+const lOut = (L,t,d=.2) => L.words.forEach((w,i) => wOut(L,i,t+i*.016,d));
+const R = (m,t,r,d=.56,e=EZ.io) => tl.to(m.s, Object.assign({ duration:d, ease:e }, r), t);
+const cols = (t, y, h, wA, wB, wC, d=.56) => {                      // three columns, any proportions
+  wA = wA ?? CW; wB = wB ?? CW; wC = wC ?? CW;
+  R(Cc, t+.04, { x:X0, y, w:wC, h }, d); R(B, t+.02, { x:X0+wC+G, y, w:wB, h }, d); R(A, t, { x:X0+wC+G+wB+G, y, w:wA, h }, d);
+};
+const lay = (m,i) => m.layers[i].s;
+
+function build(){
+  /* 1 · 0.0 — three works arrive as three columns, each from its own direction */
+  tl.to(A.s,  { h:1210, duration:.62, ease:EZ.out }, 0);
+  tl.to(B.s,  { y:32, h:1210, duration:.62, ease:EZ.out }, .06);
+  tl.to(Cc.s, { h:1210, duration:.62, ease:EZ.out }, .12);
+  [A,B,Cc].forEach((m,i) => tl.to(lay(m,0), { z:1.04, duration:1.7, ease:EZ.out }, i*.06));
+  sfx(0.02,'soft_swish',.8); sfx(.6,'soft_thump',.5);
+  wIn(T1,0,.42); wIn(T1,1,.96);
+
+  /* 2 · 1.8 — the headline module pushes down from the top; the grid breathes on the beat */
+  lOut(T1,1.62);
+  tl.set([H2.words[0], H2.words[1]], { a:1 }, 1.78);
+  R(T, 1.8, { h:572 }); cols(1.8, 616, 1272);
+  sfx(1.8,'soft_swish',.8); sfx(2.36,'soft_thump',.6);
+  wIn(H2,2,3.04,.32);
+  cols(3.0, 616, 1272, 520, 242, 230); sfx(3.0,'soft_swish',.55);
+  cols(3.9, 616, 1272, 230, 242, 520); sfx(3.9,'soft_swish',.55);
+
+  /* 3 · 4.5 — every column is a month: a cap strip appears over each, only half of the first is done */
+  cols(4.5, 650, 1238); tl.to(CAP, { h:22, duration:.56, ease:EZ.io }, 4.5);
+  lOut(H2,4.5);
+  sfx(4.5,'soft_swish',.7); sfx(5.06,'soft_thump',.8);
+  tl.to(CAP, { p0:1, duration:.42, ease:EZ.out }, 5.1); wIn(LB,0,5.22,.3);
+  sfx(5.1,'ui_tick',.5);
+  wIn(H3a,0,4.9,.3); wIn(H3a,1,5.06,.3); wIn(H3a,2,5.22,.3); wIn(H3b,0,5.56); wIn(H3b,1,6.04);
+  [A,B,Cc].forEach((m,i) => tl.to(lay(m,0), { z:1.0, duration:3.3, ease:'none' }, 5.1));
+
+  /* 4 · 6.6 — what is left is still open: the caps answer, then fill month by month while new works arrive */
+  lOut(H3a,6.5); lOut(H3b,6.53);
+  wIn(H4a,0,6.80); wIn(H4a,1,7.16,.3); wIn(H4a,2,7.28,.3); wIn(H4a,3,7.68);
+  tl.to(CAP, { h:34, duration:.14, ease:EZ.out }, 7.68); tl.to(CAP, { h:22, duration:.36, ease:EZ.soft }, 7.82);
+  sfx(7.7,'ui_tick',.9);
+  lOut(H4a,8.1); wIn(H4b,0,8.28); wIn(H4b,1,8.56); wIn(H4b,2,9.04);
+  wOut(LB,0,8.3,.2);
+  const fill = (t, q, m, i) => { tl.to(q.s, { c2:1, duration:.3, ease:EZ.soft }, t);
+    tl.to(lay(m,i), { oy:-1, duration:.56, ease:EZ.io }, t); tl.to(lay(m,i+1), { oy:0, duration:.56, ease:EZ.io }, t); sfx(t,'soft_swish',.5); };
+  fill(8.4, Q[1], A, 0); fill(8.7, Q[2], B, 0); fill(9.0, Q[3], Cc, 0);
+  sfx(9.56,'soft_thump',.5);
+
+  /* 5 · 9.6 — the type takes the room */
+  lOut(H4b,9.56);
+  R(T, 9.6, { h:968 }); cols(9.6, 1046, 842);
+  sfx(9.6,'soft_swish',.8); sfx(10.16,'soft_thump',.6);
+  wIn(H5a,0,9.86); wIn(H5b,0,10.32); wIn(H5b,1,10.72); lIn(H5c,11.06,.14,.3);
+  tl.to(lay(B,1), { oy:-1, duration:.56, ease:EZ.io }, 10.5); tl.to(lay(B,2), { oy:0, duration:.56, ease:EZ.io }, 10.5);
+
+  /* 6 · 12.3 — recordings: a player opens between the headline and the grid */
+  lOut(H5a,12.26); lOut(H5b,12.28); lOut(H5c,12.3);
+  R(T, 12.3, { h:448 }); R(M, 12.3, { y:492, h:758 }); R(K, 12.3, { y:1262, h:138 }); cols(12.3, 1412, 476); tl.to(CAP, { h:0, duration:.4, ease:EZ.io }, 12.3);
+  tl.to(lay(M,0), { z:1, duration:2.6, ease:EZ.out }, 12.3);
+  sfx(12.3,'soft_swish',.8); sfx(12.86,'soft_thump',.6);
+  wIn(H6a,0,12.56,.3); wIn(H6a,1,12.88,.3); wIn(H6b,0,13.40,.3); wIn(H6b,1,13.64,.3); wIn(H6b,2,14.08);
+  tl.to(G6, { trk:1, duration:.3 }, 12.9); tl.fromTo(G6, { play:0 }, { play:1, duration:.3, ease:EZ.out, immediateRender:false }, 13.2);
+  tl.to(G6, { p:.42, duration:1.6, ease:'none' }, 13.3);
+  sfx(13.2,'ui_tick',.9);
+
+  /* 7 · 14.9 — the player becomes «whole + detail»; three works, the divider moves for each */
+  lOut(H6a,14.84); lOut(H6b,14.86);
+  tl.to(G6, { play:0, trk:0, duration:.18, ease:EZ.inn }, 14.84);
+  R(T, 14.9, { h:368 });
+  R(M, 14.9, { x:338, y:412, w:710, h:888 }); R(K, 14.92, { x:X0, y:412, w:294, h:888 }); cols(14.9, 1900, 0); R(N, 14.96, { y:1312, h:576 });
+  tl.to(lay(M,0), { oy:-1, duration:.56, ease:EZ.io }, 14.9); tl.to(lay(M,1), { oy:0, duration:.56, ease:EZ.io }, 14.9);
+  tl.to(lay(K,0), { oy:0, duration:.56, ease:EZ.io }, 14.94);
+  sfx(14.9,'soft_swish',.8); sfx(15.46,'soft_thump',.6);
+  wIn(D1,0,15.22,.3); wIn(D1,1,15.38,.3); wIn(D1,2,15.80);
+  tl.to(lay(K,0), { z:2.62, duration:1.1, ease:'none' }, 15.5);
+  const swap = (t, i, wM) => {                                        // i = incoming work index in M (K uses i-1)
+    R(M, t, { x:X1-wM, w:wM }); R(K, t+.02, { w:FW-G-wM });
+    tl.to(lay(M,i-1), { oy:-1, duration:.56, ease:EZ.io }, t); tl.to(lay(M,i), { oy:0, duration:.56, ease:EZ.io }, t);
+    tl.to(lay(K,i-2), { oy:1, duration:.56, ease:EZ.io }, t+.04); tl.to(lay(K,i-1), { oy:0, duration:.56, ease:EZ.io }, t+.04);
+    tl.to(lay(N,i-2), { ox:1, duration:.56, ease:EZ.io }, t+.08); tl.to(lay(N,i-1), { ox:0, duration:.56, ease:EZ.io }, t+.08);
+    sfx(t,'soft_swish',.7);
+  };
+  swap(16.5, 2, 631); wIn(D2,0,16.58,.3); wIn(D2,1,16.86,.3); wIn(D2,2,17.44);
+  swap(18.0, 3, 632);
+  tl.to(lay(K,1), { z:2.42, duration:1.0, ease:'none' }, 17.0); tl.to(lay(K,2), { z:2.32, duration:1.3, ease:'none' }, 18.5);
+
+  /* 8 · 19.8 — one work takes almost the whole frame */
+  lOut(D1,19.7); lOut(D2,19.73);
+  R(M, 19.8, { x:218, y:412, w:830, h:1476 }); R(K, 19.82, { x:X0, y:412, w:174, h:1476 }); R(N, 19.8, { y:1900, h:0 });
+  tl.to(lay(M,3), { oy:-1, duration:.56, ease:EZ.io }, 19.8); tl.to(lay(M,4), { oy:0, duration:.56, ease:EZ.io }, 19.8);
+  tl.to(lay(K,2), { oy:1, duration:.56, ease:EZ.io }, 19.84); tl.to(lay(K,3), { oy:0, duration:.56, ease:EZ.io }, 19.84);
+  tl.to(lay(M,4), { z:1.03, duration:2.3, ease:'none' }, 20.4);
+  sfx(19.8,'soft_swish',.8); sfx(20.36,'soft_thump',.7);
+  wIn(E1,0,20.42); wIn(E1,1,21.12); wIn(E1,2,21.72);
+
+  /* 9 · 22.8 — the grid becomes the offer; the divider gives the room to the new price */
+  lOut(E1,22.7);
+  R(T, 22.8, { h:468 }); tl.to(T.s, { c2:1, duration:.4, ease:EZ.soft }, 22.8);
+  R(M, 22.8, { x:546, y:512, w:502, h:448 }); R(K, 22.82, { x:X0, y:512, w:502, h:448 });
+  tl.to(lay(M,4), { o:0, duration:.3, ease:'none' }, 22.9); tl.to(lay(K,3), { o:0, duration:.3, ease:'none' }, 22.92);
+  R(DL, 22.9, { h:148 }); cols(22.86, 1342, 546);
+  [A,B,Cc].forEach((m,i) => { const l = m.layers[m.layers.length-1].s; tl.set(l, { z:1.1 }, 22.8); tl.to(l, { z:1, duration:6.4, ease:'none' }, 23.4); });
+  sfx(22.8,'soft_swish',.8); sfx(23.36,'soft_thump',.7);
+  tl.to(CHIP, { o:1, dy:0, duration:.4, ease:EZ.out }, 23.4); lIn(BR,23.5,.07,.34);
+  wIn(PO1,0,23.96,.3); wIn(PO2,0,24.0);
+  sfx(24.0,'ui_tick',.6);
+  wIn(DL1,0,24.48,.3); wIn(DL1,1,24.80,.3); wIn(DL1,2,25.20,.3);
+  R(M, 24.9, { x:748, w:300 }); R(K, 24.92, { w:704 });
+  tl.to(PO2.words[0], { sc:.6, duration:.56, ease:EZ.io }, 24.9); tl.to(PO2, { cy:760, duration:.56, ease:EZ.io }, 24.9);
+  tl.to(PO2.words[0].d, { color:C.mute, duration:.4 }, 24.96);
+  tl.to(STK, { p:1, duration:.3, ease:EZ.out }, 25.36);
+  wIn(PN1,0,25.02,.3); wIn(PN2,0,25.08,.4); wIn(PN3,0,25.3,.3);
+  sfx(24.9,'soft_swish',.7); sfx(25.46,'soft_thump',.9); sfx(25.5,'glass_bell',.3);
+  lIn(DL2,25.5,.08,.3);
+  R(CTA, 25.8, { h:198 }, .5);
+  wIn(CT,0,25.98,.3); wIn(CT,1,26.26,.3);
+  sfx(25.82,'ui_tick',1);
+  [27.0,28.2,29.4].forEach(t => { tl.to(CTA.s, { fl:.2, duration:.12, ease:EZ.out }, t); tl.to(CTA.s, { fl:0, duration:.45, ease:EZ.soft }, t+.12); });
+  tl.to({}, { duration:.01 }, 29.99);
+}
+
+window.__seek = t => { tl.time(Math.max(0, Math.min(t, window.DURATION)), false); render(); };
+const imgs = [...document.querySelectorAll('img')];
+Promise.all([document.fonts.load('800 104px Cairo'), document.fonts.load('700 64px Cairo'), document.fonts.load('600 54px Cairo'), document.fonts.ready,
+  ...imgs.map(im => im.decode ? im.decode().catch(()=>{}) : Promise.resolve())]).then(() => {
+  measure(); build(); window.__seek(0); window.__ready = true;
+});
+</script>
+</body>
+</html>
