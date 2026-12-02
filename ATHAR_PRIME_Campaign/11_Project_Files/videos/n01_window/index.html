@@ -34,11 +34,12 @@
   <div class="win" id="w2"><img><div class="tint"></div><div class="edge"></div></div>
   <div class="win" id="w3"><img><div class="tint"></div><div class="edge"></div></div>
   <div class="win" id="w4"><img><div class="tint"></div><div class="edge"></div></div>
-  <div class="win" id="ws"><img><img><img><img><div class="edge"></div></div>
+  <div class="win" id="ws"><img><img><img><img><img><img><div class="edge"></div></div>
   <div class="win" id="d1"><img><div class="tint"></div><div class="edge"></div></div>
   <div class="win" id="d2"><img><div class="tint"></div><div class="edge"></div></div>
   <div class="win" id="d3"><img><div class="tint"></div><div class="edge"></div></div>
   <div class="win" id="d4"><img><div class="tint"></div><div class="edge"></div></div>
+  <div class="win" id="e0"><img><div class="tint"></div><div class="edge"></div></div>
   <div class="win" id="e1"><img><div class="tint"></div><div class="edge"></div></div>
   <div class="win" id="e2"><img><div class="tint"></div><div class="edge"></div></div>
   <div id="mk"><i id="rip"></i><i id="ring"></i><i id="dot"></i><div id="play"></div></div>
@@ -72,15 +73,19 @@ const IM = {
   d2:{ src:W+'BS_PS03.jpg', ar:1012/1800 },
   d3:{ src:W+'IH_PS09.jpg', ar:1800/1350 },
   d4:{ src:W+'RT_AI37.jpg', ar:1272/1800 },
+  e0:{ src:W+'IH_PS02.jpg', ar:.8 },
   e1:{ src:W+'MZ_PS04.jpg', ar:.8 },
   e2:{ src:W+'SA_PS03.jpg', ar:.8 },
 };
+// more works on the same windows: hard cuts on the beat, each settling with a small zoom
+const ALT = { w3:[['RT_AI10',1272/1800],['RT_PS05',.8],['RT_AI39',.75]], w4:[['FO_PS13',1122/1402],['RT_PS01',1470/1838],['RT_PS23',1472/2200]],
+  d1:[['HA_AI02',.8]], d2:[['HA_PS08',1012/1800]], d3:[['SA_PS04',1448/1086]] };
 const WINS = Object.keys(IM);
 /* timeline under the hero window: 12 weekly ticks grouped 4|4|4 = three months, aligned to the window's edges */
 const HERO = { cx:540, cy:764, w:576, h:720 }, BAR_Y = 1192, TW = 38.67, TG = 8, MG = 12, RB = HERO.cx + HERO.w/2;
 const tickX = i => RB - i*(TW+TG) - Math.floor(i/4)*MG - TW/2;            // centre of tick i (0 = first week, rightmost)
 const BIG = { cx:540, cy:964 };                                           // showcase stage
-const COLX = 336, COLW = 528, E1Y = 964 + (COLW/IM.d4.ar)/2 + 28 + 330, E2Y = E1Y + 660 + 28;
+const COLX = 336, COLW = 528, E0Y = 964 + (COLW/IM.d4.ar)/2 + 28 + 330, E1Y = E0Y + 660 + 28, E2Y = E1Y + 660 + 28;
 const PANEL = { cx:540, cy:938, w:936, h:800, r:40 };
 const win = o => Object.assign({ cx:540, cy:964, w:100, h:100, r:28, z:1, fx:.5, fy:.5, tint:0, o:0, cl:0, ct:0, cr:0, cb:0 }, o);
 const S = {
@@ -88,11 +93,12 @@ const S = {
   w2:win({ cx:-330, cy:1039, w:486, h:720, r:26, z:1.14, o:1 }),
   w3:win({ cx:-930, cy:1039, w:576, h:720, r:26, z:1.14, o:1 }),
   w4:win({ cx:HERO.cx, cy:HERO.cy, w:HERO.w, h:HERO.h, r:26, z:1.1, o:1, cl:1 }),   // revealed by a right→left wipe
-  ws:{ cx:HERO.cx, cy:HERO.cy, w:HERO.w, h:HERO.h, r:26, o:0, x:0, z:1.035 },                // rewind strip (four works in one mask)
+  ws:{ cx:HERO.cx, cy:HERO.cy, w:HERO.w, h:HERO.h, r:26, o:0, x:0, z:1 },                // rewind strip (four works in one mask)
   d1:win({ cx:HERO.cx, cy:HERO.cy, w:HERO.w, h:HERO.h, r:26, z:1.12, ct:1 }),
   d2:win({ cx:BIG.cx, cy:BIG.cy, w:820, h:1025, r:30, z:1.1, cl:.5, cr:.5 }),
   d3:win({ cx:BIG.cx, cy:BIG.cy, w:118, h:118, r:30, z:1.2 }),
   d4:win({ cx:1640, cy:BIG.cy, w:735, h:1040, r:30, z:1.1 }),
+  e0:win({ cx:COLX, cy:E0Y, w:COLW, h:660, r:26 }),
   e1:win({ cx:COLX, cy:E1Y, w:COLW, h:660, r:26 }),
   e2:win({ cx:COLX, cy:E2Y, w:COLW, h:660, r:26 }),
   col:{ s:0, in:760 },
@@ -101,7 +107,8 @@ const S = {
   chip:{ o:0, s:.6 }, num:{ v:2660, o:0, dy:26, bl:10 }, strike:{ p:0 },
   cta:{ o:0, w:30, h:30, to:0, pulse:0, rip:0, ripo:0 },
 };
-const EL = {}; for (const k of WINS) { const e = $('#'+k); EL[k] = { e, img:e.querySelector('img'), tint:e.querySelector('.tint') }; EL[k].img.src = IM[k].src; }
+const EL = {}; for (const k of WINS) { const e = $('#'+k); EL[k] = { e, img:e.querySelector('img'), tint:e.querySelector('.tint') }; EL[k].img.src = IM[k].src; EL[k].imgs = [EL[k].img]; S[k].k = 0;
+  (ALT[k] || []).forEach(([c]) => { const im = new Image(); im.src = W+c+'.jpg'; e.insertBefore(im, EL[k].tint); EL[k].imgs.push(im); }); }
 function placeWin(k){
   const s = S[k], el = EL[k], w = s.w, h = s.h;
   if (s.o <= 0) { el.e.style.opacity = 0; return; }
@@ -109,19 +116,20 @@ function placeWin(k){
   el.e.style.transform = `translate(${s.cx-w/2}px,${s.cy-h/2}px)`;
   el.e.style.borderRadius = Math.min(s.r, h/2, w/2)+'px'; el.e.style.opacity = s.o;
   el.e.style.clipPath = (s.cl||s.ct||s.cr||s.cb) ? `inset(${(s.ct*h).toFixed(2)}px ${(s.cr*w).toFixed(2)}px ${(s.cb*h).toFixed(2)}px ${(s.cl*w).toFixed(2)}px)` : 'none';
-  const ar = IM[k].ar, cw = Math.max(w, h*ar)*s.z, ch = cw/ar;          // cover-fit × zoom, focal point kept in the centre
+  const idx = Math.round(s.k || 0), img = el.imgs[idx], ar = idx ? ALT[k][idx-1][1] : IM[k].ar, cw = Math.max(w, h*ar)*s.z, ch = cw/ar;   // cover-fit × zoom
+  el.imgs.forEach((im,j) => im.style.display = j === idx ? 'block' : 'none');
   const l = Math.min(0, Math.max(w-cw, w/2 - s.fx*cw)), t = Math.min(0, Math.max(h-ch, h/2 - s.fy*ch));
-  el.img.style.width = cw+'px'; el.img.style.height = ch+'px'; el.img.style.transform = `translate(${l}px,${t}px)`;
+  img.style.width = cw+'px'; img.style.height = ch+'px'; img.style.transform = `translate(${l}px,${t}px)`;
   el.tint.style.opacity = s.tint;
 }
 /* rewind strip: ERA · TOKYO · CRISP · COLOSSO side by side inside the hero mask */
-const STRIP = ['w4','w3','w2','w1'], WS = { e:$('#ws'), imgs:[...$('#ws').querySelectorAll('img')] };
-WS.imgs.forEach((im,i) => im.src = IM[STRIP[i]].src);
+const STRIP = [[W+'RT_PS23.jpg',1472/2200],[W+'RT_PS14.jpg',1080/1920],[W+'RT_PS15.jpg',1],[IM.w3.src,IM.w3.ar],[IM.w2.src,IM.w2.ar],[IM.w1.src,IM.w1.ar]], WS = { e:$('#ws'), imgs:[...$('#ws').querySelectorAll('img')] };
+WS.imgs.forEach((im,i) => im.src = STRIP[i][0]);
 function placeStrip(){
   const s = S.ws; if (s.o <= 0) { WS.e.style.opacity = 0; return; }
   const w = s.w, h = s.h, step = w + 16;
   Object.assign(WS.e.style, { width:w+'px', height:h+'px', transform:`translate(${s.cx-w/2}px,${s.cy-h/2}px)`, borderRadius:s.r+'px', opacity:s.o });
-  WS.imgs.forEach((im,i) => { const ar = IM[STRIP[i]].ar, cw = Math.max(w, h*ar)*s.z, ch = cw/ar;
+  WS.imgs.forEach((im,i) => { const ar = STRIP[i][1], cw = Math.max(w, h*ar)*s.z, ch = cw/ar;
     im.style.width = cw+'px'; im.style.height = ch+'px'; im.style.transform = `translate(${(i - s.x)*step + (w-cw)/2}px,${(h-ch)/2}px)`; });
 }
 const TK = S.tk.map(() => { const d = document.createElement('div'); d.className = 'tk'; stage.appendChild(d); return d; });
@@ -220,10 +228,10 @@ function placeOffer(){
 
 function render(){
   // column mode: the three stacked works share one scroll offset
-  const c = S.col, keep = { d4:S.d4.cy, e1:S.e1.cy, e2:S.e2.cy };
-  S.d4.cy -= c.s; S.e1.cy += c.in - c.s; S.e2.cy += c.in - c.s;
+  const c = S.col, keep = { d4:S.d4.cy, e0:S.e0.cy, e1:S.e1.cy, e2:S.e2.cy };
+  S.d4.cy -= c.s; S.e0.cy += c.in - c.s; S.e1.cy += c.in - c.s; S.e2.cy += c.in - c.s;
   for (const k of WINS) placeWin(k);
-  S.d4.cy = keep.d4; S.e1.cy = keep.e1; S.e2.cy = keep.e2;
+  S.d4.cy = keep.d4; S.e0.cy = keep.e0; S.e1.cy = keep.e1; S.e2.cy = keep.e2;
   placeStrip(); placeTicks(); for (const L of Object.values(LINES)) placeLine(L); placeMarker(); placeOffer();
 }
 
@@ -234,6 +242,7 @@ const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
 const wIn  = (L,i,t,d=.38) => tl.fromTo(L.words[i], { a:0, dy:22, bl:12 }, { a:1, dy:0, bl:0, duration:d, ease:EZ.out, immediateRender:false }, t);
 const wOut = (L,i,t,d=.24,dy=-16) => tl.to(L.words[i], { a:0, dy, bl:10, duration:d, ease:EZ.inn }, t);
 const lOut = (L,t,d=.22,dy=-16) => L.words.forEach((w,i) => wOut(L,i,t+i*.018,d,dy));
+const cut = (k,t,i) => { tl.set(S[k], { k:i }, t); tl.fromTo(S[k], { z:1.075 }, { z:1, duration:.55, ease:EZ.out, immediateRender:false }, t); sfx(t,'ui_tick',.28); };
 
 function build(){
   /* A · 0.00 — open inside the work (macro), pull out until the whole work sits in its window */
@@ -274,7 +283,7 @@ function build(){
   S.tk.forEach((t,i) => { if (i > 1) tl.to(t, { a:1, duration:.26, ease:EZ.out }, 5.03 + (i-2)*.034); });
   wIn(LB,0,5.06,.3);
   wIn(H3,0,4.88,.3); wIn(H3,1,5.04,.3); wIn(H3,2,5.20,.3); wIn(H3,3,5.56); wIn(H3,4,6.04);
-  tl.to(S.w3, { z:1.03, duration:3.2, ease:'none' }, 5.06);
+  cut('w3',5.6,1); cut('w3',6.55,2); cut('w3',7.5,3);
 
   /* E · 6.5 — same timeline, new meaning: this is where you step in */
   lOut(H3,6.48);
@@ -299,7 +308,7 @@ function build(){
   wIn(H5,0,9.84); wIn(H5,1,10.32); wIn(H5,2,10.72,.3);
   S.tk.forEach((t,i) => { if (i > 1) { const t0 = 10.30 + (i-2)*.045; tl.to(t, { sy:1.7, duration:.13, ease:EZ.out }, t0); tl.to(t, { sy:1, duration:.3, ease:EZ.soft }, t0+.13); } });
   sfx(10.3,'ui_tick',.4);
-  tl.to(S.w4, { z:1.035, duration:2.9, ease:'none' }, 9.5);
+  cut('w4',9.5,1); cut('w4',10.4,2); cut('w4',11.3,3);
 
   /* H · 12.5 — recordings: the marker goes back to the first weeks and the window rewinds through the earlier works */
   lOut(H5,12.36,.2);
@@ -308,7 +317,7 @@ function build(){
   tl.set(S.mk, { x:tickX(2), press:1, s:1 }, 12.9);
   tl.to(S.mk, { o:1, duration:.25, ease:EZ.out }, 12.92);
   tl.to(S.ws, { x:-.04, duration:.16, ease:'sine.inOut' }, 13.22);                                   // anticipation
-  tl.to(S.ws, { x:3, duration:.92, ease:EZ.io }, 13.38); tl.to(S.ws, { z:1, duration:.5, ease:EZ.soft }, 13.3);
+  tl.to(S.ws, { x:5, duration:.98, ease:EZ.io }, 13.34); tl.to(S.ws, { z:1, duration:.5, ease:EZ.soft }, 13.3);
   tl.to(S.mk, { x:(tickX(0)+tickX(1))/2, duration:.92, ease:EZ.io }, 13.38);                   // back onto the two finished weeks
   [1,0].forEach((i,n) => { const k = i ? 'w2' : 'w1'; tl.to(S[k], { h:32, duration:.14, ease:EZ.out }, 14.0+n*.1); tl.to(S[k], { h:20, duration:.3, ease:EZ.soft }, 14.14+n*.1); });
   tl.to(S.mk, { play:1, duration:.26, ease:EZ.settle }, 14.3);
@@ -327,7 +336,7 @@ function build(){
   tl.set(S.ws, { o:0 }, 15.56);
   sfx(14.98,'soft_swish',.7); sfx(15.5,'soft_thump',.5);
   wIn(D1,0,15.22,.3); wIn(D1,1,15.38,.3); wIn(D1,2,15.80);
-  tl.to(S.d1, { z:1.02, duration:.7, ease:'none' }, 15.7);
+  cut('d1',15.82,1);
   // 2 · doors open from the centre while the window becomes tall
   tl.set(S.d2, { o:1 }, 16.48);
   [S.d1,S.d2].forEach(s => tl.to(s, { w:562, h:1000, duration:.5, ease:EZ.io }, 16.5));
@@ -335,11 +344,13 @@ function build(){
   tl.set(S.d1, { o:0 }, 17.04);
   sfx(16.5,'soft_swish',.6);
   wIn(D2,0,16.58,.3); wIn(D2,1,16.86,.3); wIn(D2,2,17.44);
+  cut('d2',17.2,1);
   // 3 · closes to a small square, opens wide
   tl.to(S.d2, { w:118, h:118, duration:.24, ease:EZ.inn }, 17.78);
   tl.set(S.d2, { o:0 }, 18.02); tl.set(S.d3, { o:1 }, 18.02);
   tl.to(S.d3, { w:936, h:702, duration:.56, ease:EZ.settle }, 18.02); tl.to(S.d3, { z:1, duration:1.0, ease:EZ.out }, 18.02);
   sfx(17.8,'soft_swish',.5); sfx(18.02,'soft_thump',.8);
+  cut('d3',18.54,1);
   // 4 · pushed out by the next one
   tl.set(S.d4, { o:1 }, 18.9);
   tl.to(S.d3, { cx:-560, duration:.6, ease:EZ.io }, 19.0);
@@ -349,7 +360,7 @@ function build(){
 
   /* J · 20.0 — the window steps left and becomes the head of a column; the claim stacks beside it */
   lOut(D1,19.72,.2); lOut(D2,19.76,.2);
-  tl.set([S.e1,S.e2], { o:1 }, 19.9);
+  tl.set([S.e0,S.e1,S.e2], { o:1 }, 19.9);
   tl.to(S.d4, { cx:COLX, w:COLW, h:COLW/IM.d4.ar, r:26, duration:.56, ease:EZ.io }, 19.96);
   tl.to(S.col, { in:0, duration:.6, ease:EZ.io }, 19.98);
   tl.to(S.col, { s:E2Y-964, duration:2.56, ease:CustomEase.create('glide','0.3,0,0.5,1') }, 20.4);
@@ -360,7 +371,7 @@ function build(){
   wOut(E1,0,22.74,.2); wOut(E2,0,22.77,.2); wOut(E3,0,22.80,.2);
   tl.to(S.e2, { cx:PANEL.cx, cy:PANEL.cy + (E2Y-964), w:PANEL.w, h:PANEL.h, r:PANEL.r, duration:.56, ease:EZ.io }, 22.96);   // (column scroll offset is still applied in render)
   tl.to(S.e2, { tint:1, duration:.3, ease:'none' }, 23.06);
-  tl.to(S.e1, { cy:E1Y-900, duration:.5, ease:EZ.inn }, 22.94); tl.set(S.e1, { o:0 }, 23.46);
+  tl.to(S.e1, { cy:E1Y-900, duration:.5, ease:EZ.inn }, 22.94); tl.set(S.e1, { o:0 }, 23.46); tl.set(S.e0, { o:0 }, 22.9);
   tl.set(S.d4, { o:0 }, 22.9);
   sfx(22.96,'soft_swish',.7); sfx(23.5,'soft_thump',.8);
   tl.to(S.chip, { o:1, s:1, duration:.4, ease:EZ.settle }, 23.36);

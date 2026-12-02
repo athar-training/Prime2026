@@ -69,12 +69,14 @@ function placeMod(m){
     const lx = Math.min(0, Math.max(s.w-cw, s.w/2 - q.fx*cw)), ty = Math.min(0, Math.max(s.h-ch, s.h/2 - q.fy*ch));
     l.img.style.width = cw+'px'; l.img.style.height = ch+'px'; l.img.style.transform = `translate(${lx}px,${ty}px)`; });
 }
-const A = mod('A', C.lav, [[WK+'RT_AI41.jpg', 1281/1800, { fx:.56, fy:.52, z:1.3 }], [WK+'FO_AI06.jpg', 1206/1613, { fx:.47, fy:.56, oy:1 }]]);
-const B = mod('B', C.lav, [[WK+'RT_AI05.jpg', .8, { fx:.5, fy:.42, z:1.3 }], [WK+'RT_AI24.jpg', 1439/1800, { fx:.66, fy:.56, oy:1 }], [WK+'BS_PS01.jpg', 1024/1536, { fx:.5, fy:.6, oy:1 }]]);
-const Cc = mod('C', C.lav, [[WK+'FO_AI02.jpg', 1206/1613, { fx:.7, fy:.36, z:1.3 }], [WK+'IH_PS02.jpg', .8, { fx:.52, fy:.55, oy:1 }]]);
+const L0 = (c, ar, o) => [WK+c+'.jpg', ar, Object.assign({ oy:1 }, o)];
+const A = mod('A', C.lav, [[WK+'RT_AI41.jpg', 1281/1800, { fx:.56, fy:.52, z:1.3 }], L0('RT_AI33',.8), L0('RT_AI34',.6,{fy:.45}), L0('FO_AI06',1206/1613,{fx:.47,fy:.56}), L0('RT_PS07',761/1351), L0('FO_PS14',1126/1397), L0('RT_AI41',1281/1800,{fx:.56}), L0('RT_AI33',.8), L0('RT_AI34',.6,{fy:.45})]);
+const B = mod('B', C.lav, [[WK+'RT_AI05.jpg', .8, { fx:.5, fy:.42, z:1.3 }], L0('RT_AI06',.8,{fx:.38,fy:.55}), L0('RT_AI39',.75), L0('RT_AI24',1439/1800,{fx:.66,fy:.56}), L0('BS_PS01',1024/1536,{fy:.6}), L0('HA_AI01',.8), L0('HA_PS05',.8), L0('RT_AI05',.8,{fy:.42})]);
+const Cc = mod('C', C.lav, [[WK+'FO_AI02.jpg', 1206/1613, { fx:.7, fy:.36, z:1.3 }], L0('FO_AI04',1033/1529,{fx:.6}), L0('FO_AI07',1206/1613,{fx:.6}), L0('IH_PS02',.8,{fx:.52,fy:.55}), L0('BS_PS03',1012/1800), L0('MZ_PS04',.8), L0('FO_AI03',1123/1394), L0('FO_AI02',1206/1613,{fx:.7,fy:.36})]);
+[A,B,Cc].forEach(m => m._i = 0);
 const T = mod('T', C.lav, [], C.white);
-const M = mod('M', C.lav, [[WK+'MZ_PS02.jpg', 1122/1402, { fx:.5, fy:.5, z:1.12 }], [HI+'HA_AI02.jpg', 2401/3000, { oy:1 }], [HI+'RT_AI07.jpg', 2133/3000, { oy:1 }], [HI+'FO_PS02.jpg', 2134/3000, { oy:1 }], [WK+'SA_PS14.jpg', 1012/1800, { oy:1 }]], C.lav);
-const K = mod('K', C.white, [[HI+'HA_AI02.jpg', 2401/3000, { oy:-1, z:2.5, fx:.775, fy:.78 }], [HI+'RT_AI07.jpg', 2133/3000, { oy:-1, z:2.3, fx:.42, fy:.42 }], [HI+'FO_PS02.jpg', 2134/3000, { oy:-1, z:2.2, fx:.5, fy:.6 }], [WK+'SA_PS14.jpg', 1012/1800, { oy:-1, z:1.3, fx:.3, fy:.22 }]], C.white);
+const M = mod('M', C.lav, [[WK+'MZ_PS02.jpg', 1122/1402, { fx:.5, fy:.5, z:1.12 }], [HI+'HA_AI02.jpg', 2401/3000, { oy:1 }], [HI+'RT_AI07.jpg', 2133/3000, { oy:1 }], [HI+'FO_PS02.jpg', 2134/3000, { oy:1 }], [WK+'SA_PS14.jpg', 1012/1800, { oy:1 }], [WK+'RT_PS14.jpg', 1080/1920, { oy:1 }]], C.lav);
+const K = mod('K', C.white, [[HI+'HA_AI02.jpg', 2401/3000, { oy:-1, z:2.5, fx:.775, fy:.78 }], [HI+'RT_AI07.jpg', 2133/3000, { oy:-1, z:2.3, fx:.42, fy:.42 }], [HI+'FO_PS02.jpg', 2134/3000, { oy:-1, z:2.2, fx:.5, fy:.6 }], [WK+'SA_PS14.jpg', 1012/1800, { oy:-1, z:1.3, fx:.3, fy:.22 }], [WK+'RT_PS14.jpg', 1080/1920, { oy:-1, z:1.5, fx:.5, fy:.72 }]], C.white);
 const N = mod('N', C.lav, [[HI+'HA_AI02.jpg', 2401/3000, { z:1.5, fx:.5, fy:.2 }], [HI+'RT_AI07.jpg', 2133/3000, { z:1.7, fx:.7, fy:.2, ox:-1 }], [HI+'FO_PS02.jpg', 2134/3000, { z:1.6, fx:.45, fy:.13, ox:-1 }]]);
 // caps: a slim strip over each column = one month; month one is split in two halves (two weeks)
 const Q = [mod('Q0', C.lav, [], C.teal), mod('Q1', C.lav, [], C.purple), mod('Q2', C.lav, [], C.purple), mod('Q3', C.lav, [], C.purple)], CAP = { h:0, p0:0 };
@@ -185,6 +187,7 @@ const cols = (t, y, h, wA, wB, wC, d=.56) => {                      // three col
   R(Cc, t+.04, { x:X0, y, w:wC, h }, d); R(B, t+.02, { x:X0+wC+G, y, w:wB, h }, d); R(A, t, { x:X0+wC+G+wB+G, y, w:wA, h }, d);
 };
 const lay = (m,i) => m.layers[i].s;
+const adv = (m, t, d=.5) => { const i = m._i; tl.to(lay(m,i), { oy:-1, duration:d, ease:EZ.io }, t); tl.to(lay(m,i+1), { oy:0, duration:d, ease:EZ.io }, t); m._i++; sfx(t,'soft_swish',.35); };
 
 function build(){
   /* 1 · 0.0 — three works arrive as three columns, each from its own direction */
@@ -202,6 +205,7 @@ function build(){
   sfx(1.8,'soft_swish',.8); sfx(2.36,'soft_thump',.6);
   wIn(H2,2,3.04,.32);
   cols(3.0, 616, 1272, 520, 242, 230); sfx(3.0,'soft_swish',.55);
+  adv(A,3.0); adv(B,3.3); adv(Cc,3.6);
   cols(3.9, 616, 1272, 230, 242, 520); sfx(3.9,'soft_swish',.55);
 
   /* 3 · 4.5 — every column is a month: a cap strip appears over each, only half of the first is done */
@@ -211,7 +215,7 @@ function build(){
   tl.to(CAP, { p0:1, duration:.42, ease:EZ.out }, 5.1); wIn(LB,0,5.22,.3);
   sfx(5.1,'ui_tick',.5);
   wIn(H3a,0,4.9,.3); wIn(H3a,1,5.06,.3); wIn(H3a,2,5.22,.3); wIn(H3b,0,5.56); wIn(H3b,1,6.04);
-  [A,B,Cc].forEach((m,i) => tl.to(lay(m,0), { z:1.0, duration:3.3, ease:'none' }, 5.1));
+  adv(A,5.7); adv(B,6.0); adv(Cc,6.3);
 
   /* 4 · 6.6 — what is left is still open: the caps answer, then fill month by month while new works arrive */
   lOut(H3a,6.5); lOut(H3b,6.53);
@@ -220,9 +224,8 @@ function build(){
   sfx(7.7,'ui_tick',.9);
   lOut(H4a,8.1); wIn(H4b,0,8.28); wIn(H4b,1,8.56); wIn(H4b,2,9.04);
   wOut(LB,0,8.3,.2);
-  const fill = (t, q, m, i) => { tl.to(q.s, { c2:1, duration:.3, ease:EZ.soft }, t);
-    tl.to(lay(m,i), { oy:-1, duration:.56, ease:EZ.io }, t); tl.to(lay(m,i+1), { oy:0, duration:.56, ease:EZ.io }, t); sfx(t,'soft_swish',.5); };
-  fill(8.4, Q[1], A, 0); fill(8.7, Q[2], B, 0); fill(9.0, Q[3], Cc, 0);
+  const fill = (t, q, m) => { tl.to(q.s, { c2:1, duration:.3, ease:EZ.soft }, t); adv(m, t, .56); };
+  fill(8.4, Q[1], A); fill(8.7, Q[2], B); fill(9.0, Q[3], Cc);
   sfx(9.56,'soft_thump',.5);
 
   /* 5 · 9.6 — the type takes the room */
@@ -230,7 +233,7 @@ function build(){
   R(T, 9.6, { h:968 }); cols(9.6, 1046, 842);
   sfx(9.6,'soft_swish',.8); sfx(10.16,'soft_thump',.6);
   wIn(H5a,0,9.86); wIn(H5b,0,10.32); wIn(H5b,1,10.72); lIn(H5c,11.06,.14,.3);
-  tl.to(lay(B,1), { oy:-1, duration:.56, ease:EZ.io }, 10.5); tl.to(lay(B,2), { oy:0, duration:.56, ease:EZ.io }, 10.5);
+  adv(B,10.5); adv(A,11.1); adv(Cc,11.7);
 
   /* 6 · 12.3 — recordings: a player opens between the headline and the grid */
   lOut(H5a,12.26); lOut(H5b,12.28); lOut(H5c,12.3);
@@ -240,6 +243,7 @@ function build(){
   wIn(H6a,0,12.56,.3); wIn(H6a,1,12.88,.3); wIn(H6b,0,13.40,.3); wIn(H6b,1,13.64,.3); wIn(H6b,2,14.08);
   tl.to(G6, { trk:1, duration:.3 }, 12.9); tl.fromTo(G6, { play:0 }, { play:1, duration:.3, ease:EZ.out, immediateRender:false }, 13.2);
   tl.to(G6, { p:.42, duration:1.6, ease:'none' }, 13.3);
+  adv(A,13.5); adv(B,13.8); adv(Cc,14.1);
   sfx(13.2,'ui_tick',.9);
 
   /* 7 · 14.9 — the player becomes «whole + detail»; three works, the divider moves for each */
@@ -268,17 +272,17 @@ function build(){
   R(M, 19.8, { x:218, y:412, w:830, h:1476 }); R(K, 19.82, { x:X0, y:412, w:174, h:1476 }); R(N, 19.8, { y:1900, h:0 });
   tl.to(lay(M,3), { oy:-1, duration:.56, ease:EZ.io }, 19.8); tl.to(lay(M,4), { oy:0, duration:.56, ease:EZ.io }, 19.8);
   tl.to(lay(K,2), { oy:1, duration:.56, ease:EZ.io }, 19.84); tl.to(lay(K,3), { oy:0, duration:.56, ease:EZ.io }, 19.84);
-  tl.to(lay(M,4), { z:1.03, duration:2.3, ease:'none' }, 20.4);
   sfx(19.8,'soft_swish',.8); sfx(20.36,'soft_thump',.7);
   wIn(E1,0,20.42); wIn(E1,1,21.12); wIn(E1,2,21.72);
+  tl.to(lay(M,4), { oy:-1, duration:.5, ease:EZ.io }, 21.3); tl.to(lay(M,5), { oy:0, duration:.5, ease:EZ.io }, 21.3); tl.to(lay(K,3), { oy:1, duration:.5, ease:EZ.io }, 21.34); tl.to(lay(K,4), { oy:0, duration:.5, ease:EZ.io }, 21.34); sfx(21.3,'soft_swish',.6);
 
   /* 9 · 22.8 — the grid becomes the offer; the divider gives the room to the new price */
   lOut(E1,22.7);
   R(T, 22.8, { h:468 }); tl.to(T.s, { c2:1, duration:.4, ease:EZ.soft }, 22.8);
   R(M, 22.8, { x:546, y:512, w:502, h:448 }); R(K, 22.82, { x:X0, y:512, w:502, h:448 });
-  tl.to(lay(M,4), { o:0, duration:.3, ease:'none' }, 22.9); tl.to(lay(K,3), { o:0, duration:.3, ease:'none' }, 22.92);
+  tl.to(lay(M,5), { o:0, duration:.3, ease:'none' }, 22.9); tl.to(lay(K,4), { o:0, duration:.3, ease:'none' }, 22.92);
   R(DL, 22.9, { h:148 }); cols(22.86, 1342, 546);
-  [A,B,Cc].forEach((m,i) => { const l = m.layers[m.layers.length-1].s; tl.set(l, { z:1.1 }, 22.8); tl.to(l, { z:1, duration:6.4, ease:'none' }, 23.4); });
+  adv(A,23.7); adv(B,24.3); adv(Cc,26.7); adv(A,27.3); adv(B,27.9); adv(Cc,28.5); adv(A,29.1);
   sfx(22.8,'soft_swish',.8); sfx(23.36,'soft_thump',.7);
   tl.to(CHIP, { o:1, dy:0, duration:.4, ease:EZ.out }, 23.4); lIn(BR,23.5,.07,.34);
   wIn(PO1,0,23.96,.3); wIn(PO2,0,24.0);

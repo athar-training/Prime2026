@@ -60,7 +60,7 @@ function slot(color, layers = []){
 const chipIt = (() => { const el = document.createElement('div'); el.id = 'chipw'; el.innerHTML = '<div id="chip"><img src="../../shared/brand/logo-white.png"></div>'; stage.appendChild(el); const it = { type:'chip', el, h:0, y:1.2 }; FLOW.push(it); return it; })();
 const BR   = ln([['معسكر'],['المصمم'],['المحترف'],['PRIME']], 44, 700, 64);
 const L1   = ln([['تطبيقات']], 124, 800, 156);
-const sA   = slot(C.lav, [[WK+'RT_AI39.jpg', .75, { z:1.22 }]]);
+const sA   = slot(C.lav, [[WK+'RT_AI39.jpg', .75, { z:1.22 }], [WK+'RT_AI03.jpg', 1083/1800, { oy:1 }]]);
 const L2   = ln([['متدربينا']], 124, 800, 156);
 const L3   = ln([['بعد']], 124, 800, 156);
 const L4   = ln([['أسبوعين', C.teal]], 124, 800, 156);
@@ -78,12 +78,12 @@ const O1   = ln([['عروض', C.purple],['البلاك', C.purple],['فرايد�
 const O2   = ln([['من', C.mute, 54, 600],['٢٦٦٠', C.mute]], 100, 800, 124);
 const O3   = ln([['إلى', C.mute, 54, 600],['١٣٩٦'],['ريال', C.ink, 54, 700]], 164, 800, 196);
 const O4   = ln([['لمدة'],['يومين', C.teal],['فقط']], 56, 700, 80);
-const sC   = slot(C.lav, [[WK+'RT_AI04.jpg', 1446/1800, {}], [WK+'SA_PS15.jpg', 1273/1800, { oy:1 }], [WK+'IH_PS01.jpg', .8, { oy:1 }], [WK+'HA_PS05.jpg', .8, { oy:1 }], [WK+'RT_AI38.jpg', 1274/1800, { oy:1 }]]);
+const sC   = slot(C.lav, [[WK+'RT_AI04.jpg', 1446/1800, {}], [WK+'RT_AI14.jpg', 1448/1800, { oy:1 }], [WK+'RT_AI31.jpg', 1453/1800, { oy:1 }], [WK+'FO_PS11.jpg', 1126/1397, { oy:1 }], [WK+'SA_PS15.jpg', 1273/1800, { oy:1 }], [WK+'IH_PS01.jpg', .8, { oy:1 }], [WK+'HA_PS05.jpg', .8, { oy:1 }], [WK+'HA_PS06.jpg', .8, { oy:1 }], [WK+'BS_PS04.jpg', 1012/1800, { oy:1 }], [WK+'RT_AI38.jpg', 1274/1800, { oy:1 }], [WK+'RT_AI36.jpg', 1348/1800, { oy:1 }]]);
 const LB   = ln([['أسبوعين', C.teal]], 40, 700, 58); LB.el.style.textAlign = 'right';
 const L11  = ln([['شهرين', C.purple],['ونص', C.purple]], 124, 800, 156);
 const L12b = ln([['تسجيل'],['الدورات'],['السابقة']], 88, 800, 116);
 const L13b = ln([['ولا', C.purple],['مصممين'],['محترفين']], 88, 800, 116);
-const sB   = slot(C.teal, [[WK+'FO_AI07.jpg', 1206/1613, { z:1.15 }]]);
+const sB   = slot(C.teal, [[WK+'FO_AI07.jpg', 1206/1613, { z:1.15 }], [WK+'FO_PS06.jpg', 1046/1289, { oy:1 }], [WK+'RT_PS25.jpg', 1, { oy:1 }], [WK+'FO_AI10.jpg', 1446/1800, { oy:1 }], [WK+'RT_AI15.jpg', 1449/1800, { oy:1 }]]);
 const sCTA = slot(C.ink);
 const CTAt = (() => { const el = document.createElement('div'); el.className = 'ln'; el.style.cssText += 'font-size:66px;font-weight:800;line-height:132px;text-align:center;color:#fff;width:100%'; el.innerHTML = '<span class="w">سجل</span><span class="w">الآن</span>'; sCTA.el.appendChild(el);
   return { el, words:[...el.children].map(e => ({ el:e, y:1.2 })) }; })();
@@ -131,13 +131,14 @@ window.SFX = []; const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain 
 const B = n => +(n*0.5457).toFixed(3);                               // beat → seconds
 const lineIn = (it, t, times) => { tl.to(it, { h:it.H, duration:.42, ease:EZ.out }, t); it.words.forEach((w,i) => tl.to(w, { y:0, duration:.52, ease:EZ.out }, (times && times[i] != null) ? times[i] : t + .04 + i*.08)); };
 const lineOut = (it, t) => { it.words.forEach((w,i) => tl.to(w, { y:-1.2, duration:.28, ease:EZ.inn }, t + i*.02)); tl.to(it, { h:0, duration:.36, ease:EZ.io }, t + .2); };
-const push = (t, i, w, d=.55) => { tl.to(sC.layers[i-1].s, { oy:-1, duration:d, ease:EZ.io }, t); tl.to(sC.layers[i].s, { oy:0, duration:d, ease:EZ.io }, t); tl.fromTo(sC.layers[i].s, { z:1.14 }, { z:1, duration:1.4, ease:EZ.out, immediateRender:false }, t); tl.to(sC, { w, duration:d, ease:EZ.io }, t); sfx(t,'soft_swish',.7); };
+const push = (t, i, w, d=.5, sl=sC) => { tl.to(sl.layers[i-1].s, { oy:-1, duration:d, ease:EZ.io }, t); tl.to(sl.layers[i].s, { oy:0, duration:d, ease:EZ.io }, t); tl.fromTo(sl.layers[i].s, { z:1.12 }, { z:1, duration:1.1, ease:EZ.out, immediateRender:false }, t); tl.to(sl, { w, duration:d, ease:EZ.io }, t); sfx(t,'soft_swish',.55); };
 
 function build(){
   /* 1 · two words, and between them a line that is already opening onto a work */
   Object.assign(sA, { h:520, w:570, solid:0 }); L1.h = L1.H; L1.words[0].y = .55;
   tl.to(sA, { h:760, duration:.9, ease:EZ.out }, 0); tl.to(sA.layers[0].s, { z:1, duration:1.8, ease:EZ.out }, 0);
   tl.to(L1.words[0], { y:0, duration:.5, ease:EZ.out }, .06); lineIn(L2, .84, [.94]);
+  push(1.0, 1, 760*1083/1800, .45, sA);
   sfx(0.02,'soft_swish',.8);
   lineOut(L1, 1.6); lineOut(L2, 1.62);
   tl.to(sA, { h:0, duration:.54, ease:EZ.io }, B(3)); sfx(B(3),'soft_swish',.7);
@@ -154,6 +155,7 @@ function build(){
   lineOut(L3, 4.4); lineOut(L4, 4.42); lineOut(L5, 4.44);
   tl.to(sB, { h:640, w:640*1206/1613, duration:.5, ease:EZ.io }, 4.5);
   lineIn(L6, 4.74, [4.8, 5.04, 5.2]); lineIn(L7, 5.5, [5.56, 6.04]);
+  push(5.0, 1, 640*1046/1289, .5, sB); push(6.0, 2, 640, .5, sB); push(7.1, 3, 640*1446/1800, .5, sB); push(8.0, 4, 640*1449/1800, .45, sB);
   Object.assign(sC, { w:0 });
   tl.set(sC, { h:16 }, B(9)); tl.to(sC, { w:FULL, duration:.5, ease:EZ.out }, B(9)); sfx(B(9),'soft_swish',.5);
   tl.to(sC.fills, { teal:1, duration:.36, ease:EZ.out }, B(10)); sfx(B(10),'ui_tick',.6);
@@ -171,27 +173,28 @@ function build(){
   /* 4 · what is left / the recordings — the window stays, the lines around it change */
   lineOut(L9, 9.66);
   lineIn(L10, 9.8, [9.86]); lineIn(L11, 10.26, [10.32, 10.72]);
+  push(9.9, 1, 760*1448/1800); push(11.0, 2, 760*1453/1800); push(12.0, 3, 760*1126/1397);
   lineOut(L10, 12.36); lineOut(L11, 12.38);
   lineIn(L12a, 12.5, [12.56, 12.88]); lineIn(L12b, 13.34, [13.4, 13.64, 14.08]);
-  push(B(24), 1, 760*1273/1800);
+  push(B(24), 4, 760*1273/1800);
 
   /* 5 · two negations, each struck through — and the works keep arriving */
   lineOut(L12a, 14.66); lineOut(L12b, 14.68);
-  push(B(27), 2, 608);
+  push(B(27), 5, 608);
   lineIn(L13a, 15.14, [15.2, 15.38, 15.8]);
   tl.to(S1k, { p:1, duration:.3, ease:EZ.out }, 16.02); sfx(16.02,'ui_tick',.7);
   lineOut(L13a, 16.34);
-  push(B(30), 3, 608);
+  push(B(30), 6, 608);
   lineIn(L13b, 16.52, [16.58, 16.86, 17.44]);
   tl.to(S2k, { p:1, duration:.3, ease:EZ.out }, 17.72); sfx(17.72,'ui_tick',.7);
-  tl.to(sC.layers[3].s, { z:1.035, duration:1.9, ease:'none' }, 17.8);
+  push(17.9, 7, 608); push(18.9, 8, 760*1012/1800);
 
   /* 6 · the claim, with the largest window */
   lineOut(L13b, 19.6);
-  push(B(37), 4, 860*1274/1800); tl.to(sC, { h:860, duration:.55, ease:EZ.io }, B(37));
+  push(B(37), 9, 860*1274/1800); tl.to(sC, { h:860, duration:.55, ease:EZ.io }, B(37));
   lineIn(L14, 20.34, [20.4, 21.12, 21.72]);
   tl.to(ULk, { p:1, duration:.3, ease:EZ.out }, 21.34); sfx(21.34,'ui_tick',.5);
-  tl.to(sC.layers[4].s, { z:1.03, duration:1.8, ease:'none' }, 20.9);
+  push(21.5, 10, 860*1348/1800);
 
   /* 7 · the offer is set like the rest: lines, one strike, and a last rule that opens into the button */
   lineOut(L14, 22.62);

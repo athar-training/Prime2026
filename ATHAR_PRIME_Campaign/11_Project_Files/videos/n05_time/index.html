@@ -46,10 +46,11 @@ const EZ = { out:CustomEase.create('out','0.16,1,0.3,1'), io:CustomEase.create('
 const WK = '../../shared/works/';
 
 /* ---------- one window; each work is a layer revealed by a clock sweep (conic mask, hard edge) ---------- */
-const WORKS = [['RT_PS25',1],['FO_PS14',1126/1397],['RT_AI34',.6],['HA_AI04',.8],['IH_PS08',1286/1800],['FO_PS11',1126/1397],['HA_PS04',.8],['RT_AI36',1348/1800]];
+const WORKS = [['RT_PS25',1],['RT_AI37',1272/1800],['FO_PS14',1126/1397],['RT_PS15',1],['RT_AI34',.6],['RT_AI28',1],['RT_AI32',.701],['HA_AI04',.8],['IH_PS09',1800/1350],['SA_PS03',.8],
+  ['IH_PS08',1286/1800],['RT_PS07',761/1351],['FO_PS11',1126/1397],['HA_PS04',.8],['FO_AI11',.57],['MZ_PS02',1122/1402],['RT_AI36',1348/1800],['RT_AI29',.81]];
 const WIN = { cx:540, cy:850, w:760, h:950, r:30, o:1 }, HAND = { a:110, o:0 };
 const LAY = WORKS.map(([code, ar], i) => { const le = document.createElement('div'); le.className = 'lay'; const img = new Image(); img.src = WK+code+'.jpg'; le.appendChild(img);
-  $('#win').insertBefore(le, $('#hand')); return { le, img, ar, a: i === 0 ? 110 : 0, z:1.1, fx:.5, fy: i === 2 ? .46 : .5 }; });
+  $('#win').insertBefore(le, $('#hand')); return { le, img, ar, a: i === 0 ? 110 : 0, z:1.1, fx:.5, fy: i === 4 ? .46 : .5 }; });
 function placeWin(){
   const w = WIN.w, h = WIN.h, e = $('#win');
   Object.assign(e.style, { width:w+'px', height:h+'px', transform:`translate(${WIN.cx-w/2}px,${WIN.cy-h/2}px)`, borderRadius:Math.min(WIN.r, w/2, h/2)+'px', opacity:WIN.o });
@@ -148,8 +149,8 @@ function build(){
   tl.to(LAY[0], { z:1, duration:1.6, ease:EZ.out }, 0); sfx(0.02,'soft_swish',.8); sfx(.62,'ui_tick',.6);
   wIn(TA,0,.44); wIn(TA,1,.98);
   lOut(TA,1.8);
-  sweep(1, 1.92); wIn(TB,0,2.02); wIn(TB,1,2.2); wIn(TB,2,2.9);
-  sweep(2, 3.28);
+  sweep(1, 1.0, .56); sweep(2, 1.92, .6); wIn(TB,0,2.02); wIn(TB,1,2.2); wIn(TB,2,2.9);
+  sweep(3, 2.75, .56); sweep(4, 3.5, .6);
 
   /* B · the window becomes the centre of a dial: twelve ticks, two of them done */
   lOut(TB,4.44);
@@ -157,7 +158,7 @@ function build(){
   TK.forEach((t,i) => tl.to(t, { a:1, duration:.28, ease:EZ.out }, 4.92 + i*.034));
   [0,1].forEach(i => tl.to(TK[i], { c:1, duration:.3, ease:EZ.soft }, 5.5 + i*.1)); wIn(LB,0,5.68,.3); sfx(5.5,'ui_tick',.6);
   wIn(TC1,0,4.9,.32); wIn(TC1,1,5.02,.32); wIn(TC1,2,5.14,.32); wIn(TC2,0,5.48); wIn(TC2,1,5.96);
-  tl.to(LAY[2], { z:1.04, duration:2.8, ease:'none' }, 5.2);
+  sweep(5, 5.9, .6); sweep(6, 6.9, .6);
 
   /* C · your place on the dial; then the hand goes round and the next work arrives with it */
   lOut(TC1,6.5); lOut(TC2,6.52);
@@ -165,10 +166,11 @@ function build(){
   tl.to(MK, { o:1, s:1, duration:.34, ease:EZ.settle }, 7.46); tl.to(MK, { press:1, duration:.16, ease:EZ.soft }, 7.94);
   tl.fromTo(MK, { rip:0, ripo:.5 }, { rip:1, ripo:0, duration:.5, ease:EZ.out, immediateRender:false }, 7.94); sfx(7.93,'ui_tick',1);
   lOut(TC3,7.98); wIn(TC4,0,8.1); wIn(TC4,1,8.4); wIn(TC4,2,8.8);
-  tl.fromTo(LAY[3], { a:0 }, { a:360, duration:.84, ease:'none', immediateRender:false }, 8.0); tl.fromTo(HAND, { a:0 }, { a:360, duration:.84, ease:'none', immediateRender:false }, 8.0); tl.set(HAND, { o:1 }, 8.0); tl.set(HAND, { o:0 }, 8.83);
+  tl.fromTo(LAY[7], { a:0 }, { a:360, duration:.84, ease:'none', immediateRender:false }, 8.0); tl.fromTo(HAND, { a:0 }, { a:360, duration:.84, ease:'none', immediateRender:false }, 8.0); tl.set(HAND, { o:1 }, 8.0); tl.set(HAND, { o:0 }, 8.83);
   TK.forEach((t,i) => { if (i > 1) tl.to(t, { p:1, duration:.16, ease:'none' }, 8.0 + ((i+.5)*30/360)*.84); });
   tl.to(MK, { an:345, duration:.7, ease:'none' }, 8.14); tl.to(MK, { o:0, duration:.18 }, 8.82); sfx(8.0,'soft_swish',.7); sfx(8.84,'ui_tick',.6);
-  tl.to(LAY[3], { z:1.05, duration:3.2, ease:'none' }, 8.9);
+  tl.to(LAY[7], { z:1, duration:1.2, ease:EZ.out }, 8.0);
+  sweep(8, 9.5, .6); sweep(9, 10.9, .6);
 
   /* D · what is left */
   lOut(TC4,9.48); wOutLB();
@@ -179,7 +181,7 @@ function build(){
   /* E · recordings: the hand runs backwards and the earlier works come back */
   lOut(TD1,12.08); lOut(TD2,12.1);
   wIn(TR1,0,12.24,.3); wIn(TR1,1,12.56,.3); wIn(TR2,0,12.9); wIn(TR2,1,13.24); wIn(TR2,2,13.68);
-  unsweep(3, 12.62); unsweep(2, 13.02); unsweep(1, 13.42); tl.set(HAND, { o:0 }, 13.84);
+  unsweep(9, 12.62, .3); unsweep(8, 12.92, .3); unsweep(7, 13.22, .3); unsweep(6, 13.52, .3); tl.set(HAND, { o:0 }, 13.84);
   TK.forEach((t,i) => { if (i > 1) tl.to(t, { p:0, duration:.14, ease:'none' }, 12.62 + (11-i)*.11); });
   sfx(12.62,'soft_swish',.7); sfx(13.02,'soft_swish',.5); sfx(13.42,'soft_swish',.5);
   tl.to(PLY, { o:1, s:1, duration:.34, ease:EZ.settle }, 13.84); sfx(13.84,'ui_tick',.9);
@@ -188,13 +190,12 @@ function build(){
   lOut(TR1,14.32); lOut(TR2,14.34); tl.to(PLY, { o:0, s:.5, duration:.18 }, 14.32);
   TK.forEach((t,i) => tl.to(t, { a:0, duration:.2, ease:EZ.inn }, 14.3 + (11-i)*.018));
   tl.to(WIN, { cy:940, w:820, h:1025, r:30, duration:.6, ease:EZ.io }, 14.4);
-  sweep(4, 14.6, .66); wIn(TF1,0,14.9); wIn(TF1,1,15.04); wIn(TF1,2,15.42);
-  lOut(TF1,16.12); sweep(5, 16.2, .66); wIn(TF2,0,16.3); wIn(TF2,1,16.46); wIn(TF2,2,17.06);
-  sweep(6, 17.6, .66);
+  sweep(10, 14.6, .6); wIn(TF1,0,14.9); wIn(TF1,1,15.04); wIn(TF1,2,15.42); sweep(11, 15.45, .56);
+  lOut(TF1,16.12); sweep(12, 16.2, .6); wIn(TF2,0,16.3); wIn(TF2,1,16.46); wIn(TF2,2,17.06);
+  sweep(13, 17.0, .56); sweep(14, 17.75, .56); sweep(15, 18.5, .56);
   lOut(TF2,19.36);
-  tl.to(WIN, { cy:958, w:900, h:1126, duration:.6, ease:EZ.io }, 19.5); sweep(7, 19.62, .7);
+  tl.to(WIN, { cy:958, w:900, h:1126, duration:.6, ease:EZ.io }, 19.5); sweep(16, 19.62, .66); sweep(17, 20.9, .6);
   wIn(TF3,0,20.02); wIn(TF3,1,20.72); wIn(TF3,2,21.32);
-  tl.to(LAY[7], { z:1.03, duration:1.9, ease:'none' }, 20.4);
 
   /* G · the window closes to a point; the point becomes the button */
   lOut(TF3,22.3);

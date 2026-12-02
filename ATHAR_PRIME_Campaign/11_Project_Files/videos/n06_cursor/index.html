@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ATHAR PRIME 06 — «المؤشر» (The Cursor: everything happens by direct manipulation) — 30s</title>
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root{--bg:#F5F4F9;--ink:#3D1A6E;--purple:#6B3FA0;--teal:#00B4AA;--mute:#9388B3;--track:#D6CCE9}
+  html,body,#stage{background:var(--bg)}
+  #fr{position:absolute;left:0;top:0;overflow:hidden;background:var(--track);border-radius:18px;z-index:2}
+  #fr .lay{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
+  #fr img{position:absolute;left:0;top:0;max-width:none}
+  #fr .ink{position:absolute;left:0;top:0;width:100%;height:100%;background:var(--ink);opacity:0}
+  #sel{position:absolute;left:0;top:0;z-index:3;border:2.5px solid var(--teal);border-radius:18px;opacity:0}
+  .hd{position:absolute;width:18px;height:18px;background:#fff;border:2.5px solid var(--teal);border-radius:4px;z-index:4;opacity:0;left:0;top:0}
+  .dot{position:absolute;left:0;top:0;height:14px;border-radius:7px;background:var(--track);z-index:3;opacity:0}
+  .wd{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;opacity:0;z-index:3}
+  .hl{position:absolute;left:0;top:0;background:rgba(0,180,170,.24);z-index:2;width:0;border-radius:6px}
+  #caret{position:absolute;left:0;top:0;width:4px;background:var(--ink);z-index:4;opacity:0;border-radius:2px}
+  #trk,#fillT,#fillP{position:absolute;left:0;top:0;height:16px;border-radius:8px;z-index:2}
+  #trk{background:var(--track)} #fillT{background:var(--teal)} #fillP{background:var(--purple)}
+  #hov{position:absolute;left:0;top:0;height:28px;border-radius:14px;box-shadow:inset 0 0 0 2.5px var(--purple);z-index:2;opacity:0}
+  #th{position:absolute;left:0;top:0;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 6px var(--ink);z-index:3}
+  #thp{position:absolute;left:0;top:0;width:0;height:0;border-style:solid;border-width:10px 0 10px 16px;border-color:transparent transparent transparent #F5F4F9;z-index:4;opacity:0}
+  #dim{position:absolute;left:0;top:0;height:3px;background:var(--purple);z-index:2;width:0}
+  .cap{position:absolute;left:0;top:0;width:3px;height:22px;background:var(--purple);z-index:2;opacity:0}
+  #chip{position:absolute;left:442px;top:330px;width:196px;height:98px;border-radius:22px;background:var(--ink);display:flex;align-items:center;justify-content:center;opacity:0;z-index:3}
+  #chip img{width:146px;display:block}
+  #strike{position:absolute;left:0;top:0;height:5px;border-radius:3px;background:var(--teal);z-index:4;width:0}
+  #cur{position:absolute;left:0;top:0;z-index:9;width:84px;height:84px;transform-origin:13px 10px}
+  #clk{position:absolute;left:0;top:0;z-index:8;border-radius:50%;box-shadow:inset 0 0 0 3px var(--ink);opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="fr"><div class="ink"></div></div><div id="sel"></div>
+  <div class="hd"></div><div class="hd"></div><div class="hd"></div><div class="hd"></div>
+  <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  <div id="trk"></div><div id="fillP"></div><div id="fillT"></div><div id="hov"></div><div id="th"></div><div id="thp"></div>
+  <div id="dim"></div><div class="cap"></div><div class="cap"></div>
+  <div id="chip"><img src="../../shared/brand/logo-white.png"></div>
+  <div id="strike"></div><div id="caret"></div><div id="clk"></div>
+  <svg id="cur" viewBox="0 0 52 52"><path d="M8 6 L8 40 L17.5 31.5 L24 46 L30.5 43 L24 29 L37 29 Z" fill="#3D1A6E" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/></svg>
+</div>
+<script src="../../shared/vendor/gsap.min.js"></script>
+<script src="../../shared/vendor/CustomEase.min.js"></script>
+<script>
+gsap.registerPlugin(CustomEase);
+window.DURATION = 30;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], stage = $('#stage');
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', bg:'#F5F4F9' };
+const EZ = { out:CustomEase.create('out','0.16,1,0.3,1'), io:CustomEase.create('io','0.76,0,0.18,1'), inn:CustomEase.create('inn','0.7,0,0.84,0'), soft:CustomEase.create('soft','0.45,0,0.2,1'),
+  move:CustomEase.create('move','0.6,0,0.15,1'), settle:CustomEase.create('settle','M0,0 C0.1,0.62 0.17,1.03 0.4,1.018 0.6,1.006 0.8,1 1,1') };
+const WK = '../../shared/works/';
+
+/* ---------- the frame: eight pages on one strip; PAGE is a float so it can be scrubbed ---------- */
+const PAGES = [['RT_AI29',0.8100],['FO_AI10',0.8033],['RT_PS01',0.8000],['FO_AI13',0.6056],['RT_PS05',0.8000],['FO_PS03',0.8197],['RT_AI10',0.7067],['HA_PS08',0.5622],['FO_PS04',1.0000],['HA_PS07',0.8000],['RT_AI30',0.5628],['IH_PS11',0.8000],['MZ_PS04',0.8000],['RT_PS14',0.5622],['SA_PS14',0.5622],['FO_AI12',0.7450],['RT_PS23',0.6689],['FO_PS22',0.5625],['RT_AI03',0.6017],['BS_PS01',0.6667]];
+const F = { cx:540, cy:770, h:692, page:0, sel:1, ink:0, wo:null, o:1 }, LAY = PAGES.map(([c, ar]) => { const le = document.createElement('div'); le.className = 'lay'; const img = new Image(); img.src = WK+c+'.jpg'; le.appendChild(img); $('#fr').insertBefore(le, $('#fr .ink')); return { le, img, ar }; });
+const arAt = p => { const i = Math.max(0, Math.min(PAGES.length-1, Math.floor(p))), j = Math.min(PAGES.length-1, i+1), f = Math.max(0, Math.min(1, p-i)); return PAGES[i][1] + (PAGES[j][1]-PAGES[i][1])*f; };
+const fw = () => F.wo != null ? F.wo : F.h*arAt(F.page);
+const HDS = $$('.hd'), DOTS = $$('.dot');
+/* ---------- cursor ---------- */
+const CUR = { x:260, y:1116, s:1, o:1 }, CLK = { x:0, y:0, p:0, o:0 };
+/* ---------- slider ---------- */
+const SL = { x0:160, x1:920, y:1250, o:0, t:0, hov:0, th:20, play:0, dy:40 };   // t: 0 = start (right end) … 1 = end (left end)
+const DIM = { p:0, o:0 }, DOT = { o:0, act:0, y:1309 };
+const CHIP = { o:0, dy:20 }, STK = { p:0 }, BTN = { fl:0, s:1 };
+
+/* ---------- typed lines: words appear at once, a caret follows; "select + replace" swaps the text ---------- */
+const LINES = {}, LIST = [], CARET = { li:-1, o:0 };
+function line(id, words, o){
+  const L = { id, o, words:[], cy:o.cy, hl:0, hlEl:null, hlW:null };
+  words.forEach((txt,i) => { const d = document.createElement('div'); d.className = 'wd'; d.textContent = txt;
+    d.style.fontSize = ((o.sizes && o.sizes[i]) || o.size)+'px'; d.style.fontWeight = (o.weights && o.weights[i]) || o.weight; d.style.color = (o.colors && o.colors[i]) || o.color || C.ink;
+    if (o.z) d.style.zIndex = o.z; stage.appendChild(d); L.words.push({ d, a:0 }); });
+  const h = document.createElement('div'); h.className = 'hl'; stage.appendChild(h); L.hlEl = h;
+  LINES[id] = L; L.idx = LIST.push(L) - 1; return L;
+}
+function measure(){ for (const L of Object.values(LINES)) { const gap = L.o.gap || L.o.size*0.27; let x = 0, base = 0;
+  L.words.forEach(w => { w.w = w.d.offsetWidth; w.h = w.d.offsetHeight; w.off = x; x += w.w + gap; base = Math.max(base, w.h); });
+  L.total = x - gap; L.X = L.o.x != null ? L.o.x : 540 + L.total/2; L.base = base; L.words.forEach(w => w.by = (base - w.h)*0.42); } }
+function placeLine(L, t){
+  let left = L.X, vis = 0;
+  L.words.forEach(w => { w.d.style.opacity = w.a > .5 ? 1 : 0; if (w.a > .5) { vis++; left = L.X - w.off - w.w; }
+    w.d.style.transform = `translate(${L.X - w.off - w.w}px,${L.cy - w.h/2 + w.by}px)`; });
+  L._left = vis ? left : L.X;
+  // highlight: over the whole visible text, or over one word (hlW)
+  let hx1 = L.X + 8, hx0 = L._left - 8; if (L.hlW != null) { const w = L.words[L.hlW]; hx1 = L.X - w.off + 8; hx0 = L.X - w.off - w.w - 8; }
+  const len = (hx1-hx0)*L.hl; Object.assign(L.hlEl.style, { width:len+'px', height:L.base*0.86+'px', transform:`translate(${hx1-len}px,${L.cy - L.base*0.43}px)` });
+}
+const T1  = line('T1',  ['تطبيقات','متدربينا'],            { size:62, weight:700, cy:1392 });
+const T1b = line('T1b', ['بعد','أسبوعين','فقط'],           { size:76, weight:800, colors:[C.ink,C.teal,C.ink], cy:1392 });
+const T2  = line('T2',  ['ولسّا','ما','كملنا','الثلاثة','أشهر'], { size:60, weight:800, weights:[500,500,500,800,800], colors:[C.mute,C.mute,C.mute,C.ink,C.ink], cy:1150 });
+const T2b = line('T2b', ['الفرصة','ما','راحت','عليك'],      { size:66, weight:800, cy:1150 });
+const T2c = line('T2c', ['تقدر','تكمّل','معاهم'],           { size:66, weight:800, color:C.purple, cy:1150 });
+const T2d = line('T2d', ['متبقّي'],                        { size:66, weight:800, cy:1150 });
+const T2e = line('T2e', ['تسجيل','الدورات','السابقة'],      { size:66, weight:800, cy:1150 });
+const LBt = line('LBt', ['أسبوعين'],                      { size:38, weight:700, color:C.teal, cy:1312, x:920 });
+const LBp = line('LBp', ['شهرين','ونص'],                  { size:50, weight:800, color:C.purple, cy:1352, x:0 });
+const T3  = line('T3',  ['مو','أعمال','مدربين'],            { size:74, weight:800, colors:[C.purple,C.ink,C.ink], cy:300 });
+const T3b = line('T3b', ['ولا','مصممين','محترفين'],          { size:74, weight:800, colors:[C.purple,C.ink,C.ink], cy:300 });
+const T3c = line('T3c', ['تطبيقات','فعلية','للمتدربين'],     { size:72, weight:800, cy:290 });
+const G0  = line('G0',  ['معسكر','المصمم','المحترف','PRIME'], { size:42, weight:700, cy:484 });
+const G1  = line('G1',  ['عروض','البلاك','فرايدي'],         { size:60, weight:700, color:C.purple, cy:640 });
+const G2  = line('G2',  ['من','٢٦٦٠'],                     { size:60, sizes:[44,60], weight:700, weights:[600,700], color:C.mute, cy:800 });
+const G3  = line('G3',  ['إلى','٢٦٦٠','ريال'],              { size:168, sizes:[48,168,52], weight:800, weights:[600,800,700], colors:[C.mute,C.ink,C.ink], cy:940, gap:26 });
+const G3n = line('G3n', ['١٣٩٦'],                          { size:168, weight:800, cy:940, x:0 });
+const G4  = line('G4',  ['لمدة','يومين','فقط'],             { size:54, weight:700, colors:[C.ink,C.teal,C.ink], cy:1150 });
+const G5  = line('G5',  ['سجل','الآن'],                     { size:58, weight:800, color:'#FFFFFF', cy:1390, z:4 });
+
+function render(t){
+  // frame
+  const w = fw(), h = F.h, fx = F.cx - w/2, fy = F.cy - h/2, fr = $('#fr');
+  Object.assign(fr.style, { width:w+'px', height:h+'px', transform:`translate(${fx}px,${fy}px)`, opacity:F.o, borderRadius:Math.min(18+44*F.ink, h/2)+'px' });
+  fr.querySelector('.ink').style.opacity = F.ink;
+  LAY.forEach((l,i) => { const d = i - F.page; if (Math.abs(d) >= 1) { l.le.style.opacity = 0; return; } l.le.style.opacity = 1;
+    l.le.style.transform = `translateX(${-d*(w+20)}px)`;                         // the next page waits on the left (reading direction)
+    const cw = Math.max(w, h*l.ar), ch = cw/l.ar; l.img.style.width = cw+'px'; l.img.style.height = ch+'px'; l.img.style.transform = `translate(${(w-cw)/2}px,${(h-ch)/2}px)`; });
+  Object.assign($('#sel').style, { width:w+8+'px', height:h+8+'px', transform:`translate(${fx-4}px,${fy-4}px)`, opacity:F.sel*F.o, borderRadius:(22+44*F.ink)+'px' });
+  [[fx,fy],[fx+w,fy],[fx,fy+h],[fx+w,fy+h]].forEach(([x,y],i) => Object.assign(HDS[i].style, { opacity:F.sel*F.o*(1-F.ink), transform:`translate(${x-11}px,${y-11}px)` }));
+  DOTS.forEach((d,i) => { const a = Math.max(0, 1-Math.abs(DOT.act-i)), dw = 14+26*a, x0 = 540 + 38 - i*38;
+    Object.assign(d.style, { opacity:DOT.o, width:dw+'px', transform:`translate(${x0-dw/2}px,${DOT.y-7}px)`, background: a > .5 ? C.teal : '#D6CCE9' }); });
+  // slider
+  const sy = SL.y + SL.dy, tx = SL.x1 - (SL.x1-SL.x0)*SL.t, twoW = (SL.x1-SL.x0)/6, xT = Math.max(tx, SL.x1-twoW);
+  Object.assign($('#trk').style, { opacity:SL.o, width:(SL.x1-SL.x0)+'px', transform:`translate(${SL.x0}px,${sy-8}px)` });
+  Object.assign($('#fillT').style, { opacity:SL.o, width:(SL.x1-xT)+'px', transform:`translate(${xT}px,${sy-8}px)` });
+  Object.assign($('#fillP').style, { opacity:SL.o, width:Math.max(0,(SL.x1-twoW)-tx)+'px', transform:`translate(${tx}px,${sy-8}px)` });
+  Object.assign($('#hov').style, { opacity:SL.o*SL.hov, width:(SL.x1-twoW-SL.x0+12)+'px', transform:`translate(${SL.x0-6}px,${sy-14}px)` });
+  const R = SL.th; Object.assign($('#th').style, { opacity:SL.o, width:2*R+'px', height:2*R+'px', transform:`translate(${tx-R}px,${sy-R}px)`, background: SL.play > .5 ? C.ink : '#fff' });
+  Object.assign($('#thp').style, { opacity:SL.o*SL.play, transform:`translate(${tx-6}px,${sy-10}px)` });
+  const dx1 = SL.x1 - twoW - 14, dlen = (dx1 - SL.x0)*DIM.p, dy = sy + 58;
+  Object.assign($('#dim').style, { opacity:DIM.o, width:dlen+'px', transform:`translate(${dx1-dlen}px,${dy}px)` });
+  $$('.cap').forEach((c,i) => Object.assign(c.style, { opacity:DIM.o*(i ? (DIM.p > .98 ? 1 : 0) : 1), transform:`translate(${i ? SL.x0 : dx1-3}px,${dy-10}px)` }));
+  LBt.cy = sy + 62; LBp.cy = sy + 104; LBp.X = (SL.x0 + dx1)/2 + LBp.total/2;
+  // lines + caret
+  for (const L of Object.values(LINES)) placeLine(L, t);
+  G3n.X = G3.X - G3.words[1].off;                                              // the new number takes the old number's slot
+  G3n.words[0].d.style.transform = `translate(${G3n.X - G3n.words[0].w}px,${G3n.cy - G3n.words[0].h/2}px)`;
+  if (G3n.words[0].a > .5) { const w2 = G3.words[2], dlt = G3n.words[0].w - G3.words[1].w; w2.d.style.transform = `translate(${G3.X - w2.off - w2.w - dlt}px,${G3.cy - w2.h/2 + w2.by}px)`; }
+  const cl = LIST[Math.round(CARET.li)]; if (cl) { const blink = (Math.floor(t*2.4) % 2 === 0) ? 1 : 0.15; Object.assign($('#caret').style, { opacity:CARET.o*blink, height:cl.base*0.8+'px', transform:`translate(${cl._left - 12}px,${cl.cy - cl.base*0.4}px)`, background:cl === G5 ? '#fff' : C.ink }); }
+  else $('#caret').style.opacity = 0;
+  // offer bits
+  Object.assign($('#chip').style, { opacity:CHIP.o, transform:`translateY(${CHIP.dy}px)` });
+  const o = G2.words[1], xr = G2.X - o.off, len = (o.w+16)*STK.p; Object.assign($('#strike').style, { width:len+'px', transform:`translate(${xr+8-len}px,${G2.cy+3}px)` });
+  fr.style.filter = `brightness(${1+BTN.fl})`; if (BTN.s !== 1) fr.style.transform += ` scale(${BTN.s})`;
+  // cursor
+  Object.assign($('#cur').style, { opacity:CUR.o, transform:`translate(${CUR.x-13}px,${CUR.y-10}px) scale(${CUR.s})` });
+  const cr = 16 + 30*CLK.p; Object.assign($('#clk').style, { opacity:CLK.o, width:2*cr+'px', height:2*cr+'px', transform:`translate(${CLK.x-cr}px,${CLK.y-cr}px)` });
+}
+
+/* ---------- choreography (Fahad) ---------- */
+const tl = gsap.timeline({ paused:true, defaults:{ ease:EZ.out } });
+window.SFX = []; const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
+const go = (t, d, x, y, e=EZ.move) => tl.to(CUR, { x, y, duration:d, ease:e }, t);
+const click = (t, x, y) => { tl.to(CUR, { s:.82, duration:.07, ease:EZ.out }, t); tl.to(CUR, { s:1, duration:.2, ease:EZ.out }, t+.07);
+  tl.set(CLK, { x, y }, t); tl.fromTo(CLK, { p:0, o:.6 }, { p:1, o:0, duration:.45, ease:EZ.out, immediateRender:false }, t); sfx(t,'ui_tick',.9); };
+const type = (L, times) => { times.forEach((t,i) => tl.set(L.words[i], { a:1 }, t)); tl.set(CARET, { li:L.idx, o:1 }, times[0]-.04); times.forEach(t => sfx(t,'typewriter_key',.35)); };
+const replace = (Lold, t) => { tl.to(Lold, { hl:1, duration:.14, ease:EZ.out }, t); Lold.words.forEach(w => tl.set(w, { a:0 }, t+.2)); tl.set(Lold, { hl:0 }, t+.2); };
+const page = (t, p, d=.5, e=EZ.io) => { tl.to(F, { page:p, duration:d, ease:e }, t); sfx(t,'soft_swish',.6); };
+
+function build(){
+  /* A · the cursor is already dragging a corner: the frame grows around the first work */
+  tl.to(F, { h:938, cy:800, duration:.62, ease:EZ.out }, 0);
+  tl.to(CUR, { x:540-938*.81/2, y:800+469, duration:.62, ease:EZ.out }, 0); sfx(0.02,'soft_swish',.7);
+  go(.68, .22, 400, 1380); tl.to(F, { sel:0, duration:.25 }, .8);
+  type(T1, [.44, .98]);
+  tl.to(DOT, { o:1, duration:.3 }, 1.0);
+  /* B · click the next page; the caption is selected and retyped */
+  go(.95, .28, 540, 1316); click(1.25, 540, 1309); page(1.27, 1, .42); tl.to(DOT, { act:1, duration:.3, ease:EZ.out }, 1.27);
+  go(1.6, .28, 502, 1316); click(1.92, 502, 1309); page(1.94, 2, .42); tl.to(DOT, { act:2, duration:.3, ease:EZ.out }, 1.94);
+  replace(T1, 1.78); type(T1b, [2.0, 2.16, 2.88]);
+  go(2.3, .28, 578, 1316); click(2.6, 578, 1309); page(2.62, 3, .42); tl.to(DOT, { act:0, duration:.3, ease:EZ.out }, 2.62);
+  go(2.95, .3, 540, 1316); click(3.28, 540, 1309); page(3.3, 4, .42); tl.to(DOT, { act:1, duration:.3, ease:EZ.out }, 3.3);
+  go(3.5, .5, 300, 1430);
+
+  /* C · a slider for the three months; the cursor drags it only as far as two weeks */
+  replace(T1b, 4.4); tl.set(CARET, { o:0 }, 4.6); tl.to(DOT, { o:0, duration:.2 }, 4.4);
+  tl.to(F, { h:780, cy:640, duration:.56, ease:EZ.io }, 4.5); sfx(4.5,'soft_swish',.7);
+  tl.to(SL, { o:1, dy:0, duration:.45, ease:EZ.out }, 4.72);
+  type(T2, [4.86, 5.0, 5.12, 5.48, 5.96]);
+  go(4.8, .46, 920, 1256); tl.to(CUR, { s:.86, duration:.08 }, 5.3); tl.to(SL, { th:24, duration:.1 }, 5.3);
+  tl.to(SL, { t:1/6, duration:.5, ease:EZ.soft }, 5.4); tl.to(F, { page:5, duration:.5, ease:EZ.soft }, 5.4); go(5.4, .5, 920-760/6, 1256, EZ.soft); sfx(5.4,'soft_swish',.5);
+  tl.to(CUR, { s:1, duration:.15 }, 5.92); tl.to(SL, { th:20, duration:.15 }, 5.92); tl.set(LBt.words[0], { a:1 }, 5.96); sfx(5.94,'ui_tick',.7);
+  /* D · the rest of the track answers the pointer; one click and it fills, the next work slides in */
+  replace(T2, 6.5); type(T2b, [6.72, 7.04, 7.2, 7.52]);
+  go(6.9, .9, 300, 1262, EZ.soft); tl.to(SL, { hov:1, duration:.25 }, 7.1); tl.to(F, { page:6, duration:.6, ease:EZ.io }, 6.95); sfx(6.95,'soft_swish',.4);
+  go(7.8, .2, 176, 1258); click(8.0, 176, 1250);
+  tl.to(SL, { t:1, duration:.62, ease:EZ.soft }, 8.04); tl.to(SL, { hov:0, duration:.2 }, 8.04); page(8.06, 9, .62);
+  replace(T2b, 7.96); type(T2c, [8.1, 8.4, 8.8]);
+  go(8.3, .6, 330, 1440);
+  go(10.2, .28, 330, 900); click(10.5, 330, 900); page(10.52, 10, .4); click(11.4, 330, 900); page(11.42, 11, .4);
+  /* E · a dimension line measures what is left */
+  replace(T2c, 9.46); type(T2d, [9.62]);
+  tl.set(DIM, { o:1 }, 9.96); tl.to(DIM, { p:1, duration:.5, ease:EZ.io }, 9.96); tl.set(LBp.words[0], { a:1 }, 10.02); tl.set(LBp.words[1], { a:1 }, 10.48); sfx(10.0,'ui_tick',.6); sfx(10.48,'ui_tick',.4);
+  /* F · recordings: the cursor drags the thumb back, and the frame scrubs back with it */
+  replace(T2d, 12.1); type(T2e, [12.9, 13.24, 13.68]);
+  tl.to(DIM, { o:0, duration:.2 }, 12.2); tl.set(LBp.words, { a:0 }, 12.3);
+  go(12.06, .46, 160, 1256); tl.to(CUR, { s:.86, duration:.08 }, 12.52); tl.to(SL, { th:24, duration:.1 }, 12.52);
+  tl.to(SL, { t:0, duration:.9, ease:EZ.soft }, 12.6); go(12.6, .9, 920, 1256, EZ.soft); tl.to(F, { page:0, duration:.9, ease:EZ.soft }, 12.6); sfx(12.6,'soft_swish',.8);
+  tl.set(LBt.words[0], { a:0 }, 12.7);
+  tl.to(CUR, { s:1, duration:.15 }, 13.52); tl.to(SL, { play:1, duration:.01 }, 13.6); sfx(13.6,'ui_tick',.9);
+  go(13.7, .5, 760, 1430);
+  /* G · forward again, fast; then three works, one click each, the frame fitting itself to every one */
+  replace(T2e, 14.3); tl.set(CARET, { o:0 }, 14.5);
+  tl.to(SL, { o:0, dy:50, duration:.3, ease:EZ.inn }, 14.36);
+  tl.to(F, { h:1000, cy:900, duration:.6, ease:EZ.io }, 14.44); tl.to(F, { page:12, duration:.66, ease:EZ.io }, 14.44); sfx(14.44,'heavy_whoosh',.6);
+  type(T3, [14.9, 15.04, 15.42]);
+  go(14.9, .3, 300, 1180); click(15.3, 300, 1180); page(15.32, 13, .4); click(16.2, 300, 1180); page(16.22, 14, .4); replace(T3, 16.1); type(T3b, [16.3, 16.46, 17.06]);
+  click(17.0, 300, 1180); page(17.02, 15, .4); click(17.6, 300, 1180); page(17.62, 16, .4); click(18.5, 300, 1180); page(18.52, 17, .4);
+  /* H · double-click: the frame takes all the room it can */
+  replace(T3b, 19.36);
+  click(19.5, 300, 1180); click(19.66, 300, 1180);
+  tl.to(F, { h:1150, cy:968, duration:.6, ease:EZ.io }, 19.6); page(19.62, 18, .6);
+  type(T3c, [20.0, 20.72, 21.32]); T3c.hlW = 1; tl.to(T3c, { hl:1, duration:.3, ease:EZ.out }, 20.8); tl.set(CARET, { o:0 }, 21.6);
+  go(19.9, .6, 240, 1470); click(20.9, 240, 1470); page(20.92, 19, .45);
+  /* I · the cursor drags the frame down to a button; the price is typed, selected and replaced */
+  replace(T3c, 22.2);
+  go(22.0, .36, 540-1150*PAGES[19][1]/2, 968+575); tl.to(CUR, { s:.86, duration:.08 }, 22.36); tl.to(F, { sel:1, duration:.12 }, 22.3);
+  tl.set(F, { wo:1150*PAGES[19][1] }, 22.4);
+  tl.to(F, { wo:520, h:124, cy:1390, ink:1, duration:.62, ease:EZ.io }, 22.42); tl.to(CUR, { x:540-260, y:1390+62, duration:.62, ease:EZ.io }, 22.42); sfx(22.42,'soft_swish',.8); sfx(23.02,'soft_thump',.7);
+  tl.to(CUR, { s:1, duration:.15 }, 23.06); tl.to(F, { sel:0, duration:.25 }, 23.1); go(23.1, .4, 250, 1250);
+  tl.set(G5.words, { a:1 }, 23.06);
+  tl.to(CHIP, { o:1, dy:0, duration:.4, ease:EZ.out }, 22.9); type(G0, [23.0, 23.07, 23.14, 23.21]);
+  type(G3, [23.6, 23.62, 23.9]);
+  type(G1, [24.1, 24.42, 24.74]);
+  go(24.4, .34, G3.X ? 760 : 760, 956);
+  tl.add(() => {}, 24.7);
+  G3.hlW = 1; tl.to(G3, { hl:1, duration:.2, ease:EZ.soft }, 24.74); tl.to(CUR, { x:420, duration:.2, ease:EZ.soft }, 24.74); sfx(24.74,'soft_swish',.4);
+  tl.set(G3.words[1], { a:0 }, 25.0); tl.set(G3, { hl:0 }, 25.0); tl.set(G3n.words[0], { a:1 }, 25.0); sfx(25.0,'soft_thump',.8); sfx(25.04,'glass_bell',.3);
+  tl.set(G2.words, { a:1 }, 25.06); tl.to(STK, { p:1, duration:.3, ease:EZ.out }, 25.12);
+  type(G4, [25.3, 25.37, 25.44]); tl.set(CARET, { o:0 }, 25.9);
+  go(25.1, .36, 560, 1410); tl.to(BTN, { fl:.3, duration:.15 }, 25.42);
+  click(25.52, 560, 1400); tl.to(BTN, { s:.96, duration:.08, ease:EZ.out }, 25.52); tl.to(BTN, { s:1, duration:.3, ease:EZ.settle }, 25.6); tl.to(BTN, { fl:0, duration:.5 }, 25.7);
+  [27.0,28.16,29.3].forEach(t => { tl.to(BTN, { fl:.3, duration:.12, ease:EZ.out }, t); tl.to(BTN, { fl:0, duration:.45, ease:EZ.soft }, t+.12); });
+  go(26.2, .8, 700, 1500, EZ.soft);
+  tl.to({}, { duration:.01 }, 29.99);
+}
+
+window.__seek = t => { const tt = Math.max(0, Math.min(t, window.DURATION)); tl.time(tt, false); render(tt); };
+const imgs = [...document.querySelectorAll('img')];
+Promise.all([document.fonts.load('800 76px Cairo'), document.fonts.load('500 60px Cairo'), document.fonts.load('700 62px Cairo'), document.fonts.load('600 48px Cairo'), document.fonts.ready,
+  ...imgs.map(im => im.decode ? im.decode().catch(()=>{}) : Promise.resolve())]).then(() => {
+  measure(); build(); window.__seek(0); window.__ready = true;
+});
+</script>
+</body>
+</html>
