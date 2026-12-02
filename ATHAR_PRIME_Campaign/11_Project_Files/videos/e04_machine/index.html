@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ATHAR PRIME — e04 «الماكينة» (Fahad)</title>
+<link rel="stylesheet" href="../../shared/base.css"><style>
+  html,body,#stage{background:#FFFFFF}
+  .sc{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+  .box{position:absolute;left:0;top:0;box-sizing:border-box}
+  .tl{position:absolute;left:0;top:0;box-sizing:border-box;border:3px solid #3D1A6E;background:#fff;overflow:hidden}
+  .tl img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;max-width:none}
+  .tx{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;font-weight:900;color:#3D1A6E}
+  .tx .w,.ib{display:inline-block}
+  .fx{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;box-sizing:border-box;line-height:1.3;font-weight:900}
+</style></head><body><div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script><script src="../../shared/vendor/CustomEase.min.js"></script>
+<script src="../../shared/dense_works.js"></script>
+<script>
+/* ATHAR PRIME — e04 «الماكينة»: the fourth film, Fahad's voice. Everything moves like a machine on the beat: square ink-outlined tiles, hard stops
+   with a small recoil, text on plates. Nine modules, eight transitions and every text entrance are new to the campaign (nothing from e01–e03). */
+(async function(){
+gsap.registerPlugin(CustomEase);
+await Promise.all([200,400,500,600,700,800,900].map(w => document.fonts.load(`${w} 40px Cairo`, 'أثر 123')));
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', white:'#FFFFFF', lav:'#EDE7F6', mint:'#E0F7F5', track:'#D6CCE9', dim:'#B9AED3' };
+const RC = CustomEase.create('rc','M0,0 C0.25,0 0.35,1.09 0.6,1.03 0.75,0.985 0.88,1 1,1');       // hard stop with a small recoil
+window.DURATION = 30; window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
+const stage = document.querySelector('#stage'), DW = window.DW, N = DW.length, LX = 96, RX = 984;   // text safe edges
+const tl = gsap.timeline({ paused:true });
+const scenes = [], objs = [], hooks = [], SC = {};
+const px = o => { const r = {}; for (const k in o) r[k] = (typeof o[k] === 'number' && !/^(zIndex|opacity|fontWeight|lineHeight|flex)$/.test(k)) ? o[k] + 'px' : o[k]; return r; };
+const el = (parent, cls, css) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) Object.assign(d.style, px(css)); parent.appendChild(d); return d; };
+const scene = (name,a,b,bg,z) => { const d = el(stage,'sc',{ background:bg, zIndex:z }); const S = { d, a, b, on:true }; scenes.push(S); SC[name] = S; return S; };
+const mkImg = (i,hi) => { const im = new Image(); im.src = `../../shared/${hi ? 'works' : 'works_s'}/${DW[i][0]}.jpg`; return im; };
+const hash = n => { const s = Math.sin(n*127.1 + 311.7)*43758.5453; return s - Math.floor(s); };
+const AR = i => DW[i][1], okP = ar => ar >= .66 && ar <= .9, TALL = ar => ar <= .62;
+
+/* allocator: least used first, a fourth walking order; repeats only when a filter runs out */
+const ORDER = [...Array(N)].map((_,k) => (7 + 17*k) % N), used = new Array(N).fill(0);
+function take(n, ok){ const out = []; for (let k = 0; k < n; k++) { let best = -1;
+  for (const strict of [1,0]) { if (best >= 0) break; for (const i of ORDER) { if ((strict && out.includes(i)) || (ok && !ok(AR(i)))) continue; if (best < 0 || used[i] < used[best]) best = i; } }
+  used[best]++; out.push(best); } return out; }
+
+/* animated object: top-left x,y · w,h · r rotation · s scale · o opacity · k image index */
+function ob(S, node, p){ const O = Object.assign({ S, node, x:0, y:0, w:0, h:0, r:0, s:1, o:1, k:0, _k:0 }, p); objs.push(O); return O; }
+function tile(S, parent, list, p, hi){ const node = el(parent,'tl'), O = ob(S, node, p); O.ims = list.map((i,k) => { const im = mkImg(i,hi); if (k) im.style.display = 'none'; node.appendChild(im); return im; }); return O; }
+function draw(O){ const st = O.node.style; if (O.o < .004 || O.s < .004) { st.display = 'none'; return; } st.display = ''; st.opacity = O.o;
+  if (O.w) { st.width = O.w + 'px'; st.height = O.h + 'px'; } st.transform = `translate(${O.x}px,${O.y}px) rotate(${O.r}deg) scale(${O.s})`;
+  if (O.ims) { const k = Math.round(O.k); if (k !== O._k) { O.ims.forEach((im,j) => im.style.display = j === k ? 'block' : 'none'); O._k = k; } } }
+function text(parent, words, o){ const d = el(parent,'tx',{ fontSize:o.size, fontWeight:o.weight || 900, color:o.color || C.ink });
+  const ws = words.map((w,i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w[0]; if (w[1]) s.style.color = w[1]; d.appendChild(s); if (i < words.length-1) d.appendChild(document.createTextNode(' ')); return s; });
+  const r = d.getBoundingClientRect(), x = o.cx != null ? o.cx - r.width/2 : (o.right != null ? o.right - r.width : o.left), y = o.cy - r.height/2;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; return { d, ws, x, y, w:r.width, h:r.height }; }
+const fitIn = (i,mw,mh) => { const w = Math.min(mw, mh*AR(i)); return [w, w/AR(i)]; };
+const vis = [];                                                    // hard visibility: [node, t0, t1] (seek-order independent)
+const show = (S, node, t0, t1=99) => vis.push({ S, node, t0, t1 });
+
+/* =====================================================================================================
+   1 — «الأكوام»  0 → 1.9   six piles; the top print of each flies off, one after another.        text: words ride a damped wave on a plate
+   ===================================================================================================== */
+{ const S = scene('s1', 0, 2.1, C.white, 10), sc = S.d, ws = take(24), CX = [300,780], CY = [700,1180,1660], ORD = [0,3,1,4,2,5]; let wi = 0;
+  const piles = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) { for (let j = 3; j >= 1; j--) el(sc,'box',{ width:330, height:420, left:CX[c] - 165 + j*10, top:CY[r] - 210 + j*10, border:`3px solid ${C.ink}`, background:C.white });
+      const cards = []; for (let j = 0; j < 4; j++) { const w = ws[wi++], [tw,th] = fitIn(w,400,430), O = tile(S, sc, [w], { x:CX[c] - tw/2, y:CY[r] - th/2, w:tw, h:th }); O.node.style.zIndex = 10 - j; cards.push(O); } piles.push({ cards, dir:c ? 1 : -1 }); }
+  for (let k = 0; k < 18; k++) { const p = piles[ORD[k % 6]], O = p.cards[Math.floor(k/6)], t = .3 + k*.085; tl.to(O, { x:`+=${p.dir*950}`, y:'-=300', r:p.dir*18, duration:.38, ease:'power2.in' }, t); if (!(k % 3)) sfx(t,'paper_slide',.3); }
+  el(sc,'box',{ width:RX - LX, height:232, left:LX, top:118, background:C.lav });
+  const T = text(sc, [['هذي'],['تطبيقات'],['متدربينا',C.purple]], { size:82, cx:540, cy:234 }), TT = [-.12,.38,.94];
+  hooks.push(t => { if (S.on) T.ws.forEach((w,i) => { const u = t - TT[i]; w.style.opacity = u < 0 ? 0 : 1; w.style.transform = u < 0 ? 'none' : `translateY(${(40*Math.exp(-7*u)*Math.cos(21*u)).toFixed(2)}px)`; }); }); }
+
+/* transition 1 — clock wipe: the next scene sweeps in behind a rotating hand */
+const P1 = { a:0 }, hand1 = el(stage,'box',{ width:12, height:1800, left:534, top:960, background:C.teal, transformOrigin:'50% 0%', zIndex:25, display:'none' });
+hooks.push(() => { const a = P1.a; hand1.style.display = a > .5 && a < 359.5 ? 'block' : 'none'; hand1.style.transform = `rotate(${180 + a}deg)`; });
+tl.to(P1, { a:360, duration:.42, ease:'power2.inOut' }, 1.7); sfx(1.72,'soft_swish',.55);
+
+/* =====================================================================================================
+   2 — «الساعة»  1.9 → 4.65   a hand sweeps a full grid like a radar; every tile it passes changes.     text: flip-clock cards
+   ===================================================================================================== */
+{ const S = scene('s2', 1.7, 4.86, C.lav, 20), sc = S.d, TW = 222, TH = 274, g = 14, X0 = 75, Y0 = 440, HX = 540, HY = Y0 + (5*TH + 4*g)/2, T = 1.0, ws = take(60, okP); let wi = 0;
+  hooks.push(() => { if (!S.on) return; const a = P1.a;
+    if (a >= 359.5) { sc.style.clipPath = 'none'; return; } const pts = ['540px 960px']; for (let q = 0; q <= a; q += 15) pts.push(q); if (pts[pts.length-1] !== a) pts.push(a);
+    sc.style.clipPath = 'polygon(' + pts.map(q => typeof q === 'string' ? q : `${(540 + 2300*Math.sin(q*Math.PI/180)).toFixed(1)}px ${(960 - 2300*Math.cos(q*Math.PI/180)).toFixed(1)}px`).join(',') + ')'; });
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) { const x = X0 + c*(TW+g), y = Y0 + r*(TH+g), O = tile(S, sc, [ws[wi++], ws[wi++], ws[wi++]], { x, y, w:TW, h:TH });
+      let th = Math.atan2(x + TW/2 - HX, -(y + TH/2 - HY))*180/Math.PI; if (th < 0) th += 360;
+      [0,1].forEach(n => { const t = 2.1 + (th/360 + n)*T; if (t < 4.4) tl.set(O, { k:n+1 }, t).fromTo(O, { s:.88 }, { s:1, duration:.2, ease:'power2.out', immediateRender:false }, t); }); }
+  const hand = el(sc,'box',{ width:8, height:1200, left:HX - 4, top:HY, background:C.teal, transformOrigin:'50% 0%', zIndex:30 }); el(sc,'box',{ width:56, height:56, left:HX - 28, top:HY - 28, borderRadius:'50%', background:C.ink, border:`12px solid ${C.teal}`, zIndex:31 });
+  hooks.push(t => { if (S.on) { hand.style.display = t > 2.1 && t < 4.4 ? 'block' : 'none'; hand.style.transform = `rotate(${180 + 360*((t - 2.1)/T)}deg)`; } }); [2.1,3.1,4.1].forEach(t => sfx(t,'ruler_tick',.3));
+  /* flip-clock row */
+  const row = el(sc,'fx',{ width:RX - LX, height:150, left:LX, top:124, gap:18 }), flip = (word, t, css) => { const c = el(row,null,Object.assign({ position:'relative', height:'150px', padding:'0 34px', background:C.ink, color:C.white, fontSize:'84px', display:'flex', alignItems:'center', overflow:'hidden' }, css)); c.textContent = word;
+    const bg = (css && css.background) || C.ink, fa = el(c,'box',{ width:'100%', height:'50%', top:0, background:bg, transformOrigin:'50% 100%' }), fb = el(c,'box',{ width:'100%', height:'50%', top:'50%', background:bg, transformOrigin:'50% 100%' }); el(c,'box',{ width:'100%', height:3, top:'50%', marginTop:-1, background:C.lav });
+    tl.to(fa, { scaleY:0, duration:.12, ease:'power2.in' }, t).to(fb, { scaleY:0, duration:.16, ease:'power2.out' }, t + .12); sfx(t,'typewriter_key',.4); return c; };
+  const pre = el(row,null,{ fontSize:'66px', color:C.ink, fontWeight:800 }); pre.textContent = 'بعد'; flip('أسبوعين', 2.16); flip('فقط', 2.88, { background:C.teal });
+  const row2 = el(sc,'fx',{ width:RX - LX, height:92, left:LX, top:300 });
+  const c2 = el(row2,null,{ position:'relative', height:'92px', padding:'0 30px', background:C.white, color:C.purple, fontSize:'48px', fontWeight:800, display:'flex', alignItems:'center', overflow:'hidden', border:`3px solid ${C.ink}` }); c2.textContent = 'من بداية التدريب';
+  const fa2 = el(c2,'box',{ width:'100%', height:'50%', top:0, background:C.white, transformOrigin:'50% 100%' }), fb2 = el(c2,'box',{ width:'100%', height:'50%', top:'50%', background:C.white, transformOrigin:'50% 100%' }); el(c2,'box',{ width:'100%', height:3, top:'50%', marginTop:-1, background:C.lav });
+  show(S, c2, 3.2); tl.to(fa2, { scaleY:0, duration:.12, ease:'power2.in' }, 3.28).to(fb2, { scaleY:0, duration:.16, ease:'power2.out' }, 3.4); sfx(3.28,'typewriter_key',.35); }
+
+/* transition 2 — diagonal wipe from the top-right corner, led by a teal band */
+const P2 = { k:1160 }, band2 = el(stage,'box',{ width:70, height:3400, left:-35, top:-740, background:C.teal, zIndex:35, display:'none' });
+hooks.push(() => { const k = P2.k, on = k > -2015 && k < 1150; band2.style.display = on ? 'block' : 'none'; band2.style.transform = `translate(${k + 960}px,0px) rotate(-45deg)`; });
+tl.to(P2, { k:-2020, duration:.4, ease:'power2.inOut' }, 4.46); sfx(4.48,'air_whoosh',.5);
+
+/* =====================================================================================================
+   3 — «المائل»  4.65 → 6.65   upright prints stream along diagonal lanes, neighbours in opposite directions.     text: a ticker crawls in and brakes
+   ===================================================================================================== */
+{ const S = scene('s3', 4.46, 6.68, C.white, 30), sc = S.d, clip = el(sc,'box',{ left:0, top:430, width:1080, height:1490, overflow:'hidden' }), SPC = 410, NL = 7, L = NL*SPC, ws = take(77, okP), lanes = []; let wi = 0;
+  hooks.push(() => { if (!S.on) return; const k = P2.k; sc.style.clipPath = k <= -2015 ? 'none' : `polygon(${k}px 0px,3200px 0px,3200px 1920px,${k + 1920}px 1920px)`; });
+  for (let n = 0; n < 11; n++) { const items = []; for (let i = 0; i < NL; i++) { const w = ws[wi++ % ws.length], node = el(clip,'tl',{ width:210, height:270 }); node.appendChild(mkImg(w)); items.push({ node, dx:0, dy:0 }); } lanes.push({ c:60 + n*250, dir:n % 2 ? 1 : -1, items }); }
+  hooks.push((t) => { if (!S.on) return; const adv = 200*(t - 4.4); lanes.forEach(ln => ln.items.forEach((it,i) => { const s = (((i*SPC + ln.dir*adv) % L) + L) % L, y = -300 + s*.7071, x = ln.c - y - 105;
+    const v = y < 1500 && x > -220 && x < 1090; it.node.style.display = v ? 'block' : 'none'; if (v) it.node.style.transform = `translate(${x + it.dx}px,${y + it.dy}px)`; })); });
+  el(sc,'box',{ width:1080, height:5, top:150, background:C.ink }); el(sc,'box',{ width:1080, height:5, top:320, background:C.ink });
+  const tk = text(sc, [['ولسّا'],['ما'],['كملنا'],['الثلاثة'],['أشهر']], { size:64, cx:540, cy:236 }), a = tk.ws[4].offsetLeft, b = tk.ws[3].offsetLeft + tk.ws[3].offsetWidth;
+  const plate = el(sc,'box',{ width:b - a + 28, height:108, left:tk.x + a - 22, top:236 - 54, background:C.teal }); sc.appendChild(tk.d); const PL = { s:0 };
+  tl.fromTo(tk.d, { x:-1250 }, { x:0, duration:.95, ease:'expo.out' }, 4.62); tl.fromTo(plate, { x:-1250 }, { x:0, duration:.95, ease:'expo.out' }, 4.62);
+  tl.set(PL, { s:1.16 }, 5.48).to(PL, { s:1, duration:.18, ease:'power2.out' }, 5.48).set([tk.ws[3], tk.ws[4]], { color:C.white }, 5.48); sfx(5.48,'ui_tick',.45);
+  hooks.push(() => { if (S.on) { plate.style.opacity = PL.s > 0 ? 1 : 0; plate.style.scale = PL.s || 1; } }); }
+
+/* transition 3 — squeeze: the frame collapses to a line and the next one opens out of it */
+const line3 = el(stage,'box',{ width:1080, height:8, top:956, background:C.ink, zIndex:45, opacity:0 });
+tl.to(SC.s3.d, { scaleY:.003, duration:.17, ease:'power3.in' }, 6.48).set(line3, { opacity:1 }, 6.6).set(line3, { opacity:0 }, 6.72); sfx(6.5,'soft_thump',.4);
+
+/* =====================================================================================================
+   4 — «القرميد»  6.65 → 9.55   overlapping courses of prints drift like roof tiles; they part to make room for the message.
+        text: opens from its centre line · then a box steps from word to word and finally takes the whole phrase
+   ===================================================================================================== */
+{ const S = scene('s4', 6.66, 9.6, C.mint, 40), sc = S.d, TW = 250, TH = 312, PXs = 270, LEN = 6*PXs, ws = take(66, okP), G = { h:0 }, rows = []; let wi = 0;
+  for (let r = 0; r < 11; r++) { const wrap = el(sc,'box',{ zIndex:r }), items = []; for (let c = 0; c < 6; c++) { const node = el(wrap,'tl',{ width:TW, height:TH }); node.appendChild(mkImg(ws[wi++])); items.push(node); } rows.push({ wrap, items, y:-80 + r*190, off:(r % 2)*135, dir:r % 2 ? 1 : -1, up:r <= 4 }); }
+  tl.to(G, { h:470, duration:.4, ease:RC }, 6.74).to(G, { h:650, duration:.34, ease:RC }, 7.92); sfx(6.76,'soft_thump',.4); sfx(7.94,'soft_thump',.35);
+  const MID = 931, blk = el(sc,'box',{ width:960, left:60, background:C.white, border:`4px solid ${C.ink}`, overflow:'hidden', zIndex:50 });
+  const l1 = text(blk, [['الفرصة'],['ما'],['راحت'],['عليك']], { size:72, cx:476, cy:0 }), L1 = { y:0, c:50 }; tl.to(L1, { c:0, duration:.32, ease:'power2.out' }, 6.86).to(L1, { y:-88, duration:.3, ease:RC }, 7.92);
+  const l2 = text(blk, [['تقدر'],['تكمّل'],['معاهم']], { size:82, color:C.dim, cx:476, cy:0 }), box = el(blk,'box',{ height:l2.h - 6, background:C.teal }), BX = { x:0, w:0, o:0 }; blk.appendChild(l2.d); show(S, l2.d, 8.0);
+  const wr = i => [l2.x + l2.ws[i].offsetLeft - 14, l2.ws[i].offsetWidth + 28];
+  [8.08,8.4,8.8].forEach((t,i) => { const [x,w] = wr(i); if (!i) tl.set(BX, { x, w, o:1 }, t); else tl.to(BX, { x, w, duration:.12, ease:'power3.out' }, t); tl.set(l2.ws[i], { color:C.white }, t + (i ? .06 : 0)); if (i) tl.set(l2.ws[i-1], { color:C.ink }, t + .06); sfx(t,'ui_tick',.4); });
+  tl.to(BX, { x:l2.x - 26, w:l2.w + 52, duration:.2, ease:RC }, 9.14).set(l2.ws, { color:C.white }, 9.2); sfx(9.14,'ui_tick',.45);
+  tl.fromTo(sc, { scaleY:.003 }, { scaleY:1, duration:.2, ease:'power3.out' }, 6.66);
+  hooks.push(t => { if (!S.on) return; const adv = 46*(t - 6.6); rows.forEach(rw => { rw.wrap.style.transform = `translate(0px,${rw.y + (rw.up ? -1 : 1)*G.h/2}px)`; rw.items.forEach((n,c) => { const p = (((c*PXs + rw.off + rw.dir*adv) % LEN) + LEN) % LEN - PXs; n.style.transform = `translate(${p}px,0px)`; }); });
+    const bh = Math.max(0, G.h - 170); blk.style.display = bh < 8 ? 'none' : 'block'; blk.style.height = bh + 'px'; blk.style.top = (MID - bh/2) + 'px'; const m = bh/2 - 4;
+    l1.d.style.top = (m + L1.y - l1.h/2) + 'px'; l1.d.style.clipPath = `inset(${L1.c}% 0px ${L1.c}% 0px)`; l2.d.style.top = (m + 78 - l2.h/2) + 'px'; Object.assign(box.style, { top:(m + 78 - l2.h/2 + 3) + 'px', left:BX.x + 'px', width:BX.w + 'px', opacity:BX.o }); }); }
+
+/* transition 4 — match cut: one print fills the frame, then settles as the first hanging frame of the next scene */
+const TZ = { x:415, y:1300, w:250, h:312, o:0 }, tzW = (used[31]++, 31), tzN = el(stage,'tl',{ zIndex:55 }); tzN.appendChild(mkImg(tzW, true));
+tl.set(TZ, { o:1 }, 9.34).to(TZ, { x:-228, y:0, w:1536, h:1920, duration:.2, ease:'power3.in' }, 9.34); sfx(9.36,'air_whoosh',.5);
+
+/* =====================================================================================================
+   5 — «الأسلاك»  9.55 → 12.15   framed prints hang on wires from a rail; alternate wires run up and down a notch every beat.
+        text (bottom): a folding rule opens segment by segment
+   ===================================================================================================== */
+{ const S = scene('s5', 9.56, 12.36, C.white, 50), sc = S.d, WXs = [130,335,540,745,950], ws = [tzW].concat(take(29)), wires = []; let wi = 0;
+  const clip = el(sc,'box',{ left:0, top:70, width:1080, height:1440, overflow:'hidden' }); el(sc,'box',{ width:1080, height:16, top:54, background:C.ink });
+  WXs.forEach((x,k) => { el(clip,'box',{ width:4, height:1440, left:x - 2, background:C.ink }); const order = k === 2 ? [0] : [], items = []; let len = 0;
+    for (let i = 0; i < 6; i++) { const w = (k === 2 && i === 0) ? ws[0] : ws[1 + wi++], ih = 162/AR(w), h = ih + 28, node = el(clip,'box',{ width:190, height:h, left:x - 95, background:C.white, border:`3px solid ${C.ink}` }), im = mkImg(w); Object.assign(im.style, { position:'absolute', left:'11px', top:'11px', width:'162px', height:ih + 'px' }); node.appendChild(im); items.push({ node, pos:len, h }); len += h + 44; }
+    const W = { items, len, o:k === 2 ? 230 : 60 + k*110, dir:k % 2 ? -1 : 1 }; wires.push(W); [10.0,10.5,11.0,11.5,12.0].forEach((t,n) => tl.to(W, { o:W.o + W.dir*(n+1)*290, duration:.32, ease:RC }, t - .06)); });
+  [10.0,10.5,11.0,11.5,12.0].forEach(t => sfx(t,'ruler_tick',.35));
+  const F0 = { x:540 - 95, y:70 + 230, w:190, h:wires[2].items[0].h }; tl.to(TZ, { x:F0.x, y:F0.y, w:F0.w, h:F0.h, duration:.26, ease:'power3.out' }, 9.56).set(TZ, { o:0 }, 9.84);
+  hooks.push(() => { if (S.on) wires.forEach(W => W.items.forEach(it => { let p = (((it.pos + W.o) % W.len) + W.len) % W.len; if (p > W.len - it.h) p -= W.len; const v = p < 1440 && p + it.h > 0; it.node.style.display = v ? 'block' : 'none'; if (v) it.node.style.transform = `translate(0px,${p}px)`; })); });
+  /* folding rule */
+  const segs = [['متبقّي', C.lav, C.ink, 62, 9.6], ['شهرين', C.teal, C.white, 86, 10.0], ['ونص', C.teal, C.white, 86, 10.48]].map(([s,bg,fg,fs,t]) => { const n = el(sc,'fx',{ height:150, top:1574, padding:'0 34px', background:bg, color:fg, fontSize:fs, border:`3px solid ${C.ink}`, transformOrigin:'100% 50%' }); n.textContent = s; return { n, t, w:n.getBoundingClientRect().width }; });
+  let x = 540 + segs.reduce((a,q) => a + q.w, 0)/2 - 3; segs.forEach(q => { x -= q.w - 3; q.n.style.left = x + 'px'; tl.fromTo(q.n, { scaleX:0 }, { scaleX:1, duration:.22, ease:RC }, q.t); sfx(q.t,'ruler_tick',.4); });
+  const sub = el(sc,'fx',{ height:92, top:1721, padding:'0 30px', background:C.white, color:C.purple, fontSize:48, fontWeight:800, border:`3px solid ${C.ink}`, transformOrigin:'50% 0%' }); sub.textContent = 'على انتهاء المعسكر'; sub.style.left = (540 - sub.getBoundingClientRect().width/2) + 'px';
+  tl.fromTo(sub, { scaleY:0 }, { scaleY:1, duration:.2, ease:RC }, 10.8); sfx(10.8,'ui_tick',.35); }
+hooks.push(() => { Object.assign(tzN.style, { display:TZ.o ? 'block' : 'none', width:TZ.w + 'px', height:TZ.h + 'px', transform:`translate(${TZ.x}px,${TZ.y}px)` }); });
+
+/* transition 5 — three tall prints are dealt up over the frame; the last one leaves and the next scene is there */
+{ const ws = take(3, TALL); ws.forEach((w,j) => { const n = el(stage,'tl',{ width:1080, height:1920, zIndex:56 + j, border:'none' }); n.appendChild(mkImg(w, true));
+    tl.fromTo(n, { y:1930 }, { y:0, duration:.14, ease:'power2.out' }, 12.0 + j*.1); if (j < 2) tl.set(n, { opacity:0 }, 12.3); else tl.to(n, { y:-1930, duration:.2, ease:'power2.in' }, 12.32); sfx(12.0 + j*.1,'paper_slide',.35); }); }
+
+/* =====================================================================================================
+   6 — «العدسة»  12.15 → 14.5   forty-eight small prints; a lens steps from one to the next and shows it large.
+        text: first line snaps down a stair into place · key phrase resolves through a checker of cells · play plate
+   ===================================================================================================== */
+{ const S = scene('s6', 12.3, 14.7, C.lav, 60), sc = S.d, ws = take(48), CWs = 150, CHs = 180, X0 = 90, Y0 = 452, STOPS = [[4,1],[1,2],[3,4],[0,5],[4,6]], TS = [12.46,12.88,13.24,13.68,14.1], LS = 430; sc.style.transformOrigin = '0 0';
+  ws.forEach((w,i) => { const c = i % 6, r = Math.floor(i/6), [tw,th] = fitIn(w,136,166), n = el(sc,'tl',{ width:tw, height:th, left:X0 + c*CWs + (CWs - tw)/2, top:Y0 + r*CHs + (CHs - th)/2, borderWidth:2 }); n.appendChild(mkImg(w)); });
+  const pos = k => { const [c,r] = STOPS[k]; return { x:Math.min(1060 - LS, Math.max(20, X0 + c*CWs + CWs/2 - LS/2)), y:Y0 + r*CHs + CHs/2 - LS/2 }; }, LN = Object.assign({ k:0, s:0 }, pos(0));
+  const lens = el(sc,'box',{ width:LS, height:LS, background:C.white, border:`8px solid ${C.ink}`, zIndex:20 }), hdl = el(sc,'box',{ width:30, height:170, background:C.ink, zIndex:19, transformOrigin:'50% 0%' });
+  const big = STOPS.map(([c,r],k) => { const w = ws[r*6 + c], [tw,th] = fitIn(w, LS - 40, LS - 40), im = mkImg(w, true); Object.assign(im.style, { position:'absolute', width:tw + 'px', height:th + 'px', left:(LS - 16 - tw)/2 + 'px', top:(LS - 16 - th)/2 + 'px', display:k ? 'none' : 'block' }); lens.appendChild(im); return im; });
+  tl.to(LN, { s:1, duration:.2, ease:RC }, 12.42); TS.forEach((t,k) => { if (k) tl.to(LN, Object.assign({ duration:.22, ease:RC }, pos(k)), t - .06).set(LN, { k }, t + .02); sfx(t,'ui_tick',.4); });
+  hooks.push(() => { if (!S.on) return; lens.style.transform = `translate(${LN.x}px,${LN.y}px) scale(${LN.s})`; hdl.style.transform = `translate(${LN.x + LS - 34}px,${LN.y + LS - 30}px) rotate(-45deg) scale(${LN.s})`; const k = Math.round(LN.k); big.forEach((im,j) => im.style.display = j === k ? 'block' : 'none'); });
+  const la = text(sc, [['وتقدر'],['تشوف']], { size:62, weight:800, cx:540, cy:166 }); la.d.style.wordSpacing = '26px'; la.d.style.left = (la.x - 13) + 'px'; la.ws.forEach((w,i) => { const t = [12.2,12.56][i]; w.style.opacity = 0; tl.set(w, { opacity:1, y:-44 - i*10 }, Math.max(12.32, t - .06)).set(w, { y:-20 }, Math.max(12.36, t)).set(w, { y:0 }, Math.max(12.4, t + .05)); });
+  const lb = text(sc, [['تسجيل'],['الدورات'],['السابقة']], { size:66, cx:540 - 59, cy:296 }), NCc = 14, NR = 3, cw = (lb.w + 20)/NCc, chh = (lb.h + 8)/NR;
+  for (let i = 0; i < NCc*NR; i++) { const n = el(sc,'box',{ width:cw + 1, height:chh + 1, left:lb.x - 10 + (i % NCc)*cw, top:lb.y - 4 + Math.floor(i/NCc)*chh, background:C.lav }); show(S, n, 0, 12.88 + hash(i*3.7)*.42); }
+  const play = el(sc,'fx',{ width:96, height:96, left:lb.x + lb.w + 22, top:296 - 48, background:C.teal }); play.innerHTML = `<svg width="46" height="46" viewBox="0 0 46 46"><path d="M12 6 L40 23 L12 40 Z" fill="#fff"/></svg>`;
+  tl.set(play, { scale:0 }, 0).set(play, { scale:.6 }, 13.68).set(play, { scale:1.14 }, 13.72).set(play, { scale:1 }, 13.78); sfx(12.88,'typewriter_key',.35); sfx(13.68,'ui_tick',.45); }
+
+/* =====================================================================================================
+   7 — «البازل»  14.5 → 19.6   a sliding puzzle: every half-beat a neighbour snaps into the empty cell and turns into a new print.
+        (the previous scene shrinks into the empty cell)   text: word tiles snap in; the two claims are turned face-down
+   ===================================================================================================== */
+{ const S = scene('s7', 14.36, 19.72, C.white, 58), sc = S.d, TW = 232, TH = 270, g = 12, X0 = 58, Y0 = 500, ws = take(57, okP), cell = (c,r) => ({ x:X0 + c*(TW+g), y:Y0 + r*(TH+g) }); let wi = 0, hole = [1,2], prev = null;
+  const H0 = cell(1,2); tl.to(SC.s6.d, { x:H0.x, y:H0.y, scaleX:TW/1080, scaleY:TH/1920, duration:.26, ease:'power3.inOut' }, 14.38); sfx(14.4,'soft_swish',.5);
+  el(sc,'box',{ width:TW, height:TH, left:H0.x, top:H0.y, border:`3px dashed ${C.track}` });
+  const grid = {}; for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) { if (c === 1 && r === 2) continue; const q = cell(c,r), O = tile(S, sc, [ws[wi++], ws[wi++], ws[wi++]], { x:q.x, y:q.y, w:TW, h:TH, n:0 }); grid[c + ',' + r] = O; }
+  for (let k = 0; k < 19; k++) { const t = 14.75 + k*.25, [hc,hr] = hole, nb = [[hc+1,hr],[hc-1,hr],[hc,hr+1],[hc,hr-1]].filter(([c,r]) => c >= 0 && c < 4 && r >= 0 && r < 5 && !(prev && prev[0] === c && prev[1] === r));
+    const pick = nb[Math.floor(hash(k*5.3 + 1.7)*nb.length)], O = grid[pick[0] + ',' + pick[1]], q = cell(hc,hr); delete grid[pick[0] + ',' + pick[1]]; grid[hc + ',' + hr] = O; prev = [hc,hr]; hole = pick;
+    tl.to(O, { x:q.x, y:q.y, duration:.2, ease:RC }, t); if (O.n < 2) { O.n++; tl.set(O, { k:O.n }, t + .02); } if (!(k % 2)) sfx(t,'ui_tick',.3); }
+  /* word tiles */
+  const mkRow = (words, top, times, tf) => { const ns = words.map(([s,key]) => { const n = el(sc,'fx',{ height:112, top, padding:'0 26px', background:key ? C.teal : C.white, color:key ? C.white : C.ink, fontSize:60, border:`3px solid ${C.ink}` }); n.textContent = s; return { n, w:n.getBoundingClientRect().width, key }; });
+    let x = 540 + (ns.reduce((a,q) => a + q.w, 0) + 10*(ns.length-1))/2; ns.forEach((q,i) => { x -= q.w; q.n.style.left = x + 'px'; x -= 10; show(S, q.n, times[i]); tl.fromTo(q.n, { x:130 }, { x:0, duration:.18, ease:RC }, times[i]); sfx(times[i],'typewriter_key',.35);
+      if (!q.key) tl.to(q.n, { scaleX:0, duration:.09, ease:'power2.in' }, tf + i*.05).set(q.n, { color:C.dim, background:C.lav, borderStyle:'dashed', borderColor:C.dim }, tf + .09 + i*.05).to(q.n, { scaleX:1, duration:.13, ease:RC }, tf + .09 + i*.05); }); sfx(tf,'paper_slap',.35); };
+  mkRow([['مو',1],['أعمال'],['مدربين']], 150, [14.88,15.0,15.4], 16.1); mkRow([['ولا',1],['مصممين'],['محترفين']], 280, [16.28,16.44,17.04], 17.75); }
+
+/* =====================================================================================================
+   8 — «العمودين»  19.6 → 22.65   two large columns run against each other.     (cut in with a three-flash strobe)   text: each word zooms in on stepped frames
+   ===================================================================================================== */
+{ const S = scene('s8', 19.44, 22.9, C.lav, 80), sc = S.d, ws = take(12), cols = []; let wi = 0; S.vis = t => (t >= 19.44 && t < 19.48) || (t >= 19.54 && t < 19.58) || (t >= 19.64 && t < 22.9); sfx(19.44,'ui_tick',.5); sfx(19.54,'ui_tick',.5); sfx(19.64,'soft_thump',.45);
+  const clip = el(sc,'box',{ left:0, top:500, width:1080, height:1420, overflow:'hidden' });
+  [60,552].forEach((x,c) => { const wrap = el(clip,'box',{ left:x }), items = []; let len = 0; for (let i = 0; i < 6; i++) { const w = ws[wi++], h = 468/AR(w), node = el(wrap,'tl',{ width:468, height:h }); node.appendChild(mkImg(w)); items.push({ node, pos:len, h }); len += h + 20; } const o = { items, len, dir:c ? 1 : -1, out:0, wrap }; cols.push(o); tl.to(o, { out:(c ? 1 : -1)*2300, duration:.32, ease:'power3.in' }, 22.5); });
+  hooks.push(t => { if (S.on) cols.forEach(o => { o.wrap.style.transform = `translate(0px,${o.out}px)`; const adv = 250*(t - 19.4); o.items.forEach(it => { let p = (((it.pos + o.dir*adv) % o.len) + o.len) % o.len; if (p > o.len - it.h) p -= o.len; const v = p < 1420 && p + it.h > 0; it.node.style.display = v ? 'block' : 'none'; if (v) it.node.style.transform = `translate(0px,${p}px)`; }); }); });
+  const row = el(sc,'fx',{ width:RX - LX, height:140, left:LX, top:130, gap:22, fontSize:92, color:C.ink }), w1 = el(row,'ib'), w2 = el(row,'ib',{ background:C.teal, color:C.white, padding:'0 28px', lineHeight:'140px' }); w1.textContent = 'تطبيقات'; w2.textContent = 'فعلية';
+  const row2 = el(sc,'fx',{ width:RX - LX, height:140, left:LX, top:294, fontSize:92, color:C.purple }), w3 = el(row2,'ib'); w3.textContent = 'للمتدربين';
+  [[w1,20.0],[w2,20.72],[w3,21.32]].forEach(([n,t]) => { tl.set(n, { scale:0 }, 0).set(n, { scale:.35 }, t).set(n, { scale:.72 }, t + .05).set(n, { scale:1.1 }, t + .1).set(n, { scale:1 }, t + .16); sfx(t,'ui_tick',.45); }); show(S, row, 0, 22.56); show(S, row2, 0, 22.56); sfx(22.5,'air_whoosh',.5); }
+
+/* =====================================================================================================
+   9 — «الخدش»  22.65 → 30.0   a scratch card: a coin rubs off the headline, the offer and the price; then slide to register.
+        below it six columns of prints pump like an equaliser on every beat
+   ===================================================================================================== */
+{ const S = scene('s9', 22.5, 30.01, 'transparent', 90), sc = S.d, bg = el(sc,'box',{ width:1080, height:1920, background:C.lav }); show(S, bg, 22.88);
+  /* equaliser */
+  const ws = take(30, okP), PAT = [[2,3,1,4,2,3],[3,1,4,2,3,1],[1,4,2,3,1,4],[4,2,3,1,4,2]], cols = []; let wi = 0;
+  for (let i = 0; i < 6; i++) { const wrap = el(sc,'box',{ left:60 + i*162 }); for (let j = 0; j < 5; j++) { const n = el(wrap,'tl',{ width:150, height:188, top:j*198 }); n.appendChild(mkImg(ws[wi++])); } const o = { wrap, y:1930 }; cols.push(o);
+    tl.to(o, { y:1920 - PAT[0][i]*198 + 10, duration:.3, ease:RC }, 22.66 + i*.03); for (let b = 0; b <= 13; b++) tl.to(o, { y:1920 - PAT[(b+1) % 4][i]*198 + 10, duration:.22, ease:RC }, 23.0 + b*.5 - .04); }
+  for (let b = 0; b <= 13; b += 2) sfx(23.0 + b*.5,'soft_thump',.16);
+  hooks.push(() => { if (S.on) cols.forEach(o => o.wrap.style.transform = `translate(0px,${o.y}px)`); });
+  /* card */
+  const CWd = RX - LX, card = el(sc,'box',{ width:CWd, height:968, left:LX, top:112, background:C.white, border:`4px solid ${C.ink}`, zIndex:20 }); tl.fromTo(card, { y:-1150 }, { y:0, duration:.34, ease:RC }, 22.6); sfx(22.62,'soft_thump',.45);
+  const chip = el(card,'fx',{ width:188, height:86, left:CWd/2 - 94 - 4, top:-44, background:C.ink }); chip.innerHTML = `<img src="../../shared/brand/logo-white.png" style="width:136px;display:block">`;
+  const h1 = text(card, [['استغل'],['الفرصة']], { size:86, cx:CWd/2 - 4, cy:148 }), h2 = text(card, [['واشترك'],['بعروض'],['البلاك'],['فرايدي']], { size:50, weight:800, color:C.purple, cx:CWd/2 - 4, cy:292 });
+  el(card,'box',{ width:CWd - 128, height:3, left:60, top:356, background:C.track });
+  const pre = el(card,'tx',{ fontSize:44, fontWeight:800, color:C.mute, width:CWd - 8, textAlign:'center', top:384 }); pre.textContent = 'من 2660 إلى';
+  const pr = el(card,'fx',{ width:CWd - 8, height:200, top:440, gap:20, alignItems:'baseline', color:C.ink }); pr.innerHTML = `<span style="font-size:150px;direction:ltr;line-height:1.15">1396</span><span style="font-size:56px">ريال</span>`;
+  /* scratch panels: slanted bands rubbed off in order by a coin */
+  const coin = el(sc,'box',{ width:88, height:88, borderRadius:'50%', background:C.teal, border:`5px solid ${C.ink}`, zIndex:40 }), CN = { x:0, y:0, o:0 };
+  const scratch = (x, y, w, h, t0, d) => { const pan = el(card,'box',{ left:x, top:y, width:w, height:h, overflow:'hidden' }), NB = 9, bw = (w + h*.5)/NB;
+    for (let i = 0; i < NB; i++) { const b = el(pan,'box',{ width:bw + 2, height:h*1.6, left:w - (i+1)*bw + h*.22, top:-h*.3, background:'#CFC6E3', transform:'skewX(-18deg)' }); show(S, b, 0, t0 + (i + .6)*d/NB); }
+    tl.set(CN, { x:LX + x + w - 30, y:112 + y + 10, o:1 }, t0 - .02); for (let i = 0; i < NB; i++) tl.to(CN, { x:LX + x + w - (i + 1)*bw - 10, y:112 + y + (i % 2 ? 6 : h - 70), duration:d/NB, ease:'none' }, t0 + i*d/NB); tl.set(CN, { o:0 }, t0 + d + .04); sfx(t0,'pen_stroke',.4); };
+  scratch(56, 82, CWd - 120, 134, 22.72, .46); scratch(56, 246, CWd - 120, 94, 23.6, .46); scratch(56, 372, CWd - 120, 276, 24.36, .6);
+  hooks.push(() => { if (S.on) { coin.style.opacity = CN.o; coin.style.transform = `translate(${CN.x}px,${CN.y}px)`; } });
+  /* two days: a punched plate */
+  const days = el(card,'fx',{ height:104, top:676, padding:'0 34px', background:C.teal, color:C.white, fontSize:52 }); days.textContent = 'لمدة يومين فقط'; days.style.left = (CWd/2 - 4 - days.getBoundingClientRect().width/2) + 'px';
+  const hole = el(days,'box',{ width:26, height:26, borderRadius:'50%', background:C.white, left:-13, top:39 }), hole2 = el(days,'box',{ width:26, height:26, borderRadius:'50%', background:C.white, right:-13, left:'auto', top:39 });
+  tl.set(days, { scale:0 }, 0).set(days, { scale:.6 }, 25.1).set(days, { scale:1.1 }, 25.15).set(days, { scale:1 }, 25.21); sfx(25.1,'ink_stamp',.4);
+  /* slide to register */
+  const TWd = CWd - 128, trk = el(card,'box',{ width:TWd, height:124, left:60, top:812, background:C.white, border:`4px solid ${C.ink}` }), fill = el(trk,'box',{ height:116, right:0, left:'auto', background:C.ink }), knob = el(trk,'fx',{ width:116, height:116, background:C.teal, gap:12 }); [0,1].forEach(() => el(knob,null,{ width:10, height:44, background:C.white }));
+  const lbl = el(trk,'fx',{ width:TWd - 8 - 116, height:116, left:116, color:C.white, fontSize:60 }); lbl.textContent = 'سجل الآن'; const KN = { x:TWd - 8 - 116 };
+  show(S, trk, 25.3); show(S, lbl, 25.9); tl.fromTo(trk, { scaleX:0 }, { scaleX:1, duration:.16, ease:RC }, 25.3).to(KN, { x:0, duration:.36, ease:'power2.inOut' }, 25.52); sfx(25.54,'paper_slide',.4); sfx(25.9,'mouse_click',.5);
+  [27.0,28.0,29.0].forEach(t => tl.to(KN, { x:26, duration:.1, ease:'power2.out' }, t).to(KN, { x:0, duration:.2, ease:RC }, t + .1));
+  hooks.push(() => { if (S.on) { knob.style.transform = `translate(${KN.x}px,0px)`; fill.style.width = (TWd - 8 - 116 - KN.x) + 'px'; } }); }
+
+/* ---------- run ---------- */
+function render(t){ scenes.forEach(s => { const on = s.vis ? s.vis(t) : (t >= s.a && t < s.b); if (on !== s.on) { s.on = on; s.d.style.display = on ? 'block' : 'none'; } });
+  for (const v of vis) if (v.S.on) v.node.style.visibility = (t >= v.t0 && t < v.t1) ? 'visible' : 'hidden';
+  for (const h of hooks) h(t); for (const O of objs) if (O.S.on) draw(O); }
+window.__seek = t => { tl.time(Math.min(Math.max(t,0), 29.999), false); render(t); };
+await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+window.__used = used; window.__seek(0); window.__ready = true;
+})();
+</script></body></html>
