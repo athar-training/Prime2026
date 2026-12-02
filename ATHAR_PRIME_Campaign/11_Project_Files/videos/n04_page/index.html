@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ATHAR PRIME 04 — «صفحة واحدة» (One Page, one continuous camera) — 30s</title>
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root{--bg:#F6F5FA;--ink:#3D1A6E;--purple:#6B3FA0;--teal:#00B4AA;--mute:#9388B3;--track:#D6CCE9}
+  html,body,#stage{background:var(--bg)}
+  #world{position:absolute;left:0;top:0;width:1080px;height:10px;transform-origin:0 0;will-change:transform}
+  .win{position:absolute;overflow:hidden;border-radius:14px;background:var(--track)}
+  .win img{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:50% 50%}
+  .win i{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px rgba(61,26,110,.07)}
+  .wd{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;opacity:0}
+  .tk{position:absolute;left:0;top:0;height:22px;border-radius:11px}
+  .bar{position:absolute;left:0;top:0;height:8px;background:var(--teal);width:0}
+  #mk{position:absolute;left:0;top:0;width:0;height:0}
+  #mk b{position:absolute;display:block;border-radius:50%}
+  #chip{position:absolute;left:794px;top:11900px;width:196px;height:98px;border-radius:26px;background:var(--ink);display:flex;align-items:center;justify-content:center;opacity:0}
+  #chip img{width:146px;display:block}
+  #cta{position:absolute;left:0;top:0;background:var(--ink);border-radius:70px;opacity:0}
+  #ply{position:absolute;left:0;top:0;width:76px;height:76px;border-radius:50%;background:var(--ink);opacity:0}
+  #ply:after{content:'';position:absolute;left:30px;top:22px;border-style:solid;border-width:16px 0 16px 26px;border-color:transparent transparent transparent #F6F5FA}
+</style>
+</head>
+<body>
+<div id="stage"><div id="world">
+  <div id="chip"><img src="../../shared/brand/logo-white.png"></div>
+  <div id="cta"></div><div id="ply"></div>
+  <div id="mk"><b id="rip"></b><b id="ring"></b><b id="dot"></b></div>
+</div></div>
+<script src="../../shared/vendor/gsap.min.js"></script>
+<script src="../../shared/vendor/CustomEase.min.js"></script>
+<script>
+gsap.registerPlugin(CustomEase);
+window.DURATION = 30;
+const $ = s => document.querySelector(s), world = $('#world');
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', bg:'#F6F5FA' };
+const EZ = { out:CustomEase.create('out','0.16,1,0.3,1'), io:CustomEase.create('io','0.72,0,0.2,1'), whip:CustomEase.create('whip','0.86,0,0.1,1'), inn:CustomEase.create('inn','0.7,0,0.84,0'), soft:CustomEase.create('soft','0.45,0,0.2,1'),
+  settle:CustomEase.create('settle','M0,0 C0.1,0.62 0.17,1.03 0.4,1.018 0.6,1.006 0.8,1 1,1') };
+const WK = '../../shared/works/', HI = '../../shared/works_hi/';
+
+/* ---------- the page: everything has a fixed place in world space; only the camera moves ---------- */
+const CAM = { x:840, y:486, z:3.0 };
+const WINS = {};
+function win(id, src, x, y, w, ar){ const e = document.createElement('div'); e.className = 'win'; const h = w/ar;
+  Object.assign(e.style, { left:x+'px', top:y+'px', width:w+'px', height:h+'px' }); const img = new Image(); img.src = src; e.appendChild(img); e.appendChild(document.createElement('i'));
+  world.appendChild(e); WINS[id] = { e, img, x, y, w, h, z:1.1 }; return WINS[id]; }
+win('A1', HI+'RT_AI15.jpg', 90, 300, 900, 2800/3478);          // bakery feed — opens on a macro of one post
+win('B1', WK+'FO_PS06.jpg', 60, 2260, 500, 1046/1289);
+win('B2', WK+'HA_PS06.jpg', 580, 2480, 470, .8);
+win('C1', WK+'RT_AI45.jpg', 70, 4040, 940, 1);
+win('D1', WK+'BS_PS04.jpg', 60, 5800, 620, 1012/1800);
+win('F1', WK+'RT_AI31.jpg', 160, 7600, 860, 1453/1800);
+win('F2', WK+'SA_PS04.jpg', 60, 8980, 960, 1448/1086);
+win('F3', HI+'RT_AI14.jpg', 60, 10100, 960, 2600/3233);
+
+/* ---------- world-space typography (word units; they arrive from the reading direction) ---------- */
+const LINES = {};
+function line(id, words, o){
+  const L = { id, o, words:[], X:o.x, cy:o.cy };
+  words.forEach((txt,i) => { const d = document.createElement('div'); d.className = 'wd'; d.textContent = txt;
+    d.style.fontSize = ((o.sizes && o.sizes[i]) || o.size)+'px'; d.style.fontWeight = (o.weights && o.weights[i]) || o.weight; d.style.color = (o.colors && o.colors[i]) || o.color || C.ink;
+    world.appendChild(d); L.words.push({ d, a:0, dx:0, dy:0 }); });
+  LINES[id] = L; return L;
+}
+function measure(){
+  for (const L of Object.values(LINES)) { const gap = L.o.gap || L.o.size*0.27; let x = 0, base = 0;
+    L.words.forEach(w => { w.w = w.d.offsetWidth; w.h = w.d.offsetHeight; w.off = x; x += w.w + gap; base = Math.max(base, w.h); });
+    L.total = x - gap; if (L.o.left != null) L.X = L.o.left + L.total; if (L.o.center) L.X = 540 + L.total/2;
+    L.words.forEach(w => w.by = (base - w.h)*0.42); }                                   // rough baseline match for mixed sizes
+}
+function placeLine(L){ L.words.forEach(w => { w.d.style.opacity = w.a; if (w.a <= 0) return;
+  w.d.style.transform = `translate(${L.X - w.off - w.w + w.dx}px,${L.cy - w.h/2 + w.by + w.dy}px)`; }); }
+const RX = 990;
+const TA  = line('TA',  ['تطبيقات','متدربينا'],            { size:66, weight:700, x:RX, cy:1502 });
+const TB  = line('TB',  ['بعد','أسبوعين','فقط'],           { size:112, weight:800, colors:[C.ink,C.teal,C.ink], x:RX, cy:2090 });
+const TC1 = line('TC1', ['ولسّا','ما','كملنا'],             { size:64, weight:600, color:C.mute, x:RX, cy:3636 });
+const TC2 = line('TC2', ['الثلاثة','أشهر'],                { size:124, weight:800, x:RX, cy:3760 });
+const LB  = line('LB',  ['أسبوعين'],                      { size:40, weight:700, color:C.teal, x:1010, cy:3966 });
+const TC3 = line('TC3', ['الفرصة','ما','راحت','عليك'],      { size:92, weight:800, x:RX, cy:3740 });
+const TC4 = line('TC4', ['تقدر','تكمّل','معاهم'],           { size:92, weight:800, color:C.purple, x:RX, cy:3740 });
+const TD1 = line('TD1', ['متبقّي'],                        { size:64, weight:600, color:C.mute, x:RX, cy:5416 });
+const TD2 = line('TD2', ['شهرين','ونص'],                  { size:150, weight:800, color:C.purple, x:RX, cy:5560 });
+const TD3 = line('TD3', ['على','انتهاء','المعسكر'],         { size:52, weight:600, color:C.mute, x:RX, cy:5704 });
+const TR1 = line('TR1', ['وتقدر','تشوف'],                  { size:56, weight:600, color:C.mute, x:RX, cy:24 });
+const TR2 = line('TR2', ['تسجيل','الدورات','السابقة'],      { size:88, weight:800, x:RX, cy:128 });
+const TF1 = line('TF1', ['مو','أعمال','مدربين'],            { size:88, weight:800, colors:[C.purple,C.ink,C.ink], x:1020, cy:7486 });
+const TF2 = line('TF2', ['ولا','مصممين','محترفين'],          { size:88, weight:800, colors:[C.purple,C.ink,C.ink], left:60, cy:8866 });
+const TF3 = line('TF3', ['تطبيقات','فعلية','للمتدربين'],     { size:82, weight:800, colors:[C.ink,C.teal,C.ink], x:1020, cy:9966 });
+const TG0 = line('TG0', ['معسكر','المصمم','المحترف','PRIME'], { size:46, weight:700, x:RX, cy:12078 });
+const TG1 = line('TG1', ['عروض','البلاك','فرايدي'],         { size:66, weight:700, color:C.purple, x:RX, cy:12226 });
+const TG2 = line('TG2', ['من','٢٦٦٠'],                     { size:100, sizes:[54,100], weight:800, weights:[600,800], color:C.mute, x:RX, cy:12376 });
+const TG3 = line('TG3', ['إلى','١٣٩٦','ريال'],              { size:172, sizes:[54,172,54], weight:800, weights:[600,800,700], colors:[C.mute,C.ink,C.ink], x:RX, cy:12566, gap:26 });
+const TG4 = line('TG4', ['لمدة','يومين','فقط'],             { size:56, weight:700, colors:[C.ink,C.teal,C.ink], x:RX, cy:12736 });
+const TG5 = line('TG5', ['سجل','الآن'],                     { size:64, weight:800, color:'#FFFFFF', center:true, cy:12890 });
+
+/* ---------- ruler: twelve weeks, grouped 4|4|4 ---------- */
+const RUL = { y:3900, x1:1010, tw:66.83, g:10, mg:14 }, tkX = i => RUL.x1 - i*(RUL.tw+RUL.g) - Math.floor(i/4)*RUL.mg - RUL.tw/2;
+const TK = [...Array(12)].map((_,i) => { const d = document.createElement('div'); d.className = 'tk'; world.appendChild(d); return { d, a:0, p:0, c:0 }; });
+const mix = (a,b,p) => { const A = a.match(/\w\w/g).map(h => parseInt(h,16)), B = b.match(/\w\w/g).map(h => parseInt(h,16)); return `rgb(${A.map((v,i) => Math.round(v+(B[i]-v)*p)).join(',')})`; };
+const MK = { x:tkX(2), o:0, s:.3, press:0, rip:0, ripo:0 }, BAR = { s1:0, s2:0, s3:0 }, CTA = { o:0, w:30, h:30, fl:0 }, CHIP = { o:0, dy:26 }, PLY = { o:0, s:.4 };
+const bars = ['s1','s2','s3'].map(k => { const d = document.createElement('div'); d.className = 'bar'; world.appendChild(d); return d; });
+function render(){
+  world.style.transform = `translate(${540 - CAM.x*CAM.z}px,${960 - CAM.y*CAM.z}px) scale(${CAM.z})`;
+  for (const w of Object.values(WINS)) w.img.style.transform = `scale(${w.z})`;
+  for (const L of Object.values(LINES)) placeLine(L);
+  TK.forEach((t,i) => { const w = RUL.tw*t.a, xr = tkX(i)+RUL.tw/2; t.d.style.width = w+'px'; t.d.style.opacity = t.a > .01 ? 1 : 0; t.d.style.transform = `translate(${xr-w}px,${RUL.y-11}px)`;
+    t.d.style.background = i < 2 ? mix('D6CCE9','00B4AA',t.c) : mix('D6CCE9','6B3FA0',t.p); });
+  const R = 22*MK.s, rr = R*(1-MK.press)+12*MK.press, ir = Math.max(0,(rr-5)*(1-MK.press)), rp = 22+32*MK.rip;
+  $('#mk').style.transform = `translate(${MK.x}px,${RUL.y}px)`; $('#mk').style.opacity = MK.o;
+  Object.assign($('#ring').style, { width:2*rr+'px', height:2*rr+'px', left:-rr+'px', top:-rr+'px', background:C.ink });
+  Object.assign($('#dot').style, { width:2*ir+'px', height:2*ir+'px', left:-ir+'px', top:-ir+'px', background:C.bg });
+  Object.assign($('#rip').style, { width:2*rp+'px', height:2*rp+'px', left:-rp+'px', top:-rp+'px', boxShadow:`inset 0 0 0 3px ${C.ink}`, opacity:MK.ripo });
+  // strikes: «مدربين», «محترفين», old price
+  [[TF1,2,BAR.s1,6],[TF2,2,BAR.s2,6],[TG2,1,BAR.s3,6]].forEach(([L,i,p,dy],k) => { const w = L.words[i], xr = L.X - w.off, len = (w.w+24)*p;
+    Object.assign(bars[k].style, { width:len+'px', transform:`translate(${xr+12-len}px,${L.cy+dy}px)` }); });
+  $('#chip').style.opacity = CHIP.o; $('#chip').style.transform = `translateY(${CHIP.dy}px)`;
+  Object.assign($('#cta').style, { opacity:CTA.o, width:CTA.w+'px', height:CTA.h+'px', transform:`translate(${540-CTA.w/2}px,${12890-CTA.h/2}px)`, filter:`brightness(${1+CTA.fl})` });
+  Object.assign($('#ply').style, { opacity:PLY.o, transform:`translate(${RX - TR2.total - 76 - 28}px,${128-38}px) scale(${PLY.s})` });
+}
+
+/* ---------- choreography (one camera; Fahad's delivery) ---------- */
+const tl = gsap.timeline({ paused:true, defaults:{ ease:EZ.out } });
+window.SFX = []; const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
+const wIn  = (L,i,t,d=.42) => tl.fromTo(L.words[i], { a:0, dx:46 }, { a:1, dx:0, duration:d, ease:EZ.out, immediateRender:false }, t);
+const lIn  = (L,t,st=.08) => L.words.forEach((w,i) => wIn(L,i,t+i*st));
+const lOut = (L,t) => L.words.forEach((w,i) => tl.to(w, { a:0, dx:-34, duration:.22, ease:EZ.inn }, t+i*.016));
+const cam  = (t,d,to,e=EZ.io) => tl.to(CAM, Object.assign({ duration:d, ease:e }, to), t);
+const settle = (id,t) => tl.to(WINS[id], { z:1, duration:1.3, ease:EZ.out }, t);
+
+function build(){
+  /* A · inside one post of the feed → pull out to the whole work */
+  WINS.A1.z = 1;
+  cam(0, 1.0, { x:540, y:1010, z:1 }, EZ.settle); sfx(0.02,'soft_swish',.8);
+  wIn(TA,0,.44); wIn(TA,1,.98);
+  cam(1.0, .76, { y:1040 }, 'none');
+
+  /* B · the page scrolls on: the claim, two works */
+  cam(1.76, .7, { y:2500 }); sfx(1.76,'air_whoosh',.5);
+  settle('B1',2.0); settle('B2',2.1);
+  wIn(TB,0,2.02); wIn(TB,1,2.22); wIn(TB,2,2.9);
+  cam(2.9, 1.5, { x:548, y:2585, z:1.05 }, EZ.soft);
+
+  /* C · three months as a ruler above the next work */
+  cam(4.44, .72, { x:540, y:4130, z:1 }); sfx(4.44,'air_whoosh',.5); settle('C1',4.8);
+  wIn(TC1,0,4.86,.34); wIn(TC1,1,5.0,.34); wIn(TC1,2,5.14,.34); wIn(TC2,0,5.48); wIn(TC2,1,5.96);
+  TK.forEach((t,i) => tl.to(t, { a:1, duration:.26, ease:EZ.out }, 5.06 + i*.03));
+  [0,1].forEach(i => tl.to(TK[i], { c:1, duration:.3, ease:EZ.soft }, 5.5 + i*.08)); wIn(LB,0,5.66,.3); sfx(5.5,'ui_tick',.6);
+  cam(5.2, 4.0, { y:4168 }, 'none');
+  lOut(TC1,6.5); lOut(TC2,6.52);
+  wIn(TC3,0,6.72); wIn(TC3,1,7.04,.3); wIn(TC3,2,7.2,.3); wIn(TC3,3,7.52);
+  tl.to(MK, { o:1, s:1, duration:.34, ease:EZ.settle }, 7.46); tl.to(MK, { press:1, duration:.16, ease:EZ.soft }, 7.94);
+  tl.fromTo(MK, { rip:0, ripo:.5 }, { rip:1, ripo:0, duration:.5, ease:EZ.out, immediateRender:false }, 7.94); sfx(7.93,'ui_tick',1);
+  lOut(TC3,7.98); wIn(TC4,0,8.1); wIn(TC4,1,8.4); wIn(TC4,2,8.8);
+  TK.forEach((t,i) => { if (i > 1) tl.to(t, { p:1, duration:.2, ease:'none' }, 8.12 + (i-2)*.055); });
+  tl.to(MK, { x:tkX(11), duration:.62, ease:EZ.soft }, 8.12); tl.to(MK, { o:0, duration:.2 }, 8.8); sfx(8.12,'soft_swish',.6);
+
+  /* D · what is left */
+  cam(9.26, .74, { y:5900 }); sfx(9.26,'air_whoosh',.5); settle('D1',9.6);
+  wIn(TD1,0,9.66); wIn(TD2,0,10.02); wIn(TD2,1,10.48); lIn(TD3,10.82,.16);
+  cam(10.0, 2.2, { y:6060 }, EZ.soft);
+
+  /* E · recordings: the camera runs back up the page to where it started */
+  cam(12.2, .74, { y:770, z:.8 }, EZ.whip); sfx(12.2,'heavy_whoosh',.7);
+  wIn(TR1,0,12.6,.3); wIn(TR1,1,12.7,.3); wIn(TR2,0,12.9); wIn(TR2,1,13.24); wIn(TR2,2,13.68);
+  tl.to(PLY, { o:1, s:1, duration:.36, ease:EZ.settle }, 13.3); sfx(13.3,'ui_tick',.9);
+  tl.fromTo(WINS.A1, { z:1.06 }, { z:1, duration:1.4, ease:EZ.out, immediateRender:false }, 12.7);
+  cam(12.94, 1.4, { y:800 }, 'none');
+
+  /* F · and forward again: three works, the last one from the inside */
+  cam(14.34, .76, { y:8050, z:1 }, EZ.whip); sfx(14.34,'heavy_whoosh',.7); settle('F1',14.8);
+  wIn(TF1,0,14.9); wIn(TF1,1,15.04); wIn(TF1,2,15.42);
+  tl.to(BAR, { s1:1, duration:.3, ease:EZ.out }, 15.8); sfx(15.8,'ui_tick',.7);
+  cam(15.1, 1.1, { y:8090 }, 'none');
+  cam(16.2, .66, { y:9200 }); sfx(16.2,'air_whoosh',.5); settle('F2',16.5);
+  wIn(TF2,0,16.4); wIn(TF2,1,16.54); wIn(TF2,2,17.06);
+  tl.to(BAR, { s2:1, duration:.3, ease:EZ.out }, 17.36); sfx(17.36,'ui_tick',.7);
+  WINS.F3.z = 1;
+  cam(17.66, .74, { x:760, y:10900, z:2.5 }); sfx(17.66,'air_whoosh',.6);
+  cam(18.4, 1.1, { x:420, y:10600 }, EZ.soft);
+  cam(19.5, .74, { x:540, y:10570, z:1 }); sfx(19.5,'soft_swish',.7);
+  wIn(TF3,0,20.02); wIn(TF3,1,20.72); wIn(TF3,2,21.32);
+  cam(20.24, 2.1, { y:10610 }, 'none');
+
+  /* G · the page ends on the offer */
+  cam(22.36, .76, { y:12466 }); sfx(22.36,'air_whoosh',.6); sfx(23.1,'soft_thump',.7);
+  tl.to(CHIP, { o:1, dy:0, duration:.4, ease:EZ.out }, 22.9); lIn(TG0,23.0,.07);
+  wIn(TG2,0,23.56,.3); wIn(TG2,1,23.62); sfx(23.6,'ui_tick',.5);
+  wIn(TG1,0,24.1,.3); wIn(TG1,1,24.42,.3); wIn(TG1,2,24.74,.3);
+  tl.to(BAR, { s3:1, duration:.3, ease:EZ.out }, 24.96); sfx(24.96,'ui_tick',.7);
+  wIn(TG3,0,25.02,.3); wIn(TG3,1,25.08); wIn(TG3,2,25.22,.3); sfx(25.1,'soft_thump',.8); sfx(25.14,'glass_bell',.3);
+  lIn(TG4,25.3,.07);
+  tl.to(CTA, { o:1, duration:.1 }, 25.5); tl.to(CTA, { w:900, h:140, duration:.5, ease:EZ.settle }, 25.5); sfx(25.5,'ui_tick',1);
+  wIn(TG5,0,25.62,.3); wIn(TG5,1,25.9,.3);
+  [27.0,28.2,29.4].forEach(t => { tl.to(CTA, { fl:.35, duration:.12, ease:EZ.out }, t); tl.to(CTA, { fl:0, duration:.45, ease:EZ.soft }, t+.12); });
+  cam(23.12, 6.8, { y:12486 }, 'none');
+  tl.to({}, { duration:.01 }, 29.99);
+}
+
+window.__seek = t => { tl.time(Math.max(0, Math.min(t, window.DURATION)), false); render(); };
+const imgs = [...document.querySelectorAll('img')];
+Promise.all([document.fonts.load('800 124px Cairo'), document.fonts.load('600 64px Cairo'), document.fonts.load('700 66px Cairo'), document.fonts.ready,
+  ...imgs.map(im => im.decode ? im.decode().catch(()=>{}) : Promise.resolve())]).then(() => {
+  measure(); build(); window.__seek(0); window.__ready = true;
+});
+</script>
+</body>
+</html>
