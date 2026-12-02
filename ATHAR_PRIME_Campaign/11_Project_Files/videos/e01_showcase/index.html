@@ -250,11 +250,11 @@ const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   const o1 = text(sc, [['استغل'],['الفرصة']], { size:96, cx:540, cy:836 });
   const o2 = text(sc, [['واشترك'],['بعروض'],['البلاك',C.ink],['فرايدي',C.ink]], { size:58, weight:700, color:C.purple, cx:540, cy:946 });
   tl.fromTo(o1.d, { x:900, opacity:0 }, { x:0, opacity:1, duration:.55, ease:EZ.out }, 22.98).fromTo(o2.d, { x:-900, opacity:0 }, { x:0, opacity:1, duration:.55, ease:EZ.out }, 23.94);
-  /* price line: من ٢٦٦٠ إلى ١٣٩٦ ريال  (right → left) */
-  const base = 1232, pre = text(sc, [['من'],['٢٦٦٠'],['إلى']], { size:60, weight:700, color:C.mute, left:0, cy:0 }), cur = text(sc, [['ريال']], { size:66, weight:800, left:0, cy:0 });
+  /* price line: من 2660 إلى 1396 ريال  (right → left, Western digits) */
+  const base = 1232, pre = text(sc, [['من'],['2660'],['إلى']], { size:60, weight:700, color:C.mute, left:0, cy:0 }), cur = text(sc, [['ريال']], { size:66, weight:800, left:0, cy:0 });
   const num = el(sc,'tx',{ fontSize:'196px', fontWeight:900, lineHeight:'1', direction:'ltr', display:'flex' });
-  const digs = [0,1,2,3].map(() => { const s = el(num,null,{ display:'inline-block', width:'112px', textAlign:'center' }); s.textContent = '٠'; return s; });
-  const numW = 448, total = pre.w + 30 + numW + 26 + cur.w, right = 540 + total/2;
+  const digs = [0,1,2,3].map(() => { const s = el(num,null,{ display:'inline-block', width:'120px', textAlign:'center' }); s.textContent = '0'; return s; });
+  const numW = 480, total = pre.w + 30 + numW + 26 + cur.w, right = 540 + total/2;
   Object.assign(pre.d.style, { left:(right - pre.w)+'px', top:(base - pre.h + 4)+'px' }); Object.assign(num.style, { left:(right - pre.w - 30 - numW)+'px', top:(base - 190)+'px' });
   Object.assign(cur.d.style, { left:(right - total)+'px', top:(base - cur.h + 2)+'px' });
   const strike = el(sc,'box',{ width:(pre.ws[1].offsetWidth + 16)+'px', height:'7px', borderRadius:'4px', background:C.teal, left:(right - pre.w + pre.ws[1].offsetLeft - 8)+'px', top:(base - pre.h/2 + 6)+'px', transformOrigin:'100% 50%' });
@@ -274,7 +274,7 @@ const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   hooks.push(() => { if (!S.on) return;
     strips.forEach(o => { o.wrap.style.transform = `translate(${o.ex}px,${o.y}px)`;
       o.items.forEach((b,k) => { const p = (((k*PITCH + o.dir*o.adv) % LEN) + LEN) % LEN - PITCH; b.style.transform = `translate(${p}px,0px)`; b.style.display = p > 1090 ? 'none' : 'block'; }); });
-    const s = String(Math.round(PR.v)).padStart(4,'0'); digs.forEach((d,i) => { const ch = AR(s[i]); if (d.textContent !== ch) d.textContent = ch; }); }); }
+    const s = String(Math.round(PR.v)).padStart(4,'0'); digs.forEach((d,i) => { const ch = s[i]; if (d.textContent !== ch) d.textContent = ch; }); }); }
 
 /* ---------- run ---------- */
 function render(t){ scenes.forEach(s => { const on = t >= s.a && t < s.b; if (on !== s.on) { s.on = on; s.d.style.display = on ? 'block' : 'none'; } });
