@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ATHAR PRIME 05 — عالم أثر (Brand geometry universe)</title>
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  svg.L{position:absolute;left:0;top:0;overflow:visible}
+  .sc{position:absolute;left:0;top:0;width:1080px;height:1920px}
+  .wrap{position:absolute;left:0;top:0}
+  .blk{position:absolute;left:26px;top:26px}
+  .wrap .piece{position:relative;background:#fff}
+  .hl{position:absolute;left:0;width:1080px;text-align:center;white-space:nowrap;line-height:1.3;font-weight:900}
+  .big{position:absolute;left:0;top:0;font-weight:900;line-height:1;color:var(--lav);white-space:nowrap}
+  .n{position:absolute;left:0;top:0;font-weight:900;font-size:60px;color:var(--ink);line-height:1}
+  .chip{position:absolute;left:478px;top:236px;width:124px;height:124px;background:var(--ink);display:flex;align-items:center;justify-content:center}
+  .chip img{width:92px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg class="L" id="bg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+  <div id="scenes" class="sc"></div>
+  <svg class="L" id="fg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+  <div id="hud" class="sc"></div>
+</div>
+<script src="../../shared/vendor/gsap.min.js"></script>
+<script src="../../shared/works/_index.js"></script>
+<script src="../../shared/base.js"></script>
+<script>
+const {C,el,piece,hooks}=ATH; const scenes=document.getElementById('scenes'), hud=document.getElementById('hud'), bg=document.getElementById('bg'), fg=document.getElementById('fg');
+const ns='http://www.w3.org/2000/svg'; const mk=(tag,attrs,parent)=>{const e=document.createElementNS(ns,tag); for(const k in attrs)e.setAttribute(k,attrs[k]); (parent||bg).appendChild(e); return e;};
+const SFX=[]; const sfx=(t,name,gain=1)=>SFX.push({t:+t.toFixed(2),name,gain});
+const TAN=Math.tan(11.5*Math.PI/180); // the slope of the Athar mark
+const tl=gsap.timeline({defaults:{ease:'expo.out'}});
+/* ── building blocks taken from the mark: chevron, slanted band, post ── */
+const chev=(cx,cy,w,h,sw,color,parent,dir=1)=>mk('path',{d:`M${cx-w/2} ${cy+dir*h/2}L${cx} ${cy-dir*h/2}L${cx+w/2} ${cy+dir*h/2}`,fill:'none',stroke:color,'stroke-width':sw,'stroke-linejoin':'miter','stroke-linecap':'butt'},parent);
+const band=(x0,y0,x1,th,color,parent)=>{const y1=y0+(x1-x0)*TAN; return mk('polygon',{points:`${x0},${y0} ${x1},${y1} ${x1},${y1+th} ${x0},${y0+th}`,fill:color},parent);};
+const shutter=(color,w,parent)=>{const k=1920*TAN; return mk('polygon',{points:`${k},0 ${k+w},0 ${w},1920 0,1920`,fill:color},parent||fg);};
+const scene=()=>{const s=el('div','sc',scenes); return s;};
+const W=(code,w,x,y,blkColor,parent)=>{const wr=el('div','wrap',parent); const d=WORKS[code]; const h=Math.round(w*d.h/d.w); const b=el('div','blk',wr); b.style.cssText+=`width:${w}px;height:${h}px;background:${blkColor}`; const p=piece(code,w,wr); p.classList.remove('abs'); gsap.set(wr,{x,y}); wr._w=w; wr._h=h; wr._b=b; wr._p=p; return wr;};
+const lock=(wr,t,from,d=.5)=>{tl.from(wr,{...from,duration:d,ease:'expo.out'},t).from(wr._b,{x:-26,y:-26,duration:.35,ease:'power3.out'},t+d*.55); sfx(t+d*.5,'soft_boom',.32);};
+const HL=(html,y,size,color,weight,parent)=>{const h=el('div','hl',parent||hud,html);h.style.top=y+'px';h.style.fontSize=size+'px';h.style.color=color||C.ink;if(weight)h.style.fontWeight=weight;return h;};
+// slanted wipe reveal (text itself stays perfectly level — only the mask edge is slanted)
+const wipeIn=(h,t,d=.6,ease='power2.inOut')=>tl.fromTo(h,{clipPath:'polygon(100% -10%, 100% -10%, 100% 120%, 112% 120%)'},{clipPath:'polygon(-12% -10%, 100% -10%, 100% 120%, 0% 120%)',duration:d,ease},t);
+const wipeOut=(h,t,d=.3)=>tl.to(h,{clipPath:'polygon(-12% -10%, -12% -10%, 0% 120%, 0% 120%)',duration:d,ease:'power2.in'},t);
+// double shutter wipe between scenes
+const shP=shutter(C.lav,1700), shT=shutter(C.teal,260), shL=shutter(C.purple,260); gsap.set([shP,shT,shL],{x:-2600});
+const wipe=(t,a,b)=>{tl.fromTo(shP,{x:-2200},{x:1300,duration:.72,ease:'power2.inOut',immediateRender:false},t).fromTo(shL,{x:-760},{x:2740,duration:.72,ease:'power2.inOut',immediateRender:false},t).fromTo(shT,{x:-2300},{x:1200,duration:.72,ease:'power2.inOut',immediateRender:false},t+.02); if(a)tl.set(a,{autoAlpha:0},t+.36); if(b)tl.set(b,{autoAlpha:1},t+.36); sfx(t+.05,'heavy_whoosh',.6); sfx(t+.5,'soft_boom',.4);};
+
+/* ───────────── S1 — proof ───────────── */
+const s1=scene(); const g1=mk('g',{});
+const ch1=chev(540,560,1020,430,120,C.lav,g1), bd1=band(-60,1150,1140,170,C.teal,g1), ch1b=chev(900,1560,300,130,44,C.purple,g1);
+tl.from(ch1,{y:260,duration:.9,ease:'expo.out'},0).from(bd1,{x:-1300,duration:.8,ease:'expo.out'},.05).from(ch1b,{y:300,duration:.7},.3);
+const hero=W('RT_AI46',640,220,500,C.purple,s1), sw=W('FO_PS14',430,590,640,C.ink,s1), wy=W('RT_AI43',440,300,1200,C.purple,s1);
+gsap.set(hero,{transformOrigin:'0 0'});
+// frame 0: shutters already half-open over the hero
+const o1=shutter(C.purple,900), o2=shutter(C.teal,900); gsap.set(o1,{x:-760}); gsap.set(o2,{x:560});
+tl.to(o1,{x:-1500,duration:.55,ease:'expo.out'},0).to(o2,{x:1300,duration:.55,ease:'expo.out'},0).set([o1,o2],{autoAlpha:0},.6); sfx(0,'heavy_whoosh',.5); sfx(.12,'soft_boom',.5);
+tl.to(hero,{x:60,y:470,scale:.75,duration:.55,ease:'expo.inOut'},.95);
+lock(sw,1.15,{x:1160}); lock(wy,1.4,{y:1980});
+const hK=HL('تطبيقات متدربينا',236,46,C.ink,700), hA=HL(`بعد <span style="color:${C.purple}">أسبوعين</span> فقط`,296,86);
+wipeIn(hK,.3,.45); wipeIn(hA,1.86,1.3,'power1.inOut');
+const tri=[0,1,2].map(i=>{const c=chev(540,440+i*0,56,26,12,C.teal,g1,-1); gsap.set(c,{x:(i-1)*70,y:6,opacity:0}); tl.to(c,{opacity:1,duration:.12},3.0+i*.1).to(c,{y:16,duration:.3,yoyo:true,repeat:3,ease:'sine.inOut'},3.1+i*.1); return c;});
+/* ───────────── S2 — the ramp: three ramps = three months; only half of the first is climbed ───────────── */
+const s2=scene(); gsap.set(s2,{autoAlpha:0}); const g2=mk('g',{}); gsap.set(g2,{autoAlpha:0});
+wipeOut(hK,4.12); wipeOut(hA,4.16); wipe(4.3,[s1,g1,hK,hA],[s2,g2]); band(-60,1500,1140,150,C.teal,g2); band(-60,1700,1140,60,C.purple,g2);
+const Z=[[960,1340],[120,1169],[960,998],[120,827]]; const zd='M'+Z.map(p=>p.join(' ')).join('L');
+const zBase=mk('path',{d:zd,fill:'none',stroke:C.purple,opacity:.28,'stroke-width':70,'stroke-linejoin':'miter','stroke-miterlimit':10},g2);
+const zRem=mk('path',{d:zd,fill:'none',stroke:C.purple,'stroke-width':70,'stroke-linejoin':'miter','stroke-miterlimit':10},g2), zGo=mk('path',{d:zd,fill:'none',stroke:C.teal,'stroke-width':70,'stroke-linejoin':'miter','stroke-miterlimit':10},g2);
+const ZL=zBase.getTotalLength(), seg=ZL/3; const ZP={go:0,rem:0,base:0};
+const posts=[];
+const endP=mk('rect',{x:85,y:617,width:70,height:210,fill:C.ink},g2), endC=chev(120,560,150,66,30,C.teal,g2);
+hooks.push(()=>{zBase.setAttribute('stroke-dasharray',`${ZP.base*ZL} ${ZL+9}`); zGo.setAttribute('stroke-dasharray',`${ZP.go*ZL} ${ZL+9}`); zGo.style.visibility=ZP.go>0?'visible':'hidden'; zRem.setAttribute('stroke-dasharray',`0 ${ZP.go*ZL} ${ZP.rem*ZL} ${ZL+9}`); zRem.style.visibility=ZP.rem>0?'visible':'hidden';});
+const onZ=f=>{const q=zBase.getPointAtLength(f*ZL); return [q.x,q.y];};
+const big3=el('div','big',s2,'٣'); big3.style.fontSize='620px'; gsap.set(big3,{x:600,y:330});
+[['١',.5/3],['٢',1.5/3],['٣',2.5/3]].forEach(([n,f],i)=>{const [x,y]=onZ(f); const e=el('div','n',s2,n); gsap.set(e,{x:x-16,y:y-128}); tl.from(e,{y:y-80,opacity:0,duration:.35},5.2+i*.12);});
+tl.fromTo(ZP,{base:0},{base:1,duration:.9,ease:'power2.inOut'},4.62).from(endP,{scaleY:0,transformOrigin:'50% 100%',duration:.4},5.3).from(endC,{opacity:0,y:40,duration:.35},5.5).from(big3,{y:520,duration:.9,ease:'expo.out'},4.66);
+const mT=mk('g',{},g2); chev(0,0,96,44,22,C.ink,mT); chev(0,-34,96,44,22,C.ink,mT); const MK={f:0};
+hooks.push(()=>{const [x,y]=onZ(MK.f); mT.setAttribute('transform',`translate(${x} ${y-92})`);});
+tl.to(ZP,{go:1/6,duration:.7,ease:'power2.inOut'},5.5).to(MK,{f:1/6,duration:.7,ease:'power2.inOut'},5.5).from(mT,{opacity:0,duration:.15},5.45); sfx(5.5,'heavy_whoosh',.3); sfx(6.16,'ruler_tick',.9);
+const wk=el('div','n',s2,'أسبوعين'); wk.style.cssText+=`font-size:44px;font-weight:800;color:${C.ink}`; {const [x,y]=onZ(1/6); gsap.set(wk,{x:x-150,y:y+62});} tl.from(wk,{opacity:0,y:'+=30',duration:.3},6.1);
+const h2a=HL('ولسّا ما كملنا',240,60,C.ink,800), h2b=HL('الثلاثة أشهر',318,92,C.purple); wipeIn(h2a,4.72,.6); wipeIn(h2b,5.44,.6);
+/* ───────────── S3 — the doors are still open ───────────── */
+const dL=mk('polygon',{points:`-200,470 850,470 560,1920 -200,1920`,fill:C.purple},fg), dR=mk('polygon',{points:`890,470 1600,470 1600,1920 600,1920`,fill:C.teal},fg); gsap.set(dL,{x:-1100}); gsap.set(dR,{x:760});
+wipeOut(h2a,6.46); wipeOut(h2b,6.5);
+const h3a=HL('الفرصة ما راحت عليك',250,70), h3b=HL('تقدر تكمّل معاهم',356,60,C.purple,800); wipeIn(h3a,6.66,.9,'power1.inOut'); wipeIn(h3b,8.04,.9,'power1.inOut');
+tl.to(dL,{x:-130,duration:.46,ease:'power3.in'},6.48).to(dR,{x:-90,duration:.46,ease:'power3.in'},6.48).to(dL,{x:-1100,duration:.6,ease:'expo.out'},7.22).to(dR,{x:760,duration:.6,ease:'expo.out'},7.22); sfx(6.56,'heavy_whoosh',.5); sfx(7.2,'soft_boom',.8);
+const mY=mk('g',{},g2); chev(0,0,96,44,22,C.purple,mY); chev(0,-34,96,44,22,C.purple,mY); const MY={x:0,y:-300,f:1/6,on:0};
+hooks.push(()=>{const [x,y]=onZ(MY.f); mY.setAttribute('transform',`translate(${x+116*MY.on+MY.x} ${y-92+116*TAN*MY.on+MY.y})`);});
+tl.set(MY,{on:1},7.9).fromTo(MY,{y:-1500},{y:0,duration:.5,ease:'power3.in',immediateRender:false},7.95).to(wk,{opacity:0,duration:.2},7.9); sfx(8.44,'soft_boom',.7);
+tl.to(mY,{scaleY:.8,transformOrigin:'50% 100%',duration:.07},8.45).to(mY,{scaleY:1,duration:.3,ease:'back.out(3)'},8.52);
+[8.8,9.1].forEach((t,i)=>{const f=1/6+(i+1)/24; tl.to([MK,MY],{f,duration:.22,ease:'power3.inOut'},t).to(ZP,{go:f,duration:.22,ease:'power3.inOut'},t); sfx(t+.18,'ruler_tick',.6);});
+/* ───────────── S4A — what remains ───────────── */
+wipeOut(h3a,9.44); wipeOut(h3b,9.48);
+const h4a=HL('متبقّي',226,52,C.ink,700), h4b=HL('شهرين ونص',284,104,C.purple), h4c=HL('على انتهاء المعسكر',432,46,C.ink,700); wipeIn(h4a,9.56,.4); wipeIn(h4b,9.96,.8); wipeIn(h4c,10.76,.9);
+tl.to(ZP,{rem:1-1/6-2/24,duration:1.5,ease:'power2.inOut'},9.9).to(endC,{y:-30,duration:.25,yoyo:true,repeat:3,ease:'power2.out'},11.3).to(endP,{attr:{fill:C.teal},duration:.2},11.4); sfx(9.9,'heavy_whoosh',.35); sfx(11.4,'ruler_tick',.9);
+/* ───────────── S4B — recordings: rewind chevrons run back down the climbed ramp, sessions stack up ───────────── */
+wipeOut(h4a,12.02); wipeOut(h4b,12.04); wipeOut(h4c,12.08);
+const h4d=HL('وتقدر تشوف',244,50,C.ink,700), h4e=HL('تسجيل الدورات السابقة',318,74); wipeIn(h4d,12.16,.6); wipeIn(h4e,12.84,1.2,'power1.inOut');
+tl.to(zRem,{opacity:.3,duration:.3},12.1);
+const RW={o:0,t:0}; const rws=[0,1,2,3].map(i=>{const g=mk('g',{},g2); mk('path',{d:'M-20 -22L6 0L-20 22M6 -22L32 0L6 22',fill:'none',stroke:'#fff','stroke-width':10,'stroke-linejoin':'miter'},g); return g;});
+hooks.push(()=>{rws.forEach((g,i)=>{let f=(1/6+2/24)-(((RW.t+i*.25)%1)*(1/6+2/24)); const [x,y]=onZ(Math.max(0.004,f)); g.setAttribute('transform',`translate(${x} ${y}) rotate(${Math.atan(TAN)*180/Math.PI*-1+0})`); g.style.opacity=RW.o;});});
+tl.to(RW,{o:1,duration:.2},12.3).to(RW,{t:2.2,duration:2.2,ease:'none'},12.3).to(RW,{o:0,duration:.2},14.2);
+const slabs=[0,1,2,3].map(i=>{const p=mk('polygon',{points:`0,0 190,${190*TAN} 190,${190*TAN+46} 0,46`,fill:[C.teal,C.ink,C.teal,C.ink][i]},g2); gsap.set(p,{x:820,y:1420-i*62}); tl.from(p,{x:1200,duration:.4,ease:'expo.out'},12.5+i*.22); sfx(12.6+i*.22,'ruler_tick',.5); return p;});
+/* ───────────── S5 — real work revealed by shutters ───────────── */
+const sA=scene(), sB=scene(), sC=scene(), s6=scene(), sO=scene(); gsap.set([sA,sB,sC,s6,sO],{autoAlpha:0});
+const gA=mk('g',{}), gB=mk('g',{}), gC=mk('g',{}), g6=mk('g',{}), gO=mk('g',{}); gsap.set([gA,gB,gC,g6,gO],{autoAlpha:0});
+wipeOut(h4d,14.06); wipeOut(h4e,14.1); wipe(14.2,[s2,g2,h4d,h4e],[sA,gA]);
+band(-60,640,1140,200,C.lav,gA); chev(880,1500,330,140,48,C.teal,gA);
+const a1=W('RT_AI04',490,50,520,C.teal,sA), a2=W('HA_AI04',470,560,820,C.purple,sA); lock(a1,14.62,{x:-600}); lock(a2,14.8,{y:1990});
+const h5a=HL(`<span style="color:${C.purple}">مو</span> أعمال مدربين`,262,68), h5b=HL(`<span style="color:${C.purple}">ولا</span> مصممين محترفين`,262,68);
+wipeIn(h5a,14.84,.9,'power1.inOut'); wipeOut(h5a,16.02);
+wipe(15.9,[sA,gA],[sB,gB]);
+chev(200,640,340,150,50,C.lav,gB); band(-60,1500,1140,150,C.purple,gB);
+const b1=W('FO_PS12',500,530,500,C.ink,sB), b2=W('RT_PS18',470,50,820,C.teal,sB); lock(b1,16.32,{x:1160}); lock(b2,16.5,{x:-600});
+wipeIn(h5b,16.28,1.2,'power1.inOut');
+wipe(17.56,[sB,gB],[sC,gC]);
+band(-60,700,1140,260,C.lav,gC); chev(870,560,300,130,46,C.teal,gC,-1);
+const c1=W('RT_AI44',500,50,500,C.purple,sC), c2=W('SA_PS09',430,600,760,C.teal,sC); lock(c1,17.98,{y:-760}); lock(c2,18.16,{y:1990});
+/* ───────────── S6 — "تطبيقات فعلية للمتدربين" ───────────── */
+wipeOut(h5b,19.36); wipe(19.3,[sC,gC],[s6,g6]);
+band(-60,860,1140,330,C.lav,g6); chev(140,1640,220,96,34,C.purple,g6); chev(960,520,180,80,28,C.teal,g6,-1);
+const e1=W('FO_PS16',700,190,470,C.teal,s6), e2=W('IH_PS08',320,60,1050,C.purple,s6), e3=W('RT_AI46',330,400,1080,C.ink,s6), e4=W('RT_AI43',290,750,1060,C.teal,s6);
+lock(e1,19.72,{x:1160}); lock(e2,19.92,{y:1990},.45); lock(e3,20.04,{y:1990},.45); lock(e4,20.16,{y:1990},.45);
+const h6=HL(`تطبيقات <span style="color:${C.purple}">فعلية</span> للمتدربين`,262,70); wipeIn(h6,19.96,1.7,'power1.inOut');
+/* ───────────── S7/S8 — offer ───────────── */
+wipeOut(h6,22.3); wipe(22.2,[s6,g6],[sO,gO]);
+const oCh=chev(540,1020,860,380,96,C.lav,gO,-1); tl.from(oCh,{y:-400,duration:.8,ease:'expo.out'},22.6);
+const bfB=mk('polygon',{points:`${-80+124*TAN*5},484 1180,484 ${1180-124*TAN*5},608 -80,608`,fill:C.purple},gO); tl.from(bfB,{x:1400,duration:.6,ease:'expo.out'},23.3); sfx(23.3,'heavy_whoosh',.4);
+const chip=el('div','chip',sO,'<img src="../../shared/brand/logo-white.png">'); tl.from(chip,{scaleY:0,transformOrigin:'50% 0%',duration:.4},22.7);
+const camp=HL(`معسكر المصمم المحترف <span style="color:${C.purple}">PRIME</span>`,382,42,C.ink,800,sO); wipeIn(camp,22.8,.6);
+const bf=HL('عروض البلاك فرايدي',494,64,'#fff',900,sO); wipeIn(bf,23.7,1.1,'power1.inOut');
+const old=HL(`<span style="font-size:52px;font-weight:700">من</span> ٢٦٦٠`,654,76,C.purple,900,sO); wipeIn(old,24.5,.45);
+const stk=mk('polygon',{points:`380,${716-150*TAN} 700,${716+170*TAN} 700,${726+170*TAN} 380,${726-150*TAN}`,fill:C.teal},gO); tl.from(stk,{scaleX:0,transformOrigin:'100% 50%',duration:.3,ease:'power3.out'},24.9); sfx(24.9,'ruler_tick',.9);
+const neu=HL(`<span style="font-size:56px;font-weight:800">إلى</span> <span style="font-size:156px;line-height:1.05">١٣٩٦</span> <span style="font-size:56px;font-weight:800">ريال</span>`,776,156,C.ink,900,sO); wipeIn(neu,25.02,.55); sfx(25.3,'soft_boom',.9);
+tl.fromTo(neu,{scale:1.08},{scale:1,duration:.5,ease:'expo.out',transformOrigin:'50% 60%'},25.3);
+const dur=HL(`لمدة <span style="color:${C.purple}">يومين</span> فقط`,1044,58,C.ink,900,sO); wipeIn(dur,25.5,.5);
+const p1=mk('rect',{x:262,y:1046,width:16,height:86,fill:C.ink},gO), p2=mk('rect',{x:802,y:1046,width:16,height:86,fill:C.ink},gO); tl.from([p1,p2],{scaleY:0,transformOrigin:'50% 100%',duration:.3,stagger:.08},25.56);
+const ctaB=mk('polygon',{points:`${270+28},1250 ${810+28},1250 ${810-28},1390 ${270-28},1390`,fill:C.ink},gO); tl.from(ctaB,{x:-1200,duration:.55,ease:'expo.out'},25.6); sfx(25.6,'heavy_whoosh',.4); sfx(25.98,'soft_boom',.8);
+const cta=HL('سجل الآن',1266,70,'#fff',900,sO); wipeIn(cta,25.76,.5);
+const ar=[0,1,2].map(i=>{const c=chev(0,0,44,20,10,C.teal,gO,-1); gsap.set(c,{x:540+(i-1)*64,y:1188,opacity:0}); tl.to(c,{opacity:1,duration:.1},26.1+i*.08).to(c,{y:1200,duration:.32,yoyo:true,repeat:9,ease:'sine.inOut'},26.2+i*.08); return c;});
+tl.to(ctaB,{scaleX:1.05,scaleY:1.08,transformOrigin:'50% 50%',duration:.12,ease:'power2.out'},26.3).to(ctaB,{scaleX:1,scaleY:1,duration:.4,ease:'expo.out'},26.42);
+const fz=mk('path',{d:'M1180 1700L-100 1440',fill:'none',stroke:C.teal,'stroke-width':60},gO), fz2=mk('path',{d:'M1180 1800L-100 1540',fill:'none',stroke:C.purple,'stroke-width':26},gO); tl.from(fz,{x:1400,duration:.7,ease:'expo.out'},23.0).from(fz2,{x:-1400,duration:.7,ease:'expo.out'},23.15);
+window.SFX=SFX; ATH.start(tl,30);
+</script>
+</body>
+</html>

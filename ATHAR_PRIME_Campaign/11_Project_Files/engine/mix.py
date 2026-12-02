@@ -18,7 +18,7 @@ def build(with_music,outwav):
     for i,c in enumerate(cues):
         f=os.path.join(SFXDIR,c['name']+'.mp3'); pk.setdefault(f,peak(f)); g=-3-pk[f]+a.sgain; ms=int(c['t']*1000)
         ins+=['-i',f]; fc.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,volume={g:.1f}dB,volume={c.get('gain',1):.2f},afade=t=out:st=0.75:d=0.25,adelay={ms}|{ms}[s{i}]"); mixin.append(f'[s{i}]'); n+=1
-    fc.append(f"{''.join(mixin)}amix=inputs={len(mixin)}:normalize=0:duration=longest,volume=2.5dB,alimiter=limit=0.84:level=disabled:attack=3:release=60,atrim=0:{a.dur},aformat=sample_rates=48000:channel_layouts=stereo[out]")
+    fc.append(f"{''.join(mixin)}amix=inputs={len(mixin)}:normalize=0:duration=longest,volume=2.5dB,alimiter=limit=0.78:level=disabled:attack=3:release=60,atrim=0:{a.dur},aformat=sample_rates=48000:channel_layouts=stereo[out]")
     subprocess.run(['ffmpeg','-y','-v','error',*ins,'-filter_complex',';'.join(fc),'-map','[out]',outwav],check=True)
 base=a.out[:-4]
 for wm,suffix in [(True,''),(False,'_NoMusic')]:

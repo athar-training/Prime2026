@@ -12,6 +12,7 @@ const out = path.resolve(args[1]);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i > -1 ? args[i + 1] : d; };
 const fps = +opt('fps', 30), workers = +opt('workers', 4), scale = +opt('scale', 1);
 const stills = opt('stills', null);
+const sub = +opt('sub', 1), shutter = +opt('shutter', 0.6);   // temporal supersampling: sub samples per output frame, averaged over `shutter` of the frame interval (true motion blur)
 const root = path.resolve(videoDir, '..', '..');           // 11_Project_Files
 
 // tiny static server so fonts/images load with normal CORS behaviour
@@ -48,21 +49,24 @@ if (stills) {
   await browser.close(); server.close(); process.exit(0);
 }
 
-const f0 = Math.round(from * fps), f1 = Math.round(to * fps), total = f1 - f0;
+const f0 = Math.round(from * fps) * sub, f1 = Math.round(to * fps) * sub, total = f1 - f0;
 const tmp = out.replace(/\.mp4$/, '') + '_frames'; fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
 const t0 = Date.now();
 let done = 0;
 async function work(w, page) {
   for (let i = w; i < total; i += workers) {
     const f = f0 + i;
-    await page.evaluate(t => window.__seek(t), f / fps);
-    await page.screenshot({ path: path.join(tmp, `f${String(i).padStart(5, '0')}.png`), type: 'png' });
+    await page.evaluate(t => window.__seek(t), f / (fps * sub));
+    if (sub > 1) await page.screenshot({ path: path.join(tmp, `f${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 97 });
+    else await page.screenshot({ path: path.join(tmp, `f${String(i).padStart(5, '0')}.png`), type: 'png' });
     done++; if (done % 150 === 0) console.log(`${done}/${total} ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   }
 }
 const pages = [first]; for (let w = 1; w < workers; w++) pages.push(await openPage());
 await Promise.all(pages.map((p, w) => work(w, p)));
 await browser.close(); server.close();
-execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(fps), '-i', path.join(tmp, 'f%05d.png'), '-vf', 'scale=1080:1920:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', out]);
+const K = Math.max(1, Math.round(sub * shutter));
+const vf = (sub > 1 ? `tmix=frames=${K}:weights='${Array(K).fill(1).join(' ')}',select='not(mod(n-${K - 1}\\,${sub}))',setpts=N/(${fps}*TB),` : '') + 'scale=1080:1920:flags=lanczos,format=yuv420p';
+execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(fps * sub), '-i', path.join(tmp, sub > 1 ? 'f%05d.jpg' : 'f%05d.png'), '-vf', vf, '-r', String(fps), '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', out]);
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`rendered ${total} frames in ${((Date.now() - t0) / 1000).toFixed(0)}s -> ${out}`);

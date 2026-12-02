@@ -7,3 +7,11 @@
 07_Voiceovers/takes/
 *.wav
 *_frames/
+# public repo: nothing that shows trainee work or names is pushed (delivered to the owner directly instead)
+11_Project_Files/shared/works_hi/
+04_Moodboards/
+05_Style_Frames/
+09_Storyboards/*.jpg
+10_Motion_Tests/
+12_Final_Renders/
+13_Quality_Control/
