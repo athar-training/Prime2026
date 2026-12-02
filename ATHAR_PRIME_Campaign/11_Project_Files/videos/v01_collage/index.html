@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ATHAR PRIME 01 — قصّ ولصق (Paper-cut collage)</title>
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  .piece{box-shadow:10px 12px 0 rgba(61,26,110,.16);background:#fff;}
+  .shape{filter:drop-shadow(7px 9px 0 rgba(61,26,110,.13));}
+  .sheet{position:absolute;left:0;top:0;width:1080px;height:1920px;background:var(--lav);}
+  .strip{position:absolute;height:124px;background:var(--ink);box-shadow:8px 10px 0 rgba(61,26,110,.18);display:flex;align-items:center;justify-content:center;gap:.28em;color:#fff;font-weight:900;font-size:70px;white-space:nowrap;line-height:1.2}
+  .cutline{position:absolute;border-left:5px dashed #fff;width:0;}
+  .hl{position:absolute;left:0;width:1080px;text-align:center;white-space:nowrap;line-height:1.3}
+  .tape{position:absolute;width:120px;height:38px;background:var(--teal);opacity:.85}
+  .slot{position:absolute;border:6px dashed var(--purple);}
+  .num{position:absolute;left:0;top:0;width:260px;text-align:center;font-weight:900;font-size:64px;color:var(--ink);line-height:1}
+  .tile{position:absolute;width:150px;height:150px;box-shadow:6px 7px 0 rgba(61,26,110,.14)}
+  #offer{position:absolute;left:0;top:0;width:1080px;height:1920px;background:#fff;}
+  .chip{position:absolute;width:124px;height:124px;border-radius:28px;background:var(--ink);display:flex;align-items:center;justify-content:center}
+  .chip img{width:92px}
+  .tag{position:absolute;background:#fff;box-shadow:10px 12px 0 rgba(61,26,110,.16);display:flex;align-items:baseline;justify-content:center;gap:22px;white-space:nowrap}
+  .cta{position:absolute;background:var(--ink);color:#fff;font-weight:900;font-size:70px;display:flex;align-items:center;justify-content:center;border-radius:70px;box-shadow:8px 10px 0 rgba(0,180,170,1);line-height:1.2}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script>
+<script src="../../shared/works/_index.js"></script>
+<script src="../../shared/assets/papercut.js"></script>
+<script src="../../shared/base.js"></script>
+<script>
+const {C,el,piece,words,svgShape,matte,hooks}=ATH; const PC=ASSETS.papercut; const stage=document.getElementById('stage');
+const tl=gsap.timeline({defaults:{ease:'power3.out'}});
+const SFX=[]; const sfx=(t,name,gain=1)=>SFX.push({t:+t.toFixed(2),name,gain});
+// papercut indices: 0 big leaf, 1 leaf2, 2 frond, 3 pebble, 4 wave, 5 zigzag, 6 crescent, 7 hand, 8 star, 9 spiral, 10 scissors
+const shape=(i,w,x,y,r,fill,parent)=>{const s=svgShape(PC[i],parent,{w,fill,hole:'none'});gsap.set(s,{x,y,rotation:r||0,transformOrigin:'50% 50%'});return s;};
+const P=(code,w,x,y,r,parent)=>{const p=piece(code,w,parent);gsap.set(p,{x,y,rotation:r||0,transformOrigin:'50% 50%'});return p;};
+const HL=(html,y,size,weight,color,parent)=>{const h=el('div','hl',parent,html);h.style.top=y+'px';h.style.fontSize=size+'px';h.style.fontWeight=weight;h.style.color=color||C.ink;return h;};
+// paste-in for words: pop up from a tiny drop, no rotation (text always stays level)
+const paste=(h,t,st=0.1)=>tl.from(h.querySelectorAll('.w'),{y:34,scale:.82,opacity:0,duration:.26,ease:'back.out(2.2)',stagger:st},t);
+const lift=(h,t)=>tl.to(h.querySelectorAll('.w'),{y:-30,opacity:0,duration:.2,ease:'power2.in',stagger:.03},t);
+// slap: piece flies in and settles with a small rotational overshoot
+const slap=(p,t,from,rot)=>{const r=gsap.getProperty(p,'rotation');tl.from(p,{...from,rotation:r+rot,duration:.42,ease:'power4.out'},t).fromTo(p,{scale:1.06},{scale:1,duration:.3,ease:'back.out(3)'},t+.12);sfx(t+.26,'paper_slap',.9);};
+const snip=(sc,t)=>{tl.to(sc,{rotation:'-=16',duration:.07,ease:'power1.in'},t).to(sc,{rotation:'+=16',duration:.1,ease:'power2.out'},t+.07);sfx(t,'scissors_snip',1);};
+
+/* ───────────── S1 — the proof: pasted works + "بعد أسبوعين فقط" ───────────── */
+const s1=el('div','abs',stage); s1.style.width='1080px'; s1.style.height='1920px';
+const frond=shape(2,430,640,330,14,C.teal,s1), leafA=shape(0,370,90,385,-20,C.purple,s1), star=shape(8,300,760,880,10,C.lav,s1);
+const wave=shape(4,280,400,1560,0,C.teal,s1);
+const melt=P('RT_AI02',520,280,490,-2,s1);
+const crisp=P('FO_AI04',372,58,1010,-4,s1), bntok=P('RT_AI08',392,634,1034,3,s1);
+const kick=HL(words('تطبيقات متدربينا'),246,46,700,C.ink,s1);
+// long strip that gets cut to size
+const strip=el('div','strip',s1,`<span class="w">بعد</span><span class="w" style="color:${C.teal}">أسبوعين</span><span class="w">فقط</span>`); strip.style.cssText+='left:150px;top:322px;width:780px;';
+const offL=el('div','strip',s1,''); offL.style.cssText+='left:-60px;top:322px;width:210px;'; const offR=el('div','strip',s1,''); offR.style.cssText+='left:930px;top:322px;width:210px;';
+const scis=shape(10,150,-300,300,95,C.purple,stage); scis.style.zIndex=50;
+// t=0 is already a full composition; only a breathing settle
+tl.from(melt,{scale:1.05,duration:.5,ease:'power2.out'},0).from(frond,{rotation:30,x:700,duration:.6},0).from(leafA,{rotation:-40,x:30,duration:.6},0).from(star,{scale:.6,rotation:-30,duration:.55,ease:'back.out(2)'},.05);
+paste(kick,.25,.14);
+slap(crisp,.42,{x:-640,y:1260},-12); slap(bntok,.82,{x:1300,y:1300},14);
+tl.to(melt,{rotation:-3.2,duration:.12,ease:'power2.out'},.68).to(melt,{rotation:-2,duration:.3,ease:'back.out(3)'},.8).to(melt,{rotation:-1,duration:.12},1.08).to(melt,{rotation:-2,duration:.3,ease:'back.out(3)'},1.2);
+tl.from(wave,{y:1960,rotation:-20,duration:.5,ease:'back.out(1.6)'},1.2);
+// strip slides in whole (one long band), scissors cut both ends, offcuts fall
+tl.from([strip,offL,offR],{x:1300,duration:.42,ease:'power4.out'},1.5); sfx(1.5,'paper_slide',.8);
+tl.set(scis,{x:76,y:60,rotation:95},1.8).to(scis,{y:300,duration:.25,ease:'power2.out'},1.82); snip(scis,2.04);
+tl.to(scis,{y:420,duration:.14,ease:'none'},2.06).to(offL,{y:900,rotation:-38,duration:.7,ease:'power2.in'},2.14)
+  .to(scis,{x:856,y:170,rotation:95,duration:.3,ease:'power3.inOut'},2.22).to(scis,{y:300,duration:.1},2.5); snip(scis,2.58);
+tl.to(scis,{y:430,duration:.14,ease:'none'},2.6).to(offR,{y:900,rotation:34,duration:.7,ease:'power2.in'},2.68).set([offL,offR],{display:'none'},3.4);
+tl.from(strip.children[0],{y:40,scale:.8,opacity:0,duration:.24,ease:'back.out(2.4)'},1.98).from(strip.children[1],{y:40,scale:.8,opacity:0,duration:.26,ease:'back.out(2.4)'},2.22).from(strip.children[2],{y:40,scale:.8,opacity:0,duration:.24,ease:'back.out(2.4)'},3.0);
+tl.to(strip,{scale:1.04,duration:.12,ease:'power2.out'},3.04).to(strip,{scale:1,duration:.3,ease:'back.out(3)'},3.16);
+tl.to(scis,{x:470,y:1290,rotation:-30,duration:.6,ease:'power3.inOut'},2.9);
+
+/* ───────────── S2 — still early: three leaves, only half of the first is cut ───────────── */
+const sh=el('div','sheet',stage); gsap.set(sh,{y:1920});
+tl.to(sh,{y:0,duration:.55,ease:'power3.inOut'},4.42).to(s1,{y:-520,duration:.55,ease:'power3.inOut'},4.42).set(s1,{display:'none'},5.0); sfx(4.42,'paper_slide',1);
+const h2a=HL(words('ولسّا ما كملنا'),268,60,800,C.ink,sh), h2b=HL(words('الثلاثة أشهر'),352,92,900,C.purple,sh);
+paste(h2a,4.86,.1); paste(h2b,5.52,.16);
+const LX=[735,400,65], LY=760, leaves=[],fills=[]; const rowC=el('div','abs',sh); rowC.style.cssText+='width:1080px;height:1920px;';
+const ns='http://www.w3.org/2000/svg';
+LX.forEach((x,i)=>{ // dashed outline (uncut) + solid fill layer (cut & pasted)
+  const o=svgShape(PC[1],rowC,{w:280}); o.classList.remove('shape'); const p=o.querySelector('path'); p.setAttribute('fill','none'); p.setAttribute('stroke',C.purple); p.setAttribute('stroke-width',9); p.setAttribute('stroke-dasharray','26 20'); gsap.set(o,{x,y:LY});
+  const f=svgShape(PC[1],rowC,{w:280,fill:i===0?C.teal:C.purple}); gsap.set(f,{x,y:LY}); leaves.push(o); fills.push(f);
+  const n=el('div','num',rowC,['١','٢','٣'][i]); gsap.set(n,{x:x+10,y:LY+500}); tl.from(n,{y:LY+550,opacity:0,duration:.3,ease:'back.out(2)'},5.05+i*.12);
+  tl.from(o,{scale:.7,opacity:0,rotation:-14,duration:.4,ease:'back.out(1.8)',transformOrigin:'50% 100%'},4.92+i*.12);
+});
+const H=280*PC[1].vb[3]/PC[1].vb[2];
+const dS1=shape(2,400,-120,1380,-150,C.teal,sh), dS2=shape(6,230,850,1500,30,C.purple,sh); tl.from(dS1,{x:-520,rotation:-200,duration:.6,ease:'back.out(1.2)'},4.95).from(dS2,{scale:0,rotation:-40,duration:.5,ease:'back.out(2)'},5.1).to(dS1,{rotation:-140,duration:9,ease:'sine.inOut'},5.6).to([dS1,dS2],{opacity:0,scale:.6,duration:.3},6.5).to([dS1,dS2],{opacity:1,scale:1,duration:.4,ease:'back.out(2)'},10.0).to([dS1,dS2],{opacity:0,scale:.6,duration:.3},12.3);
+gsap.set(fills[0],{clipPath:`inset(100% 0 0 0)`}); gsap.set([fills[1],fills[2]],{clipPath:`inset(100% 0 0 0)`});
+tl.to(fills[0],{clipPath:'inset(50% 0 0 0)',duration:.5,ease:'power2.out'},5.62);
+tl.to(scis,{x:920,y:LY+H*.5-110,rotation:10,duration:.5,ease:'power3.inOut'},5.3); snip(scis,5.86); snip(scis,6.1);
+const wk=el('div','t',rowC,'أسبوعين'); wk.style.cssText+='font-size:40px;font-weight:800;left:775px;top:676px;width:200px;text-align:center;color:'+C.ink; tl.from(wk,{y:26,opacity:0,scale:.8,duration:.26,ease:'back.out(2.2)'},5.9);
+
+/* ───────────── S3 — the open slot: you can join them ───────────── */
+tl.to(rowC,{y:1400,duration:.5,ease:'power3.in'},6.5); lift(h2a,6.5); lift(h2b,6.54);
+tl.to(scis,{x:1150,y:900,rotation:60,duration:.4,ease:'power2.in'},6.5);
+const h3a=HL(words('الفرصة ما راحت عليك'),262,70,900,C.ink,sh), h3b=HL(words('تقدر تكمّل معاهم'),372,60,800,C.purple,sh);
+paste(h3a,6.8,.12); paste(h3b,8.22,.16);
+const zest=P('HA_AI01',360,604,560,2,sh), drip=P('HA_PS05',360,118,584,-3,sh), cara=P('MZ_PS04',360,604,1056,-2,sh);
+slap(zest,6.78,{x:1150,y:480},10); slap(drip,6.98,{x:-420,y:520},-12); slap(cara,7.2,{x:1150,y:1200},-9);
+const slot=el('div','slot',sh); slot.style.cssText+='left:118px;top:1080px;width:360px;height:450px;'; tl.from(slot,{scale:.8,opacity:0,duration:.3,ease:'back.out(2)'},7.42);
+const hand=shape(7,250,36,1500,24,C.teal,sh); tl.from(hand,{y:2000,rotation:50,duration:.5,ease:'back.out(1.4)'},7.6);
+tl.to(slot,{scale:1.05,duration:.16,yoyo:true,repeat:1,ease:'power1.inOut'},7.95);
+const blank=el('div','abs',sh); blank.style.cssText+='width:360px;height:450px;background:#fff;box-shadow:10px 12px 0 rgba(61,26,110,.16);'; gsap.set(blank,{x:118,y:1080,rotation:-2});
+const bstar=shape(8,170,214,1220,0,C.teal,sh); bstar.classList.remove('shape');
+tl.from(blank,{x:-460,y:1300,rotation:-16,duration:.42,ease:'power4.out'},8.3).from(bstar,{scale:0,rotation:-90,duration:.4,ease:'back.out(2.4)'},8.56).to(hand,{y:'+=26',rotation:18,duration:.14,ease:'power2.out'},8.5).to(hand,{y:'-=26',rotation:24,duration:.3,ease:'back.out(3)'},8.64); sfx(8.56,'paper_slap',.9);
+tl.to([zest,drip,cara],{rotation:'+=1.5',duration:.14,ease:'power2.out'},8.56).to([zest,drip,cara],{rotation:'-=1.5',duration:.3,ease:'back.out(3)'},8.7);
+
+/* ───────────── S4 — two and a half months left + recordings (rewind spiral) ───────────── */
+lift(h3a,9.56); lift(h3b,9.6);
+tl.to([zest,cara],{x:1200,rotation:16,duration:.42,ease:'power3.in',stagger:.05},9.5).to([drip,blank,bstar,slot],{x:-520,rotation:-14,duration:.42,ease:'power3.in',stagger:.03},9.52).to(hand,{y:2050,duration:.4,ease:'power2.in'},9.5); sfx(9.52,'paper_slide',.8);
+const h4a=HL(words('متبقّي'),236,52,700,C.ink,sh), h4b=HL(words('شهرين ونص'),296,108,900,C.purple,sh), h4c=HL(words('على انتهاء المعسكر'),452,46,700,C.ink,sh);
+paste(h4a,9.82); paste(h4b,10.3,.2); paste(h4c,11.06,.1);
+tl.set(wk,{opacity:0},9.9).fromTo(rowC,{y:1400},{y:0,duration:.55,ease:'back.out(1.1)',immediateRender:false},9.96);
+// remaining 2.5 pasted in purple: top half of leaf 1 (as its own layer), leaf 2, leaf 3
+const f1b=svgShape(PC[1],rowC,{w:280,fill:C.purple}); gsap.set(f1b,{x:LX[0],y:LY,clipPath:'inset(0 0 100% 0)'});
+tl.to(f1b,{clipPath:'inset(0 0 50% 0)',duration:.3,ease:'power2.out'},10.34).to(fills[1],{clipPath:'inset(0% 0 0 0)',duration:.34,ease:'power2.out'},10.62).to(fills[2],{clipPath:'inset(0% 0 0 0)',duration:.34,ease:'power2.out'},10.92);
+[10.34,10.62,10.92].forEach((t,i)=>{sfx(t+.1,'paper_slap',.7); tl.fromTo([f1b,fills[1],fills[2]][i],{scale:1.08},{scale:1,duration:.3,ease:'back.out(3)',transformOrigin:'50% 60%'},t+.1);});
+// part B — recordings
+lift(h4a,12.3); lift(h4b,12.32); lift(h4c,12.36);
+tl.to(rowC,{y:1400,duration:.45,ease:'power3.in'},12.3);
+const h4d=HL(words('وتقدر تشوف'),256,50,700,C.ink,sh), h4e=HL(words('تسجيل الدورات السابقة'),330,74,900,C.ink,sh);
+paste(h4d,12.5,.12); paste(h4e,13.36,.14);
+const spiral=shape(9,560,260,640,0,C.purple,sh); tl.from(spiral,{scale:0,duration:.5,ease:'back.out(1.6)'},12.46).fromTo(spiral,{rotation:0},{rotation:-540,duration:2.6,ease:'power1.inOut'},12.46); sfx(12.5,'paper_slide',.6);
+const band=el('div','abs',sh); band.style.cssText+='width:1700px;height:190px;background:#fff;box-shadow:8px 10px 0 rgba(61,26,110,.14);'; gsap.set(band,{x:-310,y:1310});
+const cols=[C.teal,C.lav,C.purple,C.mint,C.teal,C.lav,C.purple,C.mint,C.teal], inner=[0,3,6,8,4,1,5,2,6];
+cols.forEach((c,i)=>{const t=el('div','tile',band); t.style.left=(30+i*186)+'px'; t.style.top='20px'; t.style.background=c; const s=svgShape(PC[inner[i]],t,{w:86,fill:c===C.purple||c===C.teal?'#fff':C.ink}); s.classList.remove('shape'); const hh=s._h; gsap.set(s,{x:32,y:(150-hh)/2});});
+tl.from(band,{y:1960,duration:.45,ease:'back.out(1.2)'},12.6).fromTo(band,{x:-620},{x:0,duration:2.5,ease:'power1.inOut'},12.6);
+
+/* ───────────── S5 — real trainee work, pasted one over another ───────────── */
+tl.to(sh,{y:1920,duration:.55,ease:'power3.inOut'},14.72); sfx(14.72,'paper_slide',1);
+const s5=el('div','abs',stage); s5.style.cssText+='width:1080px;height:1920px;'; stage.insertBefore(s5,sh); gsap.set(s5,{autoAlpha:0}); tl.set(s5,{autoAlpha:1},14.6);
+const w5=shape(4,560,470,1430,-8,C.teal,s5), st5=shape(8,380,20,470,0,C.lav,s5), lf5=shape(0,330,760,470,24,C.purple,s5);
+const h5a=HL(`<span class="w" style="color:${C.purple}">مو</span> <span class="w">أعمال</span> <span class="w">مدربين</span>`,236,66,900,C.ink,s5), h5b=HL(`<span class="w" style="color:${C.purple}">ولا</span> <span class="w">مصممين</span> <span class="w">محترفين</span>`,330,66,900,C.ink,s5);
+paste(h5a,15.14,.16); paste(h5b,16.5,.2);
+const gel=P('RT_AI37',520,280,520,-3,s5), one=P('FO_AI01',430,330,500,3,s5), ram=P('FO_PS10',540,270,560,-2,s5), brd=P('RT_AI24',540,270,540,3,s5), cook=P('RT_PS25',330,0,0,0,s5), melt2=P('RT_AI02',330,0,0,0,s5);
+slap(gel,15.0,{x:-560,y:700},-14); slap(one,16.36,{x:1160,y:420},16); slap(ram,17.56,{x:-600,y:900},-12); slap(brd,18.74,{x:1160,y:760},14);
+[[16.36,[gel]],[17.56,[gel,one]],[18.74,[gel,one,ram]]].forEach(([t,arr])=>{tl.to(arr,{rotation:'-=2',x:'-=14',duration:.14,ease:'power2.out'},t+.26).to(arr,{rotation:'+=1',duration:.3,ease:'back.out(3)'},t+.4);});
+tl.to(w5,{rotation:8,duration:4.6,ease:'sine.inOut'},15).to(lf5,{rotation:10,duration:4.6,ease:'sine.inOut'},15);
+
+/* ───────────── S6 — "تطبيقات فعلية للمتدربين": everything spreads into a wall ───────────── */
+lift(h5a,19.86); lift(h5b,19.9);
+const strip6=el('div','strip',s5,`<span class="w">تطبيقات</span><span class="w" style="color:${C.teal}">فعلية</span><span class="w">للمتدربين</span>`); strip6.style.cssText+='left:110px;top:262px;width:860px;font-size:66px;';
+tl.from(strip6,{x:-1200,duration:.42,ease:'power4.out'},20.02).fromTo(strip6,{scale:1.05},{scale:1,duration:.3,ease:'back.out(3)'},20.3); sfx(20.02,'paper_slide',.8); sfx(20.3,'paper_slap',1);
+tl.from(strip6.children,{y:40,scale:.8,opacity:0,duration:.25,ease:'back.out(2.4)',stagger:.34},20.14);
+const wall=[[gel,336,36,468,-3],[one,300,390,446,2],[ram,336,712,486,3],[brd,336,34,1030,2],[cook,330,378,1090,-3],[melt2,336,712,980,-2]];
+const d6a=shape(4,420,330,1500,4,C.teal,s5), d6b=shape(0,300,-90,1440,-30,C.purple,s5); tl.from(d6a,{y:2000,duration:.5,ease:'back.out(1.4)',immediateRender:true},20.6).from(d6b,{x:-500,rotation:-80,duration:.55,ease:'back.out(1.3)'},20.7);
+gsap.set([cook,melt2],{x:375,y:900,scale:.2,opacity:0});
+wall.forEach(([p,w,x,y,r],i)=>{const k=w/p._w; tl.to(p,{x:x-(p._w-w)/2,y:y-(p._h-p._h*k)/2,scale:k,rotation:r,opacity:1,duration:.6,ease:'back.out(1.25)'},20.34+i*.07);});
+tl.to([w5,st5,lf5],{scale:.7,opacity:0,duration:.3},20.3); sfx(20.4,'paper_slide',.6);
+tl.to(wall.map(a=>a[0]),{y:'-=10',duration:.9,ease:'sine.inOut',stagger:.05,yoyo:true,repeat:1},21.1);
+
+/* ───────────── S7/S8 — offer. generated paper-growth matte wipes to white ───────────── */
+const offer=el('div','',stage); offer.id='offer'; gsap.set(offer,{opacity:0});
+const cv=el('canvas','abs',stage); cv.width=1080; cv.height=1920; cv.style.cssText+='width:1080px;height:1920px;transform-origin:50% 60%;';
+const draw=matte(cv,'../../shared/matte/paper/f',121); const M={p:0};
+tl.to(M,{p:1,duration:.95,ease:'power1.in'},22.5).fromTo(cv,{scale:1},{scale:1.5,duration:.95,ease:'power2.in'},22.5).to(offer,{opacity:1,duration:.12,ease:'none'},23.3).to(cv,{opacity:0,duration:.2,ease:'none'},23.42).set(cv,{display:'none'},23.7);
+hooks.push(()=>draw(M.p,'#FFFFFF')); sfx(22.5,'paper_slide',1);
+const of1=shape(2,380,-200,40,-30,C.teal,offer), of2=shape(0,420,790,1470,18,C.purple,offer), of3=shape(8,250,830,210,0,C.lav,offer), of4=shape(6,210,36,1500,-20,C.lav,offer);
+tl.from(of1,{x:-600,rotation:-60,duration:.6,ease:'back.out(1.2)'},23.34).from(of2,{x:1200,rotation:60,duration:.6,ease:'back.out(1.2)'},23.4).from(of3,{scale:0,rotation:-60,duration:.5,ease:'back.out(2)'},23.5).from(of4,{scale:0,duration:.5,ease:'back.out(2)'},23.56);
+const chip=el('div','chip',offer,'<img src="../../shared/brand/logo-white.png">'); chip.style.cssText+='left:478px;top:236px;';
+const camp=HL(`<span class="w">معسكر</span> <span class="w">المصمم</span> <span class="w">المحترف</span> <span class="w" style="color:${C.purple}">PRIME</span>`,382,42,800,C.ink,offer);
+tl.from(chip,{scale:0,duration:.4,ease:'back.out(2)'},23.4); paste(camp,23.5,.07);
+const bf=el('div','strip',offer,words('عروض البلاك فرايدي')); bf.style.cssText+=`left:170px;top:496px;width:740px;height:118px;background:${C.teal};color:${C.ink};font-size:62px;box-shadow:8px 10px 0 rgba(61,26,110,.9);`;
+tl.from(bf,{x:1300,duration:.42,ease:'power4.out'},23.66).fromTo(bf,{scale:1.05},{scale:1,duration:.3,ease:'back.out(3)'},23.94).from(bf.children,{y:36,scale:.8,opacity:0,duration:.24,ease:'back.out(2.4)',stagger:.12},23.8); sfx(23.66,'paper_slide',.8);
+const old=el('div','tag',offer,`<span style="font-size:50px;font-weight:700;color:${C.purple}">من</span><span style="font-size:78px;font-weight:900;color:${C.purple}">٢٦٦٠</span>`); old.style.cssText+=`left:330px;top:690px;width:420px;height:128px;background:${C.lav};align-items:center;`;
+const cut=el('div','abs',offer); cut.style.cssText+=`left:300px;top:752px;width:480px;height:6px;background:${C.teal};`; gsap.set(cut,{clipPath:'inset(-10px 0 -10px 100%)'});
+const sc2=shape(10,130,800,650,-78,C.purple,offer);
+tl.from(old,{y:900,rotation:-8,opacity:0,duration:.4,ease:'back.out(1.6)'},24.3).from(sc2,{x:1200,duration:.35},24.62).to(cut,{clipPath:'inset(-10px 0 -10px 0%)',duration:.42,ease:'none'},24.84).to(sc2,{x:250,duration:.42,ease:'none'},24.84).to(sc2,{x:150,y:700,rotation:-110,duration:.4,ease:'power2.out'},25.26);
+[24.84,25.0,25.16].forEach(t=>snip(sc2,t));
+const neu=el('div','tag',offer,`<span style="font-size:56px;font-weight:800">إلى</span><span style="font-size:140px;font-weight:900;line-height:1.1">١٣٩٦</span><span style="font-size:56px;font-weight:800">ريال</span>`); neu.style.cssText+='left:150px;top:866px;width:780px;height:214px;';
+tl.from(neu,{y:1300,rotation:6,duration:.45,ease:'power4.out'},25.2).fromTo(neu,{scale:1.06},{scale:1,duration:.34,ease:'back.out(3)'},25.48); sfx(25.46,'paper_slap',1.1);
+const dur=HL(`<span class="w">لمدة</span> <span class="w" style="color:${C.purple}">يومين</span> <span class="w">فقط</span>`,1112,60,900,C.ink,offer); paste(dur,25.62,.12);
+const cta=el('div','cta',offer,'سجل الآن'); cta.style.cssText+='left:270px;top:1270px;width:540px;height:140px;';
+const hand2=shape(7,210,150,1380,34,C.teal,offer);
+tl.from(cta,{scale:0,duration:.45,ease:'back.out(1.8)'},25.86).from(hand2,{y:2000,rotation:70,duration:.5,ease:'back.out(1.3)'},26.0).to(cta,{scale:1.07,duration:.16,ease:'power2.out'},26.3).to(cta,{scale:1,duration:.4,ease:'back.out(3)'},26.46); sfx(26.3,'paper_slap',.9);
+// gentle living hold to the end
+tl.to(hand2,{y:'-=22',rotation:28,duration:.5,ease:'sine.inOut',yoyo:true,repeat:5},26.6).to(cta,{scale:1.035,duration:.5,ease:'sine.inOut',yoyo:true,repeat:5},26.9).to(of3,{rotation:40,duration:5.6,ease:'none'},24.2).to(of1,{rotation:-18,duration:5.6,ease:'sine.inOut'},24.2).to(of2,{rotation:12,duration:5.6,ease:'sine.inOut'},24.2);
+window.SFX=SFX;
+ATH.start(tl,30);
+</script>
+</body>
+</html>

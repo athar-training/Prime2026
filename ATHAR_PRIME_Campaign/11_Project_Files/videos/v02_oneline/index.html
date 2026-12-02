@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ATHAR PRIME 02 — خط واحد (One continuous line)</title>
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  #stage{background:#fff}
+  #world{position:absolute;left:0;top:0;width:1080px;height:11520px;transform-origin:0 0;will-change:transform}
+  #world svg{position:absolute;left:0;top:0;overflow:visible}
+  .piece{box-shadow:20px 20px 0 var(--lav);background:#fff}
+  #hud{position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none}
+  .hl{position:absolute;left:0;width:1080px;text-align:center;white-space:nowrap;line-height:1.3;font-weight:900}
+  .wt{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.25;font-weight:900;color:var(--ink)}
+  .num{position:absolute;left:0;top:0;font-weight:900;font-size:70px;color:var(--purple);line-height:1}
+  .chip{position:absolute;left:0;top:0;width:124px;height:124px;border-radius:28px;background:var(--ink);display:flex;align-items:center;justify-content:center}
+  .chip img{width:92px}
+  #iris{position:absolute;left:0;top:0;width:100px;height:100px;border-radius:50%;background:var(--teal);margin:-50px 0 0 -50px}
+</style>
+</head>
+<body>
+<div id="stage"><div id="world"></div><div id="hud"></div><div id="iris"></div></div>
+<script src="../../shared/vendor/gsap.min.js"></script>
+<script src="../../shared/works/_index.js"></script>
+<script src="../../shared/assets/oneline.js"></script>
+<script src="../../shared/base.js"></script>
+<script>
+const {C,el,piece,svgShape,hooks}=ATH; const world=document.getElementById('world'), hud=document.getElementById('hud'), iris=document.getElementById('iris');
+const tl=gsap.timeline({defaults:{ease:'power2.out'}});
+const SFX=[]; const sfx=(t,name,gain=1)=>SFX.push({t:+t.toFixed(2),name,gain});
+const ns='http://www.w3.org/2000/svg';
+const svg=document.createElementNS(ns,'svg'); svg.setAttribute('width',1080); svg.setAttribute('height',11520); svg.setAttribute('viewBox','0 0 1080 11520'); world.appendChild(svg);
+const mk=(tag,attrs,parent)=>{const e=document.createElementNS(ns,tag); for(const k in attrs)e.setAttribute(k,attrs[k]); (parent||svg).appendChild(e); return e;};
+
+/* ── Catmull-Rom spline through waypoints → one continuous path; marks give length fractions ── */
+function spline(pts){ const P=pts.map(p=>[p[0],p[1]]), marks={}; let d=`M${P[0][0]} ${P[0][1]}`; const pre=[d];
+  for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+    d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0]} ${p2[1]}`; pre.push(d);}
+  const tmp=mk('path',{d,fill:'none'}); const total=tmp.getTotalLength(); pts.forEach((p,i)=>{if(p[2]){tmp.setAttribute('d',pre[i]); marks[p[2]]=tmp.getTotalLength()/total;}}); tmp.remove(); return {d,total,marks}; }
+const run=(x0,y0,x1,y1,n,mark)=>{const a=[];for(let i=0;i<=n;i++)a.push([x0+(x1-x0)*i/n,y0+(y1-y0)*i/n]); if(mark)a[a.length-1].push(mark); return a;};
+
+/* ───────── PATH 1: hook (A) → route (B) ───────── */
+const P1=spline([[1180,250],[1010,430],...run(860,462,240,462,3),[70,500],[30,700],[28,1000],[52,1190],...run(200,1236,560,1240,2,'tok'),
+  [760,1262,'riyIn'],[960,1258],[1052,1100],[1056,860],[1010,690],[900,646],[760,644],[640,660],[604,760],[600,1000],[590,1180],[500,1244],[360,1250,'riy'],[300,1300],[292,1560],[300,1790],[360,1856],...run(500,1868,700,1868,1),[800,1880,'par'],
+  [900,1960],[1010,2120],[1014,2400],[972,2570],...run(900,2640,540,2640,3,'w2'),...run(480,2640,360,2640,1,'w3')]);
+/* ───────── PATH 2: works (D1, D2, E) → offer (F) ───────── */
+const arc=(cx,cy,r,a0,a1,n)=>{const a=[];for(let i=1;i<=n;i++){const t=(a0+(a1-a0)*i/n)*Math.PI/180;a.push([+(cx+r*Math.cos(t)).toFixed(1),+(cy+r*Math.sin(t)).toFixed(1)]);}return a;};
+const P2=spline([[1130,4230],[1060,4290],...run(960,4302,640,4302,2,'d1a'),[592,4360],[590,4600],[590,4900],[590,5200],[590,5380],[540,5424],...run(460,5428,80,5428,3,'d1b'),[32,5480],[28,5700],[30,6000],[40,6140],
+  ...run(100,6172,440,6172,2,'d2a'),[490,6230],[490,6500],[490,6900],[492,7230],[540,7290],...run(620,7294,1000,7294,3,'d2b'),[1052,7350],[1056,7600],[1054,7900],[1050,8060],
+  ...run(990,8112,580,8112,3,'ea'),[516,8170],[512,8400],[490,8520],...run(420,8532,90,8532,3,'eb'),[30,8590],[26,8850],[30,9090],...run(90,9142,520,9142,3,'ec'),[600,9200],[620,9320],...run(700,9356,940,9356,2),[1040,9420,'ed'],[1052,9620],
+  [1056,9900],[1010,10120],[900,10190],...run(800,10200,280,10200,4,'bf'),[150,10220],[128,10262],[160,10300],...run(280,10308,800,10308,4,'strike'),[930,10330],[962,10420],
+  [958,10500],[900,10596],[540,10630],[180,10596],[122,10490],[190,10392],[540,10360],[890,10388],[962,10480,'loop'],[968,10660],[900,10800],[800,10846],
+  ...run(740,10850,340,10850,3),...arc(340,10920,70,270,90,6),...run(420,10990,740,10990,3),...arc(740,10920,70,90,-90,6).slice(0,6).map((p,i,a)=>i===a.length-1?[p[0],p[1],'cta']:p)]);
+
+const isl=[[860,900,470,560],[150,1620,330,300],[540,2960,620,560],[900,4700,430,520],[130,5150,360,400],[180,6520,420,520],[900,7000,400,440],[820,8420,470,520],[200,8900,380,420],[540,10480,560,330]].map(([cx,cy,rx,ry])=>mk('ellipse',{cx,cy,rx,ry,fill:C.lav}));
+const chev=[[820,560,180],[80,1380,90],[700,2470,-90],[300,4420,180],[300,5560,180],[770,6470,0],[760,7420,0],[250,8340,180],[300,9260,0],[110,10720,90]].map(([x,y,r])=>mk('path',{d:'M-16 -22 L10 0 L-16 22',fill:'none',stroke:C.teal,'stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round',transform:`translate(${x} ${y}) rotate(${r})`}));
+// dotted future route (3 months × 4 weeks)
+const route=mk('path',{d:'M900 2640 L180 2640 C30 2640 30 2940 180 2940 L900 2940 C1050 2940 1050 3240 900 3240 L180 3240',fill:'none',stroke:C.purple,'stroke-width':7,'stroke-linecap':'round','stroke-dasharray':'1 22',opacity:.55});
+const RT=route.getTotalLength(); const rmask=mk('path',{d:route.getAttribute('d'),fill:'none',stroke:'#fff','stroke-width':30,'stroke-dasharray':`0 ${RT}`}); const mEl=mk('mask',{id:'rm',maskUnits:'userSpaceOnUse',x:0,y:2500,width:1080,height:900}); mEl.appendChild(rmask); route.setAttribute('mask','url(#rm)');
+const R={p:0}; hooks.push(()=>rmask.setAttribute('stroke-dasharray',`${R.p*RT} ${RT}`));
+const tickPos=[[720,2640],[540,2640],[360,2640],[180,2640],[360,2940],[540,2940],[720,2940],[900,2940],[720,3240],[540,3240],[360,3240],[180,3240]];
+const ticks=tickPos.map(([x,y],i)=>mk('circle',{cx:x,cy:y,r:i===11?22:15,fill:'#fff',stroke:C.purple,'stroke-width':6}));
+// main line strokes (drawn progressively)
+const line1=mk('path',{d:P1.d,fill:'none',stroke:C.ink,'stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round'});
+const you=mk('path',{d:'M-40 2560 C140 2500 380 2540 470 2600 S540 2622 540 2622 L360 2622',fill:'none',stroke:C.teal,'stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round'}); const YT=you.getTotalLength();
+const rew=mk('path',{d:'M360 2600 C380 2470 470 2400 592 2420',fill:'none',stroke:C.teal,'stroke-width':8,'stroke-linecap':'round','stroke-dasharray':'0 9999'}); const RW=rew.getTotalLength();
+const rewHead=mk('path',{d:'M566 2392 L598 2421 L560 2446',fill:'none',stroke:C.teal,'stroke-width':8,'stroke-linecap':'round','stroke-linejoin':'round'});
+const line2=mk('path',{d:P2.d,fill:'none',stroke:C.ink,'stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round'});
+const hot=tickPos.slice(0,3).map(([x,y])=>mk('circle',{cx:x,cy:y,r:15,fill:C.teal,stroke:C.ink,'stroke-width':6}));
+gsap.set(hot,{scale:0,transformOrigin:'50% 50%'});
+// paper plane = head of the line
+const plane=mk('g',{}); mk('path',{d:'M0 0 L-78 -34 L-58 0 Z',fill:C.teal},plane); mk('path',{d:'M0 0 L-78 34 L-58 0 Z',fill:C.ink},plane); mk('path',{d:'M-58 0 L-70 16 L-44 5 Z',fill:C.purple},plane);
+const L1={p:P1.marks.tok}, L2={p:0}, Y={p:0}, RWp={p:0}, PL={on:1,x:0,y:0,r:0,free:0};
+hooks.push(()=>{ const a=L1.p*P1.total; line1.setAttribute('stroke-dasharray',`${a} ${P1.total+10}`); const b=L2.p*P2.total; line2.setAttribute('stroke-dasharray',`${b} ${P2.total+10}`); line2.style.visibility=L2.p>0?'visible':'hidden';
+  you.setAttribute('stroke-dasharray',`${Y.p*YT} ${YT+10}`); you.style.visibility=Y.p>0?'visible':'hidden'; rew.setAttribute('stroke-dasharray',`${RWp.p*RW} ${RW+10}`); rew.style.visibility=RWp.p>0?'visible':'hidden';
+  let x,y,r; if(PL.free){x=PL.x;y=PL.y;r=PL.r;} else {const [pp,len]=L2.p>0?[line2,b]:[line1,a]; const q=pp.getPointAtLength(len), q0=pp.getPointAtLength(Math.max(0,len-6)); x=q.x;y=q.y;r=Math.atan2(q.y-q0.y,q.x-q0.x)*180/Math.PI;}
+  plane.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(1)}) translate(34 0) scale(1.18)`); });
+
+/* ───────── camera ───────── */
+const cam={cx:540,cy:940,s:1.05}; hooks.push(()=>{world.style.transform=`translate(${(540-cam.cx*cam.s).toFixed(2)}px,${(960-cam.cy*cam.s).toFixed(2)}px) scale(${cam.s})`;});
+const scr=(x,y)=>[(x-cam.cx)*cam.s+540,(y-cam.cy)*cam.s+960];
+
+/* ───────── helpers ───────── */
+const W=(code,w,x,y)=>{const p=piece(code,w,world); gsap.set(p,{x,y}); return p;};
+const bloom=(p,t,ox='50%',oy='50%')=>{tl.from(p,{scale:.55,opacity:0,duration:.5,ease:'back.out(1.5)',transformOrigin:`${ox} ${oy}`},t); sfx(t+.05,'glass_bell',.35);};
+const HL=(html,y,size,color)=>{const h=el('div','hl',hud,html.split('|').map(l=>l).join(''));h.style.top=y+'px';h.style.fontSize=size+'px';h.style.color=color||C.ink;h.innerHTML=`<span class="ln">${html}</span>`;return h;};
+const wd=(s,col)=>s.split(' ').map(w=>`<span class="w"${col?` style="color:${col}"`:''}>${w}</span>`).join(' ');
+const rise=(h,t,st=.09)=>tl.from(h.querySelectorAll('.w'),{yPercent:120,duration:.5,ease:'power4.out',stagger:st},t);
+const sink=(h,t)=>tl.to(h.querySelectorAll('.w'),{yPercent:-125,duration:.3,ease:'power3.in',stagger:.03},t);
+const draw=(obj,to,t,dur,ease='sine.inOut')=>tl.to(obj,{p:to,duration:dur,ease},t);
+
+/* ───────── A — hook ───────── */
+const tokyo=W('RT_AI33',500,70,560), riy=W('RT_AI41',380,640,690), paris=W('RT_AI38',400,330,1270);
+const hK=HL(wd('تطبيقات متدربينا'),236,46), hA=HL(`${wd('بعد')} ${wd('أسبوعين',C.purple)} ${wd('فقط')}`,296,86); hK.style.fontWeight=700;
+tl.fromTo(cam,{s:1.07,cy:930},{s:1,cy:960,duration:3.6,ease:'sine.out'},0);
+tl.from([tokyo,riy],{scale:1.05,duration:.6,ease:'power2.out',stagger:.08},0);
+draw(L1,P1.marks.riy,0,1.75); draw(L1,P1.marks.par,1.75,1.55); bloom(paris,1.78,'0%','0%'); sfx(0,'pen_stroke',.5); sfx(1.9,'pen_stroke',.4);
+tl.from(hA.querySelectorAll('.w'),{yPercent:120,duration:.5,ease:'power4.out',stagger:{each:.3}},1.96);
+/* ───────── B — route: only two weeks travelled ───────── */
+draw(L1,P1.marks.w2,3.5,2.7,'power1.inOut'); tl.to(cam,{cy:2880,duration:1.25,ease:'power3.inOut'},3.85); sfx(3.9,'air_whoosh',.6);
+sink(hK,3.9); sink(hA,3.94);
+const h2a=HL(wd('ولسّا ما كملنا'),240,60), h2b=HL(wd('الثلاثة أشهر',C.purple),318,92); h2a.style.fontWeight=800; rise(h2a,4.82); rise(h2b,5.5,.16);
+tl.to(R,{p:1,duration:1.5,ease:'power1.inOut'},4.5).from(ticks,{scale:0,transformOrigin:'50% 50%',duration:.3,ease:'back.out(3)',stagger:.07},4.7);
+[['١',812,2530],['٢',214,2832],['٣',812,3132]].forEach(([n,x,y],i)=>{const e=el('div','num',world,n); gsap.set(e,{x,y}); tl.from(e,{scale:0,duration:.35,ease:'back.out(2.5)'},5.0+i*.2);});
+tl.to(hot[0],{scale:1,duration:.3,ease:'back.out(3)'},5.72).to(hot[1],{scale:1,duration:.3,ease:'back.out(3)'},6.14); sfx(5.72,'glass_bell',.4); sfx(6.14,'glass_bell',.5);
+tl.to(hot[1],{scale:1.5,duration:.25,yoyo:true,repeat:1,ease:'power1.inOut'},6.3);
+/* ───────── S3 — your line joins ───────── */
+sink(h2a,6.52); sink(h2b,6.56);
+const h3a=HL(wd('الفرصة ما راحت عليك'),250,70), h3b=HL(wd('تقدر تكمّل معاهم',C.purple),356,60); h3b.style.fontWeight=800; rise(h3a,6.8,.11); rise(h3b,8.22,.14);
+const hand=svgShape(ASSETS.oneline[0],world,{w:300,map:{'#EDE7F6':'#FFFFFF'}}); hand.classList.remove('shape'); const HH=hand._h; const Hd={x:0,y:0,o:0,k:1};
+hooks.push(()=>{const q=you.getPointAtLength(Math.min(Y.p,.72)/.72*YT*.72); hand.style.transform=`translate(${(q.x-4+Hd.x).toFixed(1)}px,${(q.y-HH*.795+Hd.y).toFixed(1)}px) scale(${Hd.k})`; hand.style.opacity=Hd.o;}); hand.style.transformOrigin='0% 80%';
+tl.to(Hd,{o:1,duration:.2},6.86).to(Y,{p:.72,duration:1.25,ease:'power1.inOut'},6.95).to(Hd,{x:120,y:170,o:0,duration:.45,ease:'power2.in'},8.22); sfx(6.95,'pen_stroke',.6);
+draw(L1,P1.marks.w3,8.4,1.0,'power2.inOut'); tl.to(Y,{p:1,duration:1.0,ease:'power2.inOut'},8.4).to(hot[2],{scale:1,duration:.3,ease:'back.out(3)'},9.3); sfx(9.3,'glass_bell',.5);
+/* ───────── S4A — what remains ───────── */
+sink(h3a,9.56); sink(h3b,9.6);
+const h4a=HL(wd('متبقّي'),226,52), h4b=HL(wd('شهرين ونص',C.purple),284,104), h4c=HL(wd('على انتهاء المعسكر'),432,46); h4a.style.fontWeight=700; h4c.style.fontWeight=700; rise(h4a,9.82); rise(h4b,10.3,.18); rise(h4c,11.06,.08);
+tl.to(cam,{cy:2990,s:.94,duration:1.4,ease:'power2.inOut'},9.7);
+tl.to(ticks.slice(3),{scale:1.55,duration:.22,yoyo:true,repeat:1,ease:'power1.inOut',stagger:.11,transformOrigin:'50% 50%'},10.3).to(ticks[11],{attr:{fill:C.teal},duration:.2},11.4).to(route,{opacity:.95,duration:.6},10.3);
+const endL=el('div','wt',world,'انتهاء المعسكر'); endL.style.fontSize='40px'; endL.style.fontWeight=800; gsap.set(endL,{x:214,y:3276}); tl.from(endL,{opacity:0,x:254,duration:.4},11.3);
+/* ───────── S4B — recordings: rewind to the reel ───────── */
+sink(h4a,12.3); sink(h4b,12.32); sink(h4c,12.36);
+const h4d=HL(wd('وتقدر تشوف'),244,50), h4e=HL(wd('تسجيل الدورات السابقة'),318,74); h4d.style.fontWeight=700; rise(h4d,12.5,.12); rise(h4e,13.34,.12);
+tl.to(cam,{cx:628,cy:2540,s:1.36,duration:1.1,ease:'power3.inOut'},12.3).to(endL,{opacity:0,duration:.2},12.3); sfx(12.3,'air_whoosh',.5);
+const reel=svgShape(ASSETS.oneline[3],world,{w:330,map:{'#EDE7F6':'#FFFFFF'}}); reel.classList.remove('shape'); gsap.set(reel,{x:596,y:2236,transformOrigin:'45% 45%'});
+const holes=[...reel.querySelectorAll('path')].filter(p=>{const b=p.getBBox();return b.width<240&&b.width>60;}); const rg=document.createElementNS(ns,'g'); reel.appendChild(rg); const big=reel.querySelector('path').getBBox();
+// spin only the small holes around the hub (tape tail stays still)
+const allB=[...reel.querySelectorAll('path')].map(p=>p.getBBox()); const outer=allB.reduce((a,b)=>b.width>a.width?b:a); const hubx=outer.x+outer.height/2, huby=outer.y+outer.height/2;
+[...reel.querySelectorAll('path')].forEach(p=>{const b=p.getBBox(); const cx=b.x+b.width/2, cy=b.y+b.height/2; if(b.width<260&&Math.hypot(cx-hubx,cy-huby)>60){rg.appendChild(p);} });
+const RS={a:0}; hooks.push(()=>rg.setAttribute('transform',`rotate(${RS.a} ${hubx} ${huby})`));
+tl.from(reel,{scale:0,duration:.5,ease:'back.out(1.7)'},12.7).to(RS,{a:-300,duration:2.3,ease:'power1.inOut'},12.8).to(RWp,{p:1,duration:.7,ease:'power2.inOut'},13.1).from(rewHead,{opacity:0,duration:.15},13.72); sfx(12.8,'pen_stroke',.4);
+/* ───────── iris into the two-week dot → the works made inside it ───────── */
+gsap.set(iris,{x:420,y:1096,scale:0});
+tl.to(iris,{scale:46,duration:.34,ease:'power2.in'},14.74).set(cam,{cx:540,cy:4800,s:1},15.08).set(iris,{x:960,y:420},15.08).to(iris,{scale:0,duration:.4,ease:'power2.out'},15.1); sfx(14.74,'air_whoosh',.9);
+tl.set([h4d,h4e],{opacity:0},15.08);
+/* ───────── S5 / S6 — real works, the line weaves around them ───────── */
+const wB=W('FO_PS19',400,620,4330), wT=W('RT_AI26',500,60,4780), wW=W('FO_PS22',400,60,6200), wD=W('FO_PS11',500,520,6650), wK=W('HA_AI03',480,540,8140), wS=W('IH_PS04',440,56,8560), wL=W('BS_PS01',330,640,8840);
+const h5a=HL(`${wd('مو',C.purple)} ${wd('أعمال مدربين')}`,262,68), h5b=HL(`${wd('ولا',C.purple)} ${wd('مصممين محترفين')}`,262,68), h6=HL(`${wd('تطبيقات')} ${wd('فعلية',C.purple)} ${wd('للمتدربين')}`,262,70);
+draw(L2,P2.marks.d1b,15.14,1.5); bloom(wB,15.34,'100%','0%'); bloom(wT,15.9,'100%','100%'); rise(h5a,15.2,.14); sfx(15.2,'pen_stroke',.5);
+tl.to(cam,{cy:6720,duration:.75,ease:'power3.inOut'},16.44); sink(h5a,16.36); rise(h5b,16.62,.16); sfx(16.44,'air_whoosh',.5);
+draw(L2,P2.marks.d2b,16.64,2.1); bloom(wW,17.02,'0%','0%'); bloom(wD,17.7,'0%','0%'); sfx(16.9,'pen_stroke',.4);
+tl.to(cam,{cy:8640,duration:.8,ease:'power3.inOut'},19.72); sink(h5b,19.66); rise(h6,20.12,.26); sfx(19.72,'air_whoosh',.5);
+draw(L2,P2.marks.ed,19.6,2.6); bloom(wK,20.02,'100%','0%'); bloom(wS,20.72,'100%','0%'); bloom(wL,21.5,'0%','100%'); sfx(20.0,'pen_stroke',.4);
+const mark6=el('div','abs',hud); mark6.style.cssText+=`left:438px;top:366px;width:204px;height:12px;background:${C.teal};transform-origin:100% 50%;border-radius:6px`; tl.from(mark6,{scaleX:0,duration:.35,ease:'power3.out'},20.7).to(mark6,{opacity:0,duration:.2},22.5);
+/* ───────── F — offer drawn by the same line ───────── */
+tl.to(cam,{cy:10560,duration:.9,ease:'power3.inOut'},22.5); sink(h6,22.46); sfx(22.5,'air_whoosh',.6);
+const chip=el('div','chip',world,'<img src="../../shared/brand/logo-white.png">'); gsap.set(chip,{x:478,y:9836});
+const WT=(html,size,y,weight)=>{const e=el('div','wt',world,`<span class="ln">${html}</span>`); e.style.cssText+=`width:1080px;text-align:center;font-size:${size}px;font-weight:${weight||900};`; gsap.set(e,{y}); return e;};
+const camp=WT(`${wd('معسكر المصمم المحترف')} ${wd('PRIME',C.purple)}`,42,9982,800), bf=WT(wd('عروض البلاك فرايدي'),68,10092), old=WT(`${wd('من')} ${wd('٢٦٦٠')}`,64,10262,800), neu=WT(`<span class="w" style="font-size:56px;font-weight:800">إلى</span> <span class="w" style="font-size:150px;line-height:1.05">١٣٩٦</span> <span class="w" style="font-size:56px;font-weight:800">ريال</span>`,150,10398), dur=WT(`${wd('لمدة')} ${wd('يومين',C.purple)} ${wd('فقط')}`,58,10684), cta=WT(wd('سجل الآن'),70,10873);
+old.style.color=C.purple;
+tl.from(chip,{scale:0,duration:.4,ease:'back.out(2)'},23.2); rise(camp,23.3,.06); rise(bf,23.56,.12);
+draw(L2,P2.marks.bf,22.4,1.9,'power2.inOut'); rise(old,24.2,.12); draw(L2,P2.marks.strike,24.5,.6,'power2.inOut'); sfx(24.5,'pen_stroke',.5);
+draw(L2,P2.marks.loop,25.1,.85,'power2.inOut'); tl.from(neu.querySelectorAll('.w'),{y:260,duration:.5,ease:'power4.out',stagger:.08},25.06); rise(dur,25.6,.1);
+draw(L2,P2.marks.cta,25.95,.75,'power2.inOut'); rise(cta,26.02,.1);
+const pill=mk('rect',{x:270,y:10850,width:540,height:140,rx:70,fill:C.ink}); svg.insertBefore(pill,line2); gsap.set(pill,{opacity:0});
+tl.to(pill,{opacity:1,duration:.22,ease:'none'},26.7).to(cta,{color:'#fff',duration:.22,ease:'none'},26.7).to(line2,{attr:{stroke:C.teal},duration:.22},26.7); sfx(26.7,'glass_bell',.9);
+// plane leaves the line and glides away
+tl.set(PL,{free:1,x:770,y:10850,r:-170},26.7).to(PL,{x:330,y:10790,r:-150,duration:.5,ease:'power1.in'},26.7).to(PL,{x:-140,y:10520,r:-140,duration:.8,ease:'power1.out'},27.2);
+tl.to(cam,{s:1.025,duration:3,ease:'sine.inOut'},27);
+window.SFX=SFX; ATH.start(tl,30);
+</script>
+</body>
+</html>

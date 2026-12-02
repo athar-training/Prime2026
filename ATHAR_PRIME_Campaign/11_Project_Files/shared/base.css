@@ -1,0 +1,11 @@
+@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;src:url('fonts/Cairo-Web.woff2') format('woff2'),url('fonts/Cairo-Variable-NoSlant.ttf') format('truetype');}
+:root{--ink:#3D1A6E;--purple:#6B3FA0;--teal:#00B4AA;--lav:#EDE7F6;--mint:#E0F7F5;--bg:#F4F4F8;--white:#FFFFFF;}
+*{box-sizing:border-box;margin:0;padding:0;font-style:normal;font-variation-settings:'slnt' 0;font-synthesis:none;}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg);}
+body{font-family:'Cairo',sans-serif;color:var(--ink);direction:rtl;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;}
+#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:var(--bg);}
+.abs{position:absolute;left:0;top:0;}
+.t{position:absolute;white-space:nowrap;line-height:1.25;font-weight:800;color:var(--ink);}
+.ln{display:block;overflow:hidden;padding:0.12em 0 0.22em;margin:-0.12em 0 -0.22em;}
+.w{display:inline-block;will-change:transform;}
+img{display:block;}

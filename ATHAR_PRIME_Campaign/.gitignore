@@ -1,0 +1,9 @@
+# trainee originals stay in Google Drive (source of truth) — not republished here
+02_Student_Applications/
+11_Project_Files/shared/works/*.jpg
+11_Project_Files/node_modules/
+01_Brand_Assets/reference_banners/
+10_Motion_Tests/_*
+07_Voiceovers/takes/
+*.wav
+*_frames/
