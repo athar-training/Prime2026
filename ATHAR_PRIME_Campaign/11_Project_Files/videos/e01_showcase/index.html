@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ATHAR PRIME — e01 «ثمانية مشاهد»</title>
+<link rel="stylesheet" href="../../shared/base.css"><style>
+  html,body,#stage{background:#F5F4F9}
+  .sc{position:absolute;left:0;top:0;width:1080px;height:1920px}
+  .tile{position:absolute;left:0;top:0;border-radius:20px;overflow:hidden;background:#D6CCE9}
+  .tile img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;max-width:none}
+  .tx{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;font-weight:800;color:#3D1A6E}
+  .tx .w{display:inline-block}
+  .box{position:absolute;left:0;top:0}
+</style></head><body><div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script><script src="../../shared/vendor/CustomEase.min.js"></script>
+<script src="../../shared/dense_works.js"></script>
+<script>
+/* ATHAR PRIME — e01: one film, eight scenes. Every scene has its own layout, its own motion and its own way of bringing the text in.
+   Female VO, 120 BPM bed (beats on the 0.5 s grid). Everything is a pure function of time. */
+(async function(){
+gsap.registerPlugin(CustomEase);
+await Promise.all([200,400,500,600,700,800,900].map(w => document.fonts.load(`${w} 40px Cairo`, 'أثر ١٢٣')));
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', bg:'#F5F4F9', track:'#D6CCE9', white:'#FFFFFF' };
+const EZ = { out:CustomEase.create('out','0.16,1,0.3,1'), io:CustomEase.create('io','0.76,0,0.18,1'), inn:CustomEase.create('inn','0.7,0,0.84,0'), soft:CustomEase.create('soft','0.45,0,0.2,1'),
+  settle:CustomEase.create('settle','M0,0 C0.1,0.62 0.17,1.03 0.4,1.018 0.6,1.006 0.8,1 1,1'),
+  drop:CustomEase.create('drop','M0,0 C0.3,0 0.6,0.42 0.72,1 0.78,0.955 0.84,0.955 0.89,0.975 0.93,0.992 0.97,1 1,1') };
+window.DURATION = 30; window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
+const stage = document.querySelector('#stage'), DW = window.DW, N = DW.length, G = 16;
+const tl = gsap.timeline({ paused:true });
+const scenes = [], tiles = [], hooks = [];
+const el = (parent, cls, css) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) Object.assign(d.style, css); parent.appendChild(d); return d; };
+const scene = (a,b) => { const d = el(stage,'sc'); const s = { d, a, b, on:true }; scenes.push(s); return s; };
+const src = (i,hi) => `../../shared/${hi ? 'works' : 'works_s'}/${DW[i][0]}.jpg`;
+const mkImg = (i,hi) => { const im = new Image(); im.src = src(i,hi); return im; };
+
+/* work allocator: least-used first, in pool order (the pool is already interleaved 70/30) */
+const used = new Array(N).fill(0);
+function take(n, ok, ex){ const out = []; for (let k = 0; k < n; k++) { let best = -1;
+  for (const strict of [true,false]) { if (best >= 0) break;
+    for (let i = 0; i < N; i++) { if (out.includes(i) || (strict && ex && ex.has(i)) || (ok && !ok(DW[i][1], i))) continue; if (best < 0 || used[i] < used[best]) best = i; } }
+  used[best]++; out.push(best); if (ex) ex.add(best); } return out; }
+const mark = (arr, ex) => { arr.forEach(i => { used[i]++; if (ex) ex.add(i); }); return arr; };
+
+/* a tile: x/y/w/h/s/o are plain numbers animated by GSAP; cuts = [t, imageIndex, dur, dir] slide-swaps of its content */
+function mkTile(S, parent, list, hi, rect){ const box = el(parent,'tile');
+  const ims = list.map((i,k) => { const im = mkImg(i,hi); if (k) im.style.display = 'none'; box.appendChild(im); return im; });
+  const T = Object.assign({ S, box, ims, cuts:[], x:0, y:0, w:228, h:300, o:1, s:1 }, rect || {}); tiles.push(T); return T; }
+const e3 = p => 1 - Math.pow(1-p, 3);
+function drawTile(T,t){ const st = T.box.style;
+  if (T.o < .004 || T.s < .004 || T.w < 1 || T.h < 1) { st.display = 'none'; return; }
+  st.display = 'block'; st.width = T.w + 'px'; st.height = T.h + 'px'; st.opacity = T.o; st.transform = `translate(${T.x}px,${T.y}px) scale(${T.s})`;
+  if (!T.cuts.length) return;
+  let cur = 0, prev = 0, q = null; for (const c of T.cuts) { if (c[0] <= t) { prev = cur; cur = c[1]; q = c; } else break; }
+  const p = q ? Math.min(1, (t - q[0]) / q[2]) : 1, e = e3(p), dir = q ? q[3] : 1;
+  T.ims.forEach((im,k) => { if (k === cur) { im.style.display = 'block'; im.style.transform = p < 1 ? `translateY(${dir*(1-e)*100}%)` : 'none'; }
+    else if (k === prev && p < 1) { im.style.display = 'block'; im.style.transform = `translateY(${-dir*e*100}%)`; } else im.style.display = 'none'; }); }
+
+/* a line of text made of whole words (Arabic is never split inside a word) */
+function text(parent, words, o){ const d = el(parent,'tx',{ fontSize:o.size+'px', fontWeight:o.weight || 800, color:o.color || C.ink });
+  const ws = words.map((w,i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w[0]; if (w[1]) s.style.color = w[1]; d.appendChild(s); if (i < words.length-1) d.appendChild(document.createTextNode(' ')); return s; });
+  const r = d.getBoundingClientRect(), x = o.cx != null ? o.cx - r.width/2 : (o.right != null ? o.right - r.width : o.left), y = o.cy - r.height/2;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; return { d, ws, x, y, w:r.width, h:r.height }; }
+const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+
+/* =====================================================================================================
+   1 — «الانقسام»  0.00 → 2.00   one work splits into 2, 4, 8, 16.            text: top, each word punches in
+   ===================================================================================================== */
+{ const S = scene(0, 2.45), sc = S.d, A = { x:60, y:400, w:960, h:1400 };
+  const rc = (R,Cn,r,c) => { const w = (A.w - G*(Cn-1))/Cn, h = (A.h - G*(R-1))/R; return { x:A.x + c*(w+G), y:A.y + r*(h+G), w, h }; };
+  const birth = (r,c) => (!r && !c) ? 0 : (!r && c === 2) ? 1 : (r === 2 && !(c % 2)) ? 2 : !(r % 2) ? 3 : 4;
+  const cells = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) cells.push({ r, c, b:birth(r,c) }); cells.sort((a,b) => a.b - b.b);
+  const ex = new Set(), first = mark([37, 8, 29, 6], ex).concat(take(12, ar => ar >= .62 && ar <= .86, ex)), second = take(8, ar => ar >= .62 && ar <= .86, ex);
+  const T1 = cells.map((q,k) => { const T = mkTile(S, sc, k >= 8 ? [first[k], second[k-8]] : [first[k]], k < 2, rc(1,1,0,0)); T.r = q.r; T.c = q.c; T.box.style.zIndex = 20 - q.b; return T; });
+  [[1,2],[2,2],[2,4],[4,4]].forEach(([R,Cn],s) => { const t = .25*(s+1);
+    T1.forEach(T => { const q = rc(R, Cn, Math.floor(T.r*R/4), Math.floor(T.c*Cn/4)); tl.to(T, { x:q.x, y:q.y, w:q.w, h:q.h, duration:.3, ease:EZ.out }, t); }); sfx(t,'ui_tick',.35); });
+  T1.slice(8).forEach((T,j) => { T.cuts.push([1.3 + j*.0625, 1, .22, (j % 2) ? 1 : -1]); });
+  T1.forEach(T => tl.to(T, { y:(T.c % 2 ? 1 : -1)*1800, duration:.42, ease:EZ.inn }, 1.86 + T.c*.03));
+  const L = text(sc, [['هذي'],['تطبيقات'],['متدربينا',C.purple]], { size:98, cx:540, cy:250 });
+  L.ws.forEach((w,i) => tl.fromTo(w, { scale:1.45, opacity:0 }, { scale:1, opacity:1, duration:.3, ease:EZ.out }, [.05,.37,.93][i]));
+  tl.to(L.ws, { y:-50, opacity:0, duration:.2, ease:EZ.inn, stagger:.03 }, 1.78);
+  sfx(1.86,'soft_swish',.5); }
+
+/* =====================================================================================================
+   2 — «الأكورديون»  2.00 → 4.75   two rows of slats; the open slat walks across.   text: middle band, caret wipe
+   ===================================================================================================== */
+{ const S = scene(1.85, 5.0), sc = S.d, ex = new Set(), WIDE = 430, SH = 660, NS = 5, NAR = (960 - WIDE - (NS-1)*G)/(NS-1);
+  const rows = [{ y:150, e:NS-1, dx:1160, dir:-1 }, { y:1110, e:0, dx:-1160, dir:1 }];
+  rows.forEach((R,ri) => { R.sl = take(NS, ar => ar >= .58 && ar <= .76, ex).map(i => { const box = el(sc,'tile'), im = mkImg(i,false); Object.assign(im.style, { width:WIDE+'px', height:SH+'px' }); box.appendChild(im); return { box, im }; });
+    const e0 = R.e, d0 = R.dx;
+    tl.to(R, { dx:0, duration:.6, ease:EZ.out }, 1.9 + ri*.05);
+    [2.5,3.0,3.5,4.0].forEach((t,k) => { tl.to(R, { e:e0 + R.dir*(k+1), duration:.42, ease:EZ.io }, t - .08); if (!ri) sfx(t,'ui_tick',.3); });
+    tl.to(R, { dx:-d0, duration:.42, ease:EZ.inn }, 4.5 + ri*.04); });
+  const L1 = text(sc, [['بعد'],['أسبوعين',C.teal],['فقط']], { size:106, cx:540, cy:912 });
+  const L2 = text(sc, [['من'],['بداية'],['التدريب']], { size:54, weight:600, color:C.purple, cx:540, cy:1040 });
+  const caret = el(sc,'box',{ width:'7px', height:'104px', borderRadius:'4px', background:C.teal, opacity:0 });
+  const P = { rev:0 }, dist = i => L1.w - L1.ws[i].offsetLeft + 10;
+  tl.to(caret, { opacity:1, duration:.08 }, 1.94).to(P, { rev:dist(0), duration:.18, ease:'none' }, 2.0).to(P, { rev:dist(1), duration:.6, ease:'none' }, 2.24).to(P, { rev:L1.w + 14, duration:.22, ease:'none' }, 3.04).to(caret, { opacity:0, duration:.15 }, 3.3);
+  tl.fromTo(L2.d, { y:26, opacity:0 }, { y:0, opacity:1, duration:.4, ease:EZ.out }, 3.34);
+  tl.to([L1.d, L2.d], { y:-26, opacity:0, duration:.2, ease:EZ.inn, stagger:.03 }, 4.46);
+  sfx(4.5,'soft_swish',.5);
+  hooks.push(() => { if (!S.on) return;
+    rows.forEach(R => { let x = 60 + R.dx; R.sl.forEach((s,i) => { const w = NAR + (WIDE-NAR)*Math.max(0, 1 - Math.abs(i - R.e));
+      Object.assign(s.box.style, { width:w+'px', height:SH+'px', transform:`translate(${x}px,${R.y}px)` }); s.im.style.left = ((w-WIDE)/2) + 'px'; x += w + G; }); });
+    L1.d.style.clipPath = `inset(-30px 0px -30px ${Math.max(0, L1.w - P.rev)}px)`;
+    caret.style.transform = `translate(${L1.x + L1.w - P.rev - 2}px,${L1.y + (L1.h-104)/2}px)`; }); }
+
+/* =====================================================================================================
+   3 — «البنتو»  4.75 → 6.75   mixed-size cells; one grows while another shrinks.   text: ink cell at the bottom, words flip open
+   4 — «الإطار»  6.75 → 9.75   the same tiles move out to the edge and walk around it.   text: centre column, block reveal
+   ===================================================================================================== */
+{ const S = scene(4.55, 10.0), sc = S.d, RH = (1620 - 4*G)/5;
+  const cell = (c,r,cs=1,rs=1) => ({ x:60 + c*(228+G), y:150 + r*(RH+G), w:cs*228 + (cs-1)*G, h:rs*RH + (rs-1)*G });
+  const okB = ar => ar >= .66 && ar <= .86, okS = ar => ar >= .6 && ar <= 1.01;
+  const mk = (w, q) => { const T = mkTile(S, sc, [w], false, Object.assign({ s:0, o:0 }, q)); return T; };
+  const pop = (T,t) => { tl.to(T, { s:1, duration:.36, ease:EZ.settle }, t); tl.to(T, { o:1, duration:.12 }, t); };
+  const out = (T,t) => { tl.to(T, { s:0, duration:.22, ease:EZ.inn }, t); tl.to(T, { o:0, duration:.08 }, t + .16); };
+  const to  = (T,q,t,d=.46) => tl.to(T, { x:q.x, y:q.y, w:q.w, h:q.h, duration:d, ease:EZ.io }, t);
+  const z   = (T,v,t) => tl.set(T.box, { zIndex:v }, t);
+  const ex = new Set(), big = take(6, okB, ex), sm = take(22, okS, ex); let si = 0; const nx = () => sm[si++];
+  /* top block (rows 0-1): the large cell travels left → right → left */
+  const Tb = mk(big[0], cell(0,0,2,2)), a1 = mk(big[1], cell(2,0)), a2 = mk(nx(), cell(3,0)), a3 = mk(nx(), cell(2,1)), a4 = mk(nx(), cell(3,1));
+  const n1 = mk(nx(), cell(1,0)), n2 = mk(nx(), cell(0,1)), n3 = mk(big[2], cell(1,1)), m1 = mk(nx(), cell(2,0)), m2 = mk(nx(), cell(3,0)), m3 = mk(nx(), cell(2,1));
+  /* bottom block (rows 2-3): mirrored */
+  const Bb = mk(big[3], cell(2,2,2,2)), b1 = mk(nx(), cell(0,2)), b2 = mk(big[4], cell(1,2)), b3 = mk(nx(), cell(0,3)), b4 = mk(nx(), cell(1,3));
+  const p1 = mk(big[5], cell(2,2)), p2 = mk(nx(), cell(3,2)), p3 = mk(nx(), cell(2,3)), q1 = mk(nx(), cell(0,2)), q2 = mk(nx(), cell(1,2)), q3 = mk(nx(), cell(1,3));
+  [Tb,a1,a2,a3,a4].forEach((T,i) => pop(T, 4.66 + i*.035)); [Bb,b2,b1,b4,b3].forEach((T,i) => pop(T, 4.72 + i*.035));
+  /* shuffle 1 */
+  let t = 5.19; sfx(5.25,'soft_swish',.32);
+  to(Tb, cell(0,0), t); z(a1,5,t); to(a1, cell(2,0,2,2), t); [a2,a3,a4].forEach(T => out(T,t)); [n1,n2,n3].forEach((T,i) => pop(T, t + .16 + i*.04));
+  to(Bb, cell(3,3), t+.05); z(b2,5,t); to(b2, cell(0,2,2,2), t+.05); [b1,b3,b4].forEach(T => out(T,t+.05)); [p1,p2,p3].forEach((T,i) => pop(T, t + .21 + i*.04));
+  /* shuffle 2 */
+  t = 5.69; sfx(5.75,'soft_swish',.32);
+  z(n3,6,t); to(n3, cell(0,0,2,2), t); [Tb,n1,n2].forEach(T => out(T,t)); z(a1,2,t); to(a1, cell(3,1), t); [m1,m2,m3].forEach((T,i) => pop(T, t + .16 + i*.04));
+  z(p1,6,t); to(p1, cell(2,2,2,2), t+.05); [Bb,p2,p3].forEach(T => out(T,t+.05)); z(b2,2,t); to(b2, cell(0,3), t+.05); [q1,q2,q3].forEach((T,i) => pop(T, t + .21 + i*.04));
+  /* text cell */
+  const tc = cell(0,4,4,1), cellEl = el(sc,'box',{ width:tc.w+'px', height:tc.h+'px', borderRadius:'20px', background:C.ink, transform:`translate(${tc.x}px,${tc.y}px)` });
+  tl.fromTo(cellEl, { scaleX:0 }, { scaleX:1, duration:.42, ease:EZ.out }, 4.62);
+  const L3 = text(sc, [['ولسّا'],['ما'],['كملنا'],['الثلاثة',C.teal],['أشهر',C.teal]], { size:76, color:C.white, cx:540, cy:tc.y + 118 });
+  L3.ws.forEach((w,i) => tl.fromTo(w, { scaleY:0, opacity:0 }, { scaleY:1, opacity:1, duration:.3, ease:EZ.out }, [4.76,5.02,5.18,5.54,6.02][i]));
+  const BW = 244, bars = [0,1,2].map(i => el(sc,'box',{ width:BW+'px', height:'16px', borderRadius:'8px', background:C.purple, transform:`translate(${540 + 380 - BW - i*(BW+14)}px,${tc.y + 222}px)`, transformOrigin:'100% 50%' }));
+  const fill = el(sc,'box',{ width:(BW*.5)+'px', height:'16px', borderRadius:'8px', background:C.teal, transform:`translate(${540 + 380 - BW*.5}px,${tc.y + 222}px)`, transformOrigin:'100% 50%' });
+  tl.fromTo(bars, { scaleX:0 }, { scaleX:1, duration:.34, ease:EZ.out, stagger:.07 }, 5.5).fromTo(fill, { scaleX:0 }, { scaleX:1, duration:.42, ease:EZ.out }, 6.0);
+  const txt3 = [cellEl, L3.d, ...bars, fill];
+  tl.to(txt3, { opacity:0, duration:.14 }, 6.5); tl.to(cellEl, { scaleY:0, duration:.26, ease:EZ.inn }, 6.4);
+  /* ---- 4: out to the frame ---- */
+  const FH = (1800 - 4*G)/5, slot = k => { k = ((k % 14) + 14) % 14;
+    const p = k < 4 ? [k,0] : k < 7 ? [3,k-3] : k < 11 ? [10-k,4] : [0,14-k]; return { x:60 + p[0]*(228+G), y:60 + p[1]*(FH+G), w:228, h:FH }; };
+  const F = new Array(14).fill(null); t = 6.4; sfx(6.45,'air_whoosh',.4);
+  [[n3,0],[m1,2],[m2,3],[a1,4],[p1,5],[b2,11],[q1,12]].forEach(([T,k]) => { F[k] = T; to(T, slot(k), t, .55); }); [m3,q2,q3].forEach(T => out(T,t));
+  const fw = take(6, okS, ex), fsw = take(8, okS, ex); [1,13,6,7,8,10].forEach((k,i) => { const T = mk(fw[i], slot(k)); F[k] = T; pop(T, 6.62 + i*.05); });
+  const hole = { x:slot(9).x, y:slot(9).y, s:0, f:0 }, holeEl = el(sc,'box',{ width:'228px', height:FH+'px', borderRadius:'20px', border:`6px solid ${C.teal}`, boxSizing:'border-box' });
+  tl.to(hole, { s:1, duration:.36, ease:EZ.settle }, 6.86);
+  [7.25,7.75,8.25,8.75,9.25].forEach((ts,n) => { F.forEach((T,k) => { if (T) to(T, slot(k+n+1), ts - .1, .44); });
+    const q = slot(9+n+1); tl.to(hole, { x:q.x, y:q.y, duration:.44, ease:EZ.io }, ts - .1); sfx(ts,'ui_tick',.3); });
+  tl.to(hole, { f:1, duration:.3, ease:EZ.out }, 8.56); sfx(8.56,'glass_bell',.3);
+  /* content swaps between steps */
+  const swT = F.filter(Boolean); [7.5,7.5,8.0,8.0,8.5,8.5,9.0,9.0].forEach((ts,i) => { const T = swT[(i*5 + 1) % swT.length]; const im = mkImg(fsw[i],false); im.style.display = 'none'; T.box.appendChild(im); T.ims.push(im); T.cuts.push([ts + (i % 2)*.06, T.ims.length-1, .24, -1]); });
+  swT.forEach(T => T.cuts.sort((a,b) => a[0]-b[0]));
+  /* frame leaves */
+  F.forEach((T,k) => { if (!T) return; const k2 = (k+5) % 14, d = k2 < 4 ? { y:'-=560' } : k2 < 7 ? { x:'+=460' } : k2 < 11 ? { y:'+=560' } : { x:'-=460' }; tl.to(T, Object.assign({ duration:.4, ease:EZ.inn }, d), 9.46 + (k2 % 4)*.02); });
+  tl.to(hole, { x:'-=460', duration:.4, ease:EZ.inn }, 9.46); sfx(9.5,'soft_swish',.5);
+  /* centre text — block reveal */
+  const lines = [ text(sc, [['الفرصة']], { size:98, cx:540, cy:716 }), text(sc, [['ما'],['راحت'],['عليك']], { size:68, cx:540, cy:836 }),
+                  text(sc, [['تقدر'],['تكمّل']], { size:84, color:C.purple, cx:540, cy:1030 }), text(sc, [['معاهم']], { size:84, color:C.purple, cx:540, cy:1146 }) ];
+  const rule = el(sc,'box',{ width:'84px', height:'8px', borderRadius:'4px', background:C.teal, transform:'translate(498px,926px)' });
+  tl.fromTo(rule, { scaleX:0 }, { scaleX:1, duration:.4, ease:EZ.out }, 7.82);
+  lines.forEach((L,i) => { const t0 = [6.8,7.14,8.2,9.0][i], col = i < 2 ? C.purple : C.teal, pad = 14;
+    const blk = el(sc,'box',{ width:(L.w+pad*2)+'px', height:(L.h*.84)+'px', borderRadius:'10px', background:col, transform:`translate(${L.x-pad}px,${L.y + L.h*.08}px)` });
+    tl.set(L.d, { opacity:0 }, 0).fromTo(blk, { scaleX:0, transformOrigin:'100% 50%' }, { scaleX:1, duration:.2, ease:EZ.inn }, t0).set(L.d, { opacity:1 }, t0 + .2)
+      .set(blk, { transformOrigin:'0% 50%' }, t0 + .2).to(blk, { scaleX:0, duration:.28, ease:EZ.out }, t0 + .22);
+    tl.to(L.d, { opacity:0, duration:.16 }, 9.5 + i*.02); });
+  tl.to(rule, { opacity:0, duration:.16 }, 9.5);
+  hooks.push(() => { if (!S.on) return; Object.assign(holeEl.style, { transform:`translate(${hole.x}px,${hole.y}px) scale(${hole.s})`, display:hole.s < .01 ? 'none' : 'block',
+    background:hole.f > 0 ? C.teal : 'transparent', opacity:1 }); }); }
+
+/* =====================================================================================================
+   5 — «المعرض»  9.75 → 15.0   a justified gallery page (true proportions, nothing cropped) flicked upward.
+        text: white header — words slide in + marker, then the whole line rolls over to the next sentence
+   ===================================================================================================== */
+{ const S = scene(9.5, 15.35), sc = S.d, ex = new Set(), HB = 392, page = el(sc,'box'), P = { s:-1700 };
+  const pat = [3,2,3,3,2,3,3,2,3,3,2,3,3], rowY = []; let y = 0;
+  pat.forEach(n => { const ws = n === 2 ? take(2, ar => ar >= .74 && ar <= 1.01, ex) : take(3, ar => ar <= 1.01, ex), sum = ws.reduce((a,i) => a + DW[i][1], 0), h = (960 - (n-1)*G)/sum; rowY.push(y); let x = 60;
+    ws.forEach(i => { const w = h*DW[i][1], box = el(page,'tile',{ width:w+'px', height:h+'px', transform:`translate(${x}px,${y}px)` }); box.appendChild(mkImg(i, w > 500)); x += w + G; }); y += h + G; });
+  tl.to(P, { s:0, duration:.55, ease:EZ.out }, 9.6);
+  for (let k = 0; k < 9; k++) { const tk = 10.25 + k*.5; tl.to(P, { s:rowY[k+1], duration:.42, ease:EZ.io }, tk - .1); sfx(tk,'paper_slide',.22); }
+  tl.to(P, { s:rowY[9] + 2100, duration:.5, ease:EZ.inn }, 14.7);
+  const head = el(sc,'box',{ width:'1080px', height:HB+'px', background:C.white, borderRadius:'0 0 44px 44px', overflow:'hidden' });
+  tl.fromTo(head, { y:-HB-10 }, { y:0, duration:.5, ease:EZ.out }, 9.56).to(head, { y:-HB-10, duration:.36, ease:EZ.inn }, 14.84);
+  const gA = el(head,'box',{ width:'1080px', height:HB+'px' }), gB = el(head,'box',{ width:'1080px', height:HB+'px' });
+  const A1 = text(gA, [['متبقّي'],['شهرين'],['ونص']], { size:94, cx:540, cy:166 });
+  const mkL = A1.ws[2].offsetLeft, mkR = A1.ws[1].offsetLeft + A1.ws[1].offsetWidth;
+  const marker = el(gA,'box',{ width:(mkR-mkL+28)+'px', height:(A1.h*.8)+'px', borderRadius:'14px', background:C.teal, transform:`translate(${A1.x + mkL - 17}px,${A1.y + A1.h*.12}px)`, transformOrigin:'100% 50%' });
+  gA.appendChild(A1.d);                                                                    // text above the marker
+  const A2 = text(gA, [['على'],['انتهاء'],['المعسكر']], { size:52, weight:600, color:C.purple, cx:540, cy:290 });
+  A1.ws.forEach((w,i) => tl.fromTo(w, { x:90, opacity:0 }, { x:0, opacity:1, duration:.42, ease:EZ.settle }, [9.8,10.3,10.7][i]));
+  tl.fromTo(marker, { scaleX:0 }, { scaleX:1, duration:.42, ease:EZ.out }, 10.84).to(A1.ws[1], { color:C.white, duration:.16 }, 10.88).to(A1.ws[2], { color:C.white, duration:.16 }, 10.98);
+  tl.fromTo(A2.d, { x:60, opacity:0 }, { x:0, opacity:1, duration:.42, ease:EZ.out }, 11.02);
+  const B1 = text(gB, [['وتقدر'],['تشوف']], { size:52, weight:600, color:C.purple, cx:540, cy:124 });
+  const B2 = text(gB, [['تسجيل'],['الدورات'],['السابقة']], { size:82, cx:540 - 50, cy:248 });
+  const play = el(gB,'box',{ width:'76px', height:'76px', borderRadius:'38px', background:C.teal, transform:`translate(${B2.x + B2.w + 24}px,${248 - 38}px)` });
+  play.innerHTML = '<svg width="76" height="76" viewBox="0 0 76 76"><path d="M31 24 L53 38 L31 52 Z" fill="#fff"/></svg>';
+  tl.to(gA, { y:-HB, duration:.5, ease:EZ.io }, 12.34).fromTo(gB, { y:HB }, { y:0, duration:.5, ease:EZ.io }, 12.34); sfx(12.4,'soft_swish',.35);
+  hooks.push(() => { if (S.on) page.style.transform = `translate(0px,${HB + 16 - P.s}px)`; }); }
+
+/* =====================================================================================================
+   7 — «الطوب»  15.0 → 20.0   tiles drop and stack; the bottom course clears and everything falls a row.
+        text: bottom, the two claims get struck through
+   ===================================================================================================== */
+{ const S = scene(14.85, 20.35), sc = S.d, TH = 300, mask = el(sc,'box',{ left:'60px', top:'40px', width:'960px', height:(4*TH + 3*G)+'px', overflow:'hidden', borderRadius:'20px' });
+  const cx = c => c*(228+G), ry = r => (3-r)*(TH+G), ok = ar => ar >= .62 && ar <= 1.01, ws = take(40, ok, new Set()); let wi = 0;
+  const grid = [[],[],[],[]], perm = [[1,3,0,2],[2,0,3,1],[0,2,1,3],[3,1,2,0]];
+  for (let k = 0; k < 16; k++) { const r = k >> 2, c = perm[r][k & 3], T = mkTile(S, mask, [ws[wi++]], false, { x:cx(c), y:-TH-30, w:228, h:TH }); grid[r].push(T);
+    tl.to(T, { y:ry(r), duration:.44, ease:EZ.drop }, 14.98 + k*.085); if (!(k & 3)) sfx(15.3 + k*.085,'soft_thump',.2); }
+  [17.0,17.5,18.0,18.5,19.0,19.5].forEach((tc,n) => { const gone = grid.shift(); sfx(tc,'ui_tick',.4);
+    gone.forEach(T => { tl.to(T, { s:0, duration:.2, ease:EZ.inn }, tc + (T.x/244)*.02); tl.to(T, { o:0, duration:.06 }, tc + .18); });
+    grid.forEach((row,r) => row.forEach(T => tl.to(T, { y:ry(r), duration:.34, ease:EZ.drop }, tc + .13 + r*.02)));
+    const fresh = perm[n % 4].map((c,j) => { const T = mkTile(S, mask, [ws[wi++]], false, { x:cx(c), y:-TH-30, w:228, h:TH }); tl.to(T, { y:ry(3), duration:.36, ease:EZ.drop }, tc + .2 + j*.045); return T; });
+    grid.push(fresh); });
+  grid.forEach((row,r) => row.forEach(T => { tl.to(T, { s:0, duration:.22, ease:EZ.inn }, 19.84 + r*.05); tl.to(T, { o:0, duration:.06 }, 20.02 + r*.05); })); sfx(19.86,'soft_swish',.5);
+  const L1 = text(sc, [['مو',C.teal],['أعمال'],['مدربين']], { size:90, cx:540, cy:1462 });
+  const L2 = text(sc, [['ولا',C.teal],['مصممين'],['محترفين']], { size:90, cx:540, cy:1590 });
+  const L3 = text(sc, [['نستعرض'],['فيها'],['محتوى'],['المعسكر']], { size:46, weight:600, color:C.mute, cx:540, cy:1712 });
+  [[L1,15.18,16.12],[L2,16.54,17.56]].forEach(([L,tin,tst]) => { const a = L.ws[2].offsetLeft, b = L.ws[1].offsetLeft + L.ws[1].offsetWidth;
+    const st = el(sc,'box',{ width:(b-a+20)+'px', height:'9px', borderRadius:'5px', background:C.teal, transform:`translate(${L.x + a - 10}px,${L.y + L.h*.5}px)`, transformOrigin:'100% 50%' });
+    tl.fromTo(L.d, { opacity:0, scale:.94 }, { opacity:1, scale:1, duration:.24, ease:EZ.out }, tin).fromTo(st, { scaleX:0 }, { scaleX:1, duration:.4, ease:EZ.io }, tst)
+      .to([L.ws[1], L.ws[2]], { color:C.mute, duration:.3 }, tst + .1).to(L.d, { opacity:0, y:-20, duration:.18, ease:EZ.inn }, 19.8).to(st, { opacity:0, y:'-=20', duration:.18, ease:EZ.inn }, 19.8); sfx(tst,'pen_stroke',.4); });
+  tl.fromTo(L3.d, { opacity:0, y:18 }, { opacity:1, y:0, duration:.36, ease:EZ.out }, 18.06).to(L3.d, { opacity:0, duration:.16 }, 19.8); }
+
+/* =====================================================================================================
+   8 — «سطر وصورة»  20.0 → 23.0   editorial rows: the words sit in line with the work.   text: rises out of a mask
+   9 — «العرض»      23.0 → 30.0   the two strips become a shelf; the offer is set on clean paper below.
+        text: two lines slide in from opposite sides · price counts down · button opens
+   ===================================================================================================== */
+{ const S = scene(19.75, 30.01), sc = S.d, ex = new Set(), TH = 300, PITCH = 244, NI = 14, LEN = NI*PITCH;
+  const rowsY = [478, 810, 1142], words = [['تطبيقات',C.ink,'r'], ['فعلية',C.teal,'l'], ['للمتدربين',C.purple,'r']], tin = [20.36, 21.06, 21.66], inl = [];
+  const LW = words.map(([str,col,side],r) => text(sc, [[str,col]], side === 'r' ? { size:118, right:1020, cy:rowsY[r] + TH/2 } : { size:118, left:60, cy:rowsY[r] + TH/2 }));
+  const plan = LW.map(L => { const avail = 960 - L.w - 40, n = Math.max(1, Math.round(avail/215)), w = (avail - (n-1)*G)/n, r = w/TH; return { n, w, ws:take(n*3, ar => ar >= r - .1 && ar <= r + .14, ex) }; });
+  const strips = [{ y:146, dir:1, ex:-1300 }, { y:1474, dir:-1, ex:1300 }].map((o,si) => { const wrap = el(sc,'box'); o.adv = 0; o.wrap = wrap;
+    o.items = take(NI, ar => ar >= .62 && ar <= 1.01, ex).map(i => { const box = el(wrap,'tile',{ width:'228px', height:TH+'px' }); box.appendChild(mkImg(i,false)); return box; });
+    tl.to(o, { ex:0, duration:.62, ease:EZ.out }, 19.84 + si*.06).to(o, { adv:300, duration:3, ease:'none' }, 19.8).to(o, { adv:1380, duration:7.2, ease:'none' }, 22.8); return o; });
+  tl.to(strips[0], { y:70, duration:.55, ease:EZ.io }, 22.78).to(strips[1], { y:386, duration:.6, ease:EZ.io }, 22.78);
+  /* inline rows */
+  LW.forEach((L,r) => { const side = words[r][2], pl = plan[r];
+    Object.assign(L.d.style, { overflow:'hidden', padding:'0 6px', left:(L.x-6)+'px' });
+    tl.fromTo(L.ws[0], { yPercent:118 }, { yPercent:0, duration:.55, ease:EZ.out }, tin[r]).to(L.ws[0], { yPercent:-118, duration:.3, ease:EZ.inn }, 22.66 + r*.03);
+    const x0 = side === 'r' ? 60 : 60 + L.w + 40;
+    for (let k = 0; k < pl.n; k++) { const T = mkTile(S, sc, pl.ws.slice(k*3, k*3+3), false, { x:x0 + k*(pl.w+G), y:rowsY[r], w:pl.w, h:TH }); const from = side === 'r' ? -1100 : 1100, xf = T.x;
+      T.x = xf + from; tl.to(T, { x:xf, duration:.6, ease:EZ.out }, 19.9 + r*.06 + k*.04).to(T, { x:xf + from, duration:.4, ease:EZ.inn }, 22.66 + r*.03);
+      T.cuts.push([20.9 + inl.length*.09, 1, .26, r % 2 ? 1 : -1], [21.85 + inl.length*.09, 2, .26, r % 2 ? 1 : -1]); inl.push(T); } });
+  sfx(22.74,'soft_swish',.5);
+  /* ---- 9: the offer ---- */
+  const o1 = text(sc, [['استغل'],['الفرصة']], { size:96, cx:540, cy:836 });
+  const o2 = text(sc, [['واشترك'],['بعروض'],['البلاك',C.ink],['فرايدي',C.ink]], { size:58, weight:700, color:C.purple, cx:540, cy:946 });
+  tl.fromTo(o1.d, { x:900, opacity:0 }, { x:0, opacity:1, duration:.55, ease:EZ.out }, 22.98).fromTo(o2.d, { x:-900, opacity:0 }, { x:0, opacity:1, duration:.55, ease:EZ.out }, 23.94);
+  /* price line: من ٢٦٦٠ إلى ١٣٩٦ ريال  (right → left) */
+  const base = 1232, pre = text(sc, [['من'],['٢٦٦٠'],['إلى']], { size:60, weight:700, color:C.mute, left:0, cy:0 }), cur = text(sc, [['ريال']], { size:66, weight:800, left:0, cy:0 });
+  const num = el(sc,'tx',{ fontSize:'196px', fontWeight:900, lineHeight:'1', direction:'ltr', display:'flex' });
+  const digs = [0,1,2,3].map(() => { const s = el(num,null,{ display:'inline-block', width:'112px', textAlign:'center' }); s.textContent = '٠'; return s; });
+  const numW = 448, total = pre.w + 30 + numW + 26 + cur.w, right = 540 + total/2;
+  Object.assign(pre.d.style, { left:(right - pre.w)+'px', top:(base - pre.h + 4)+'px' }); Object.assign(num.style, { left:(right - pre.w - 30 - numW)+'px', top:(base - 190)+'px' });
+  Object.assign(cur.d.style, { left:(right - total)+'px', top:(base - cur.h + 2)+'px' });
+  const strike = el(sc,'box',{ width:(pre.ws[1].offsetWidth + 16)+'px', height:'7px', borderRadius:'4px', background:C.teal, left:(right - pre.w + pre.ws[1].offsetLeft - 8)+'px', top:(base - pre.h/2 + 6)+'px', transformOrigin:'100% 50%' });
+  const PR = { v:2660 };
+  tl.fromTo([pre.d, num, cur.d], { opacity:0, y:30 }, { opacity:1, y:0, duration:.4, ease:EZ.out, stagger:.05 }, 24.42).to(PR, { v:1396, duration:.8, ease:EZ.soft }, 24.86)
+    .fromTo(strike, { scaleX:0 }, { scaleX:1, duration:.34, ease:EZ.io }, 25.5).fromTo(num, { scale:1.07 }, { scale:1, duration:.4, ease:EZ.out }, 25.66); sfx(25.66,'glass_bell',.4);
+  const days = text(sc, [['لمدة'],['يومين',C.teal],['فقط']], { size:62, weight:700, cx:540, cy:1352 });
+  tl.fromTo(days.ws, { opacity:0, y:22 }, { opacity:1, y:0, duration:.34, ease:EZ.out, stagger:.08 }, 25.5);
+  /* button + brand */
+  const cta = el(sc,'box',{ width:'540px', height:'128px', borderRadius:'64px', background:C.ink, left:'270px', top:'1466px' });
+  const ctaT = text(sc, [['سجل'],['الآن']], { size:64, color:C.white, cx:540, cy:1528 });
+  tl.fromTo(cta, { scaleX:.24, opacity:0 }, { scaleX:1, opacity:1, duration:.5, ease:EZ.settle }, 25.88).fromTo(ctaT.d, { opacity:0 }, { opacity:1, duration:.22 }, 26.06); sfx(25.92,'mouse_click',.5);
+  [27.0,28.0,29.0].forEach(tp => { tl.to([cta, ctaT.d], { scale:1.045, duration:.16, ease:EZ.out }, tp).to([cta, ctaT.d], { scale:1, duration:.4, ease:EZ.soft }, tp + .16); });
+  const chip = el(sc,'box',{ width:'230px', height:'108px', borderRadius:'28px', background:C.ink, left:'425px', top:'1690px', display:'flex', alignItems:'center', justifyContent:'center' });
+  const logo = new Image(); logo.src = '../../shared/brand/logo-white.png'; logo.style.width = '168px'; chip.appendChild(logo);
+  tl.fromTo(chip, { opacity:0, y:30 }, { opacity:1, y:0, duration:.45, ease:EZ.out }, 26.4);
+  hooks.push(() => { if (!S.on) return;
+    strips.forEach(o => { o.wrap.style.transform = `translate(${o.ex}px,${o.y}px)`;
+      o.items.forEach((b,k) => { const p = (((k*PITCH + o.dir*o.adv) % LEN) + LEN) % LEN - PITCH; b.style.transform = `translate(${p}px,0px)`; b.style.display = p > 1090 ? 'none' : 'block'; }); });
+    const s = String(Math.round(PR.v)).padStart(4,'0'); digs.forEach((d,i) => { const ch = AR(s[i]); if (d.textContent !== ch) d.textContent = ch; }); }); }
+
+/* ---------- run ---------- */
+function render(t){ scenes.forEach(s => { const on = t >= s.a && t < s.b; if (on !== s.on) { s.on = on; s.d.style.display = on ? 'block' : 'none'; } });
+  for (const T of tiles) if (T.S.on) drawTile(T,t); for (const h of hooks) h(t); }
+window.__seek = t => { tl.time(Math.min(Math.max(t,0), 29.999), false); render(t); };
+await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+window.__used = used; window.__seek(0); window.__ready = true;
+})();
+</script></body></html>
