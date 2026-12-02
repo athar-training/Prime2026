@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ATHAR PRIME 03 — تحوّل (Liquid morph world)</title>
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  #stage{background:#fff}
+  #s{position:absolute;left:0;top:0;overflow:visible}
+  #hud{position:absolute;left:0;top:0;width:1080px;height:1920px}
+  .hl{position:absolute;left:0;width:1080px;text-align:center;white-space:nowrap;line-height:1.3;font-weight:900}
+  .lab{position:absolute;left:0;top:0;white-space:nowrap;font-weight:900;line-height:1.2;transform:translate(-50%,-50%)}
+  .chip{position:absolute;left:478px;top:236px;width:124px;height:124px;border-radius:40px;background:var(--ink);display:flex;align-items:center;justify-content:center}
+  .chip img{width:92px}
+  canvas{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:50% 44%}
+</style>
+</head>
+<body>
+<div id="stage"><svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"><defs><filter id="goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="16"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 30 -13"/></filter></defs></svg><div id="hud"></div><canvas id="cv" width="1080" height="1920"></canvas><svg id="s2" class="abs" width="1080" height="1920" viewBox="0 0 1080 1920" style="position:absolute;left:0;top:0;overflow:visible"></svg><div id="hud2" class="abs" style="width:1080px;height:1920px"></div></div>
+<script src="../../shared/vendor/gsap.min.js"></script>
+<script src="../../shared/vendor/MorphSVGPlugin.min.js"></script>
+<script src="../../shared/works/_index.js"></script>
+<script src="../../shared/assets/digits900.js"></script>
+<script src="../../shared/base.js"></script>
+<script>
+gsap.registerPlugin(MorphSVGPlugin);
+const {C,el,hooks}=ATH; const S=document.getElementById('s'), S2=document.getElementById('s2'), hud=document.getElementById('hud'), hud2=document.getElementById('hud2'), defs=S.querySelector('defs');
+const ns='http://www.w3.org/2000/svg', xl='http://www.w3.org/1999/xlink';
+const mk=(tag,attrs,parent)=>{const e=document.createElementNS(ns,tag); for(const k in attrs)e.setAttribute(k,attrs[k]); (parent||S).appendChild(e); return e;};
+const SFX=[]; const sfx=(t,name,gain=1)=>SFX.push({t:+t.toFixed(2),name,gain});
+/* ── shape generators ── */
+function crClosed(p){const n=p.length;let d=`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;for(let i=0;i<n;i++){const a=p[(i-1+n)%n],b=p[i],c=p[(i+1)%n],e=p[(i+2)%n];d+=` C${(b[0]+(c[0]-a[0])/6).toFixed(1)} ${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)} ${(c[1]-(e[1]-b[1])/6).toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`;}return d+'Z';}
+const rnd=(s,i)=>{const x=Math.sin(s*127.1+i*311.7)*43758.5453;return (x-Math.floor(x))*2-1;};
+const blob=(cx,cy,r,seed=0,amp=0,n=8,ry)=>crClosed(Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2,k=1+amp*rnd(seed,i);return [cx+r*k*Math.cos(a),cy+(ry||r)*k*Math.sin(a)];}));
+const circ=(cx,cy,r)=>blob(cx,cy,r);
+const rrect=(x,y,w,h,q=26)=>`M${x+q} ${y}H${x+w-q}A${q} ${q} 0 0 1 ${x+w} ${y+q}V${y+h-q}A${q} ${q} 0 0 1 ${x+w-q} ${y+h}H${x+q}A${q} ${q} 0 0 1 ${x} ${y+h-q}V${y+q}A${q} ${q} 0 0 1 ${x+q} ${y}Z`;
+
+const run=()=>{
+const tl=gsap.timeline({defaults:{ease:'power2.out'}});
+const Mo=(p,d,t,dur=.35,ease='power2.inOut')=>tl.to(p,{morphSVG:d,duration:dur,ease},t);
+/* ── layers ── */
+const gBig=mk('g',{}), gSat=mk('g',{}), gA=mk('g',{}), gCells=mk('g',{}), gDrops=mk('g',{});
+let cid=0;
+function cell(code,color,d0,parent){const w=WORKS[code]; const id='p'+(cid++); const p=mk('path',{id,d:d0},defs); const cp=mk('clipPath',{id:'c'+id},defs); mk('use',{href:'#'+id},cp);
+  const g=mk('g',{},parent||gCells); const u=mk('use',{href:'#'+id,fill:color},g); const im=mk('image',{'clip-path':`url(#c${id})`,preserveAspectRatio:'none',opacity:0},g); im.setAttribute('href',ATH.work(code)); ATH.img(ATH.work(code));
+  const c={p,g,u,im,ar:w.h/w.w, place(x,y,wd){this.r=[x,y,wd,Math.round(wd*this.ar)];im.setAttribute('x',x);im.setAttribute('y',y);im.setAttribute('width',wd);im.setAttribute('height',this.r[3]);return this;}, rr(){return rrect(...this.r);}}; return c;}
+const open=(c,t,dur=.36)=>{Mo(c.p,c.rr(),t,dur,'back.out(1.25)'); tl.to(c.im,{opacity:1,duration:.2,ease:'none'},t+dur*.45);};
+const close=(c,t,d,dur=.3)=>{tl.to(c.im,{opacity:0,duration:.16,ease:'none'},t); Mo(c.p,d,t+.02,dur,'power2.in');};
+const show=(c,t)=>tl.set(c.g,{autoAlpha:1},t), hide=(c,t)=>tl.set(c.g,{autoAlpha:0},t);
+// handoff: one blob keeps living as the next window
+const hand=(a,b,t,from,via,dur=.26)=>{close(a,t,circ(...from)); hide(a,t+.33); gsap.set(b.g,{autoAlpha:0}); show(b,t+.33); Mo(b.p,circ(...via),t+.33,dur,'power2.inOut'); open(b,t+.33+dur); sfx(t+.33,'liquid_bloop',.7);};
+const HL=(html,y,size,color,weight,parent)=>{const h=el('div','hl',parent||hud,html);h.style.top=y+'px';h.style.fontSize=size+'px';h.style.color=color||C.ink;if(weight)h.style.fontWeight=weight;return h;};
+const wd=(s,col)=>s.split(' ').map(w=>`<span class="w"${col?` style="color:${col}"`:''}>${w}</span>`).join(' ');
+const pop=(h,t,st=.1)=>tl.from(h.querySelectorAll('.w'),{y:56,opacity:0,duration:.42,ease:'back.out(2.6)',stagger:st},t);
+const out=(h,t)=>tl.to(h.querySelectorAll('.w'),{y:-40,opacity:0,duration:.22,ease:'power2.in',stagger:.03},t);
+// highlighter blob behind a word
+const hi=(span,t,color,parentSvg)=>{const r=span.getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+r.height/2+4; const p=mk('path',{d:circ(cx,cy,2),fill:color,opacity:0},parentSvg||gBig); tl.set(p,{opacity:.3},t); Mo(p,blob(cx,cy,r.width/2+34,7,.09,8,r.height/2+6),t,.45,'back.out(1.6)'); tl.to(p,{morphSVG:blob(cx,cy,r.width/2+30,11,.1,8,r.height/2+8),duration:1.4,ease:'sine.inOut',yoyo:true,repeat:1},t+.5); return p;};
+
+/* ───────────── S1 — proof ───────────── */
+const cH=cell('RT_AI06',C.teal,blob(540,842,440,3,.07),gA).place(250,480,580), cE=cell('FO_AI03',C.teal,circ(-90,1520,70),gA).place(70,1250,400), cK=cell('RT_PS29',C.purple,circ(1170,1560,70),gA).place(610,1290,400);
+gsap.set(cH.im,{opacity:1}); Mo(cH.p,cH.rr(),0,.55,'back.out(1.3)');
+Mo(cE.p,circ(270,1498,120),.28,.3,'back.out(1.6)'); open(cE,.6); sfx(.3,'liquid_bloop',.8);
+Mo(cK.p,circ(810,1540,120),.56,.3,'back.out(1.6)'); open(cK,.88); sfx(.58,'liquid_bloop',.7);
+const sats=[[150,560,34,C.purple],[960,640,22,C.teal],[985,1180,40,C.lav],[90,1090,18,C.teal],[540,1250,16,C.purple],[930,420,54,C.lav]].map(([x,y,r,c],i)=>{const e=mk('circle',{cx:0,cy:0,r,fill:c},gSat); gsap.set(e,{x,y}); tl.from(e,{scale:0,duration:.4,ease:'back.out(2.5)',transformOrigin:'50% 50%'},.1+i*.07); tl.to(e,{y:y+(i%2?-34:30),x:x+(i%3?18:-22),duration:2.2+i*.3,ease:'sine.inOut',yoyo:true,repeat:12},.5); return e;});
+const hK=HL(wd('تطبيقات متدربينا'),236,46,C.ink,700), hA=HL(`${wd('بعد')} ${wd('أسبوعين')} ${wd('فقط')}`,296,86);
+pop(hK,.22,.12); tl.from(hA.querySelectorAll('.w'),{y:56,opacity:0,duration:.42,ease:'back.out(2.6)',stagger:.3},1.96); const hi1=hi(hA.querySelectorAll('.w')[1],2.2,C.teal); sfx(2.2,'liquid_bloop',.5);
+/* ───────────── S2 — three months vs. two weeks ───────────── */
+out(hK,4.36); out(hA,4.4); tl.to(hi1,{opacity:0,duration:.2},4.4);
+[cH,cE,cK].forEach((c,i)=>{tl.to(c.im,{opacity:0,duration:.18,ease:'none'},4.4+i*.04).to(c.u,{attr:{fill:C.teal},duration:.2},4.42);});
+Mo(cH.p,circ(470,900,150),4.46,.34); Mo(cE.p,circ(300,1180,110),4.5,.34); Mo(cK.p,circ(560,1210,110),4.54,.34);
+tl.set(gA,{attr:{filter:'url(#goo)'}},4.66); Mo(cH.p,circ(300,1330,150),4.84,.46,'back.out(1.4)'); Mo(cE.p,circ(300,1330,70),4.84,.4,'power2.in'); Mo(cK.p,circ(300,1330,70),4.88,.4,'power2.in'); sfx(4.9,'liquid_bloop',1);
+const big=mk('path',{d:blob(0,0,370,5,.07),fill:C.lav},gBig); gsap.set(big,{x:600,y:1010,scale:0,transformOrigin:'50% 50%'});
+tl.to(big,{scale:1,duration:.65,ease:'back.out(1.35)'},4.76).to(big,{morphSVG:blob(0,0,372,9,.08),duration:1.3,ease:'sine.inOut',yoyo:true,repeat:2},5.4);
+const teal=mk('path',{d:circ(0,0,150),fill:C.teal},gDrops); gsap.set(teal,{x:300,y:1330,autoAlpha:0,transformOrigin:'50% 100%'}); tl.set(teal,{autoAlpha:1},5.36).set(gA,{autoAlpha:0},5.36).set(gA,{attr:{filter:'none'}},5.4);
+const L3=el('div','lab',hud,'٣ أشهر'); L3.style.cssText+=`left:600px;top:965px;font-size:76px;color:${C.ink}`; const L2=el('div','lab',hud,'أسبوعين'); L2.style.cssText+=`left:300px;top:1330px;font-size:44px;font-weight:800;color:${C.ink}`;
+tl.from(L3,{scale:0,opacity:0,duration:.4,ease:'back.out(2.2)'},5.52).from(L2,{scale:0,opacity:0,duration:.4,ease:'back.out(2.2)'},5.86);
+const h2a=HL(wd('ولسّا ما كملنا'),240,60,C.ink,800), h2b=HL(wd('الثلاثة أشهر',C.purple),318,92); pop(h2a,4.84); pop(h2b,5.5,.16);
+tl.to(teal,{scaleX:1.1,scaleY:.9,duration:.12,yoyo:true,repeat:1},5.92);
+/* ───────────── S3 — your drop joins ───────────── */
+out(h2a,6.5); out(h2b,6.54);
+const h3a=HL(wd('الفرصة ما راحت عليك'),250,70), h3b=HL(wd('تقدر تكمّل معاهم',C.purple),356,60,C.purple,800); pop(h3a,6.8,.11); pop(h3b,8.22,.14);
+const you=mk('path',{d:circ(0,0,105),fill:C.purple},gDrops); gsap.set(you,{x:590,y:-220,transformOrigin:'50% 100%'});
+tl.to(you,{y:1452,duration:.44,ease:'power2.in'},6.98).to(you,{scaleY:.74,scaleX:1.2,duration:.08,ease:'power1.out'},7.42).to(you,{y:1290,scaleY:1.08,scaleX:.95,duration:.22,ease:'power2.out'},7.5).to(you,{y:1452,scaleY:1,scaleX:1,duration:.2,ease:'power2.in'},7.72).to(you,{scaleY:.88,scaleX:1.09,duration:.07},7.92).to(you,{scaleY:1,scaleX:1,duration:.3,ease:'elastic.out(1.2,.4)'},7.99);
+sfx(7.42,'liquid_bloop',1); sfx(7.92,'liquid_bloop',.5);
+tl.to(teal,{x:282,scaleX:.93,duration:.1,ease:'power1.out'},7.43).to(teal,{x:300,scaleX:1,duration:.5,ease:'elastic.out(1.2,.35)'},7.53).to(L2,{x:-18,duration:.1},7.43).to(L2,{x:0,duration:.5,ease:'elastic.out(1.2,.35)'},7.53);
+[8.36,8.86].forEach((t,k)=>{[teal,you].forEach((d,i)=>{const y0=i?1452:1330; tl.to(d,{scaleY:.86,scaleX:1.1,duration:.08},t+i*.05).to(d,{y:y0-(90-k*30),scaleY:1.08,scaleX:.95,duration:.18,ease:'power2.out'},t+.08+i*.05).to(d,{y:y0,scaleY:1,scaleX:1,duration:.18,ease:'power2.in'},t+.26+i*.05).to(d,{scaleY:.9,scaleX:1.07,duration:.06},t+.44+i*.05).to(d,{scaleY:1,scaleX:1,duration:.25,ease:'elastic.out(1.2,.4)'},t+.5+i*.05);}); tl.to(L2,{y:-(90-k*30),duration:.18,ease:'power2.out'},t+.08).to(L2,{y:0,duration:.18,ease:'power2.in'},t+.26); sfx(t+.08,'rubber_boing',.6-k*.2);});
+/* ───────────── S4A — what remains lives inside the big blob ───────────── */
+out(h3a,9.54); out(h3b,9.58); tl.to([L3,L2],{scale:0,opacity:0,duration:.22,ease:'power2.in'},9.56);
+tl.to(big,{x:540,y:1010,attr:{fill:C.purple},duration:.5,ease:'power2.inOut'},9.68).to(big,{morphSVG:blob(0,0,418,13,.05),duration:.55,ease:'back.out(1.5)',overwrite:'auto'},9.72);
+tl.to(teal,{x:150,y:560,scale:.3,duration:.55,ease:'power2.inOut'},9.68).to(you,{x:262,y:470,scale:.36,duration:.55,ease:'power2.inOut'},9.72);
+const t4a=HL(wd('متبقّي'),792,50,'#fff',700), t4b=HL(wd('شهرين ونص'),846,112,'#fff'), t4c=HL(wd('على انتهاء المعسكر'),1010,46,C.lav,700); pop(t4a,9.84); pop(t4b,10.3,.18); pop(t4c,11.06,.08);
+tl.to(big,{morphSVG:blob(0,0,414,17,.06),duration:1.1,ease:'sine.inOut',yoyo:true,repeat:1},10.3);
+/* ───────────── S4B — recordings: the blob becomes a spinning disc ───────────── */
+out(t4a,12.26); out(t4b,12.28); out(t4c,12.32);
+const h4d=HL(wd('وتقدر تشوف'),244,50,C.ink,700), h4e=HL(wd('تسجيل الدورات السابقة'),318,74); pop(h4d,12.5,.12); pop(h4e,13.34,.12);
+tl.to(big,{morphSVG:circ(0,0,350),y:1090,duration:.45,ease:'power2.inOut',overwrite:'auto'},12.3);
+const rings=mk('g',{},gBig); gsap.set(rings,{x:540,y:1090}); [[285,'50 30'],[215,'40 26'],[146,'30 22']].forEach(([r,da],i)=>{const c=mk('circle',{cx:0,cy:0,r,fill:'none',stroke:C.lav,'stroke-width':9,'stroke-dasharray':da,'stroke-linecap':'round'},rings); tl.from(c,{scale:0,transformOrigin:'50% 50%',duration:.4,ease:'back.out(1.6)'},12.62+i*.07);});
+const hub=mk('circle',{cx:0,cy:0,r:74,fill:C.teal},rings), hub2=mk('circle',{cx:0,cy:0,r:18,fill:'#fff'},rings); tl.from([hub,hub2],{scale:0,transformOrigin:'50% 50%',duration:.4,ease:'back.out(2)',stagger:.08},12.7);
+tl.to(rings,{rotation:-300,duration:2.3,ease:'power1.inOut'},12.6); sfx(12.4,'liquid_bloop',.7); sfx(12.7,'rubber_boing',.4);
+tl.to(teal,{x:118,y:1220,duration:1.6,ease:'sine.inOut'},12.5).to(you,{x:960,y:760,duration:1.6,ease:'sine.inOut'},12.5);
+/* ───────────── S5 — real work, window after window ───────────── */
+out(h4d,14.66); out(h4e,14.7); tl.to(rings,{scale:0,duration:.25,ease:'power2.in'},14.68);
+const c1=cell('RT_AI22',C.purple,circ(330,855,170)).place(60,520,540), c2=cell('RT_PS15',C.teal,circ(790,1320,150)).place(560,1090,460), c3=cell('FO_AI07',C.purple,circ(330,855,150)).place(500,500,520), c4=cell('RT_AI09',C.teal,circ(790,1320,140)).place(70,880,420), c5=cell('SA_PS03',C.purple,circ(760,850,150)).place(60,500,540), c6=cell('IH_PS01',C.teal,circ(280,1250,140)).place(540,1080,480), c7=cell('FO_PS06',C.purple,circ(960,760,38)).place(60,470,440), c8=cell('HA_AI02',C.teal,circ(118,1220,45)).place(560,520,460);
+[c1,c2,c3,c4,c5,c6,c7,c8].forEach(c=>gsap.set(c.g,{autoAlpha:0}));
+tl.to(big,{x:330,y:855,scale:170/350,duration:.36,ease:'power2.inOut'},14.74).set(big,{autoAlpha:0},15.1); show(c1,15.1); open(c1,15.1,.4); sfx(15.1,'liquid_bloop',.9);
+tl.to(teal,{x:790,y:1470,scale:1,duration:.4,ease:'power2.inOut'},14.86).set(teal,{autoAlpha:0},15.28); show(c2,15.28); open(c2,15.28,.4); sfx(15.28,'liquid_bloop',.7);
+const h5a=HL(`${wd('مو',C.purple)} ${wd('أعمال مدربين')}`,262,68), h5b=HL(`${wd('ولا',C.purple)} ${wd('مصممين محترفين')}`,262,68), h6=HL(`${wd('تطبيقات')} ${wd('فعلية')} ${wd('للمتدربين')}`,262,70);
+pop(h5a,15.2,.14); out(h5a,16.34); pop(h5b,16.62,.16); out(h5b,19.86);
+hand(c1,c3,16.36,[330,855,150],[760,850,150]); hand(c2,c4,16.48,[790,1320,140],[280,1250,140]);
+hand(c3,c5,18.2,[760,850,150],[330,840,150]); hand(c4,c6,18.32,[280,1250,140],[780,1380,140]);
+/* ───────────── S6 — "تطبيقات فعلية للمتدربين" ───────────── */
+tl.from(h6.querySelectorAll('.w'),{y:56,opacity:0,duration:.42,ease:'back.out(2.6)',stagger:.3},20.12); const hi6=hi(h6.querySelectorAll('.w')[1],20.5,C.teal); sfx(20.5,'liquid_bloop',.6);
+const mv=(c,x,y,w,t)=>{const h=Math.round(w*c.ar); c.r=[x,y,w,h]; Mo(c.p,rrect(x,y,w,h),t,.55,'power3.inOut'); tl.to(c.im,{attr:{x,y,width:w,height:h},duration:.55,ease:'power3.inOut'},t);};
+mv(c5,80,1060,440,20.06); mv(c6,560,1140,440,20.14);
+tl.set(you,{autoAlpha:0},20.2); show(c7,20.2); Mo(c7.p,circ(280,740,120),20.2,.28,'back.out(1.5)'); open(c7,20.48,.4); sfx(20.2,'liquid_bloop',.8);
+show(c8,20.36); Mo(c8.p,circ(790,800,120),20.36,.28,'back.out(1.5)'); open(c8,20.64,.4); sfx(20.4,'liquid_bloop',.6);
+/* ───────────── S7/S8 — offer. generated liquid splash (Magnific/Kling) floods the frame ───────────── */
+const cv=document.getElementById('cv'); const draw=ATH.matte(cv,'../../shared/matte/liquid/f',121); const Mt={p:0}; hooks.push(()=>draw(Mt.p,C.lav));
+tl.to(Mt,{p:.82,duration:.75,ease:'power1.in'},22.5).fromTo(cv,{scale:1},{scale:3.4,duration:.75,ease:'power3.in'},22.5); sfx(22.5,'air_whoosh',.8); sfx(22.62,'liquid_bloop',1);
+const cover=mk('path',{d:rrect(-140,-140,1360,2200,10),fill:C.lav},S2); gsap.set(cover,{autoAlpha:0}); gsap.set([hud2,S2],{autoAlpha:0}); tl.set(S2,{autoAlpha:1},23.2);
+tl.set(cover,{autoAlpha:1},23.22).set(cv,{autoAlpha:0},23.24).set([S,hud],{autoAlpha:0},23.24).set(hud2,{autoAlpha:1},23.24); Mo(cover,blob(540,830,420,7,.05),23.3,.6,'power3.inOut');
+tl.to(cover,{morphSVG:blob(540,830,424,12,.06),duration:1.6,ease:'sine.inOut',yoyo:true,repeat:3},23.95);
+const chip=el('div','chip',hud2,'<img src="../../shared/brand/logo-white.png">'); tl.from(chip,{scale:0,duration:.45,ease:'back.out(2.2)'},23.5);
+const camp=HL(`${wd('معسكر المصمم المحترف')} ${wd('PRIME',C.purple)}`,382,42,C.ink,800,hud2); pop(camp,23.6,.06);
+const bfP=mk('path',{d:circ(540,548,4),fill:C.teal,opacity:0},S2); tl.set(bfP,{opacity:1},23.86); Mo(bfP,rrect(170,490,740,118,59),23.86,.45,'back.out(1.5)'); const bf=HL(wd('عروض البلاك فرايدي'),494,64,C.ink,900,hud2); pop(bf,24.0,.1); sfx(23.86,'liquid_bloop',.8);
+// price: digit outlines (Cairo Black) — the old price drips down and morphs digit-by-digit into the new one
+const DG=ASSETS.digits; const setDig=(str,x0,base,size,fill,parent)=>{let x=x0; return [...str].map(ch=>{const g=mk('g',{transform:`translate(${x} ${base}) scale(${size/1000} ${-size/1000})`},parent); const p=mk('path',{d:DG[ch].d,fill},g); const o={g,p,x,base,size,ch}; x+=DG[ch].adv*size/1000; return o;});};
+const wOf=(str,size)=>[...str].reduce((a,ch)=>a+DG[ch].adv*size/1000,0);
+const gP=mk('g',{},S2); const oldW=wOf('٢٦٦٠',104), newW=wOf('١٣٩٦',170);
+const oldX=540-(oldW+26+84)/2, newX=540-newW/2+6;
+const oldD=setDig('٢٦٦٠',oldX,730,104,C.purple,gP), drip=setDig('٢٦٦٠',oldX,730,104,C.purple,gP);
+const min=el('div','lab',hud2,'من'); min.style.cssText+=`left:${oldX+oldW+26+42}px;top:694px;font-size:58px;font-weight:700;color:${C.purple}`;
+gsap.set(drip.map(o=>o.g),{autoAlpha:0}); tl.from([...oldD.map(o=>o.g),min],{autoAlpha:0,duration:.01,stagger:.06},24.4).from(oldD.map(o=>o.p),{scale:0,transformOrigin:'50% 50%',duration:.35,ease:'back.out(2.4)',stagger:.06},24.4).from(min,{scale:0,duration:.35,ease:'back.out(2.4)'},24.38);
+const strike=mk('path',{d:`M${oldX-16} 700 q ${oldW/8} -12 ${oldW/4+8} 0 t ${oldW/4+8} 0 t ${oldW/4+8} 0 t ${oldW/4+8} 0`,fill:'none',stroke:C.teal,'stroke-width':7,'stroke-linecap':'round'},S2); const SL=strike.getTotalLength(); gsap.set(strike,{attr:{'stroke-dasharray':`0 ${SL+20}`},opacity:0}); tl.set(strike,{opacity:1},24.82); tl.to(strike,{attr:{'stroke-dasharray':`${SL} ${SL+20}`},duration:.35,ease:'power2.inOut'},24.82);
+let nx=newX; '١٣٩٦'.split('').forEach((ch,i)=>{const o=drip[i]; const t=24.98+i*.07; tl.set(o.g,{autoAlpha:1},t).to(o.g,{attr:{transform:`translate(${nx} 960) scale(0.17 -0.17)`},duration:.55,ease:'back.out(1.3)'},t).to(o.p,{morphSVG:DG[ch].d,attr:{fill:C.ink},duration:.5,ease:'power2.inOut'},t+.04); nx+=DG[ch].adv*.17; sfx(t+.1,'liquid_bloop',.45);});
+const ila=el('div','lab',hud2,'إلى'), ryl=el('div','lab',hud2,'ريال'); ila.style.cssText+=`left:${newX+newW+70}px;top:900px;font-size:58px;font-weight:800;color:${C.ink}`; ryl.style.cssText+=`left:${newX-86}px;top:900px;font-size:58px;font-weight:800;color:${C.ink}`;
+tl.from(ila,{scale:0,opacity:0,duration:.4,ease:'back.out(2.4)'},25.02).from(ryl,{scale:0,opacity:0,duration:.4,ease:'back.out(2.4)'},25.42);
+const dur=HL(`${wd('لمدة')} ${wd('يومين',C.purple)} ${wd('فقط')}`,1040,60,C.ink,900,hud2); pop(dur,25.62,.12);
+[[334,1086],[300,1140]].forEach(([x,y],i)=>{const d=mk('circle',{cx:x,cy:y,r:i?13:19,fill:C.teal},S2); tl.from(d,{scale:0,transformOrigin:'50% 50%',duration:.3,ease:'back.out(3)'},25.86+i*.1);});
+const ctaP=mk('path',{d:circ(540,1330,6),fill:C.ink,opacity:0},S2); tl.set(ctaP,{opacity:1},25.9); Mo(ctaP,rrect(270,1260,540,140,70),25.9,.5,'back.out(1.7)'); const cta=HL(wd('سجل الآن'),1276,70,'#fff',900,hud2); pop(cta,26.02,.1); sfx(25.9,'rubber_boing',.7);
+tl.to(ctaP,{morphSVG:rrect(254,1252,572,156,78),duration:.16,ease:'power2.out'},26.34).to(ctaP,{morphSVG:rrect(270,1260,540,140,70),duration:.5,ease:'elastic.out(1.1,.4)'},26.5); sfx(26.34,'liquid_bloop',.9);
+const osat=[[150,560,30,C.purple],[940,520,46,C.teal],[960,1210,26,C.purple],[120,1230,38,C.teal],[880,1500,58,C.lav],[210,1560,24,C.lav]].map(([x,y,r,c],i)=>{const e=mk('circle',{cx:0,cy:0,r,fill:c},S2); gsap.set(e,{x,y}); tl.from(e,{scale:0,transformOrigin:'50% 50%',duration:.45,ease:'back.out(2.5)'},23.7+i*.09).to(e,{y:y+(i%2?-30:26),x:x+(i%3?16:-20),duration:1.8+i*.25,ease:'sine.inOut',yoyo:true,repeat:5},24.2); return e;});
+tl.to(ctaP,{morphSVG:rrect(262,1256,556,148,74),duration:.55,ease:'sine.inOut',yoyo:true,repeat:5},27.0);
+window.SFX=SFX; ATH.start(tl,30);
+};
+Promise.all([200,400,500,600,700,800,900].map(w=>document.fonts.load(`${w} 40px Cairo`,'أثر ١٢٣ PRIME'))).then(run);
+</script>
+</body>
+</html>

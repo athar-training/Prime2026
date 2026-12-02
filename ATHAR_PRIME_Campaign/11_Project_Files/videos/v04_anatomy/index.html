@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ATHAR PRIME 04 — تشريح التصميم (Design anatomy)</title>
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  #stage{background:#fff}
+  svg.L{position:absolute;left:0;top:0;overflow:visible}
+  .piece{background:#fff;box-shadow:0 0 0 2px rgba(61,26,110,.10)}
+  .hl{position:absolute;left:0;width:1080px;text-align:center;white-space:nowrap;line-height:1.3;font-weight:900}
+  .lab{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:36px;color:var(--ink);line-height:1;direction:ltr}
+  .cen{position:absolute;left:0;top:0;width:600px;margin-left:-300px;text-align:center;white-space:nowrap;font-weight:900;line-height:1.2}
+  .chipc{position:absolute;left:0;top:0;width:78px;height:78px;border-radius:18px;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+  .caret{position:absolute;left:0;top:0;width:7px;background:var(--teal);border-radius:3px}
+  .chip{position:absolute;left:478px;top:236px;width:124px;height:124px;border-radius:14px;background:var(--ink);display:flex;align-items:center;justify-content:center}
+  .chip img{width:92px}
+  .loupe{position:absolute;left:0;top:0;width:330px;height:330px;margin:-165px 0 0 -165px;border-radius:50%;overflow:hidden;border:12px solid var(--ink);background:#fff}
+  .loupe img{position:absolute;left:0;top:0;max-width:none}
+  .ctaR{position:absolute;left:0;top:0;background:var(--ink);border-radius:18px}
+</style>
+</head>
+<body>
+<div id="stage">
+<svg class="L" id="bg" width="1080" height="1920"><defs><pattern id="dots" width="54" height="54" patternUnits="userSpaceOnUse"><circle cx="27" cy="27" r="3.2" fill="#EDE7F6"/></pattern></defs><rect width="1080" height="1920" fill="url(#dots)"/></svg>
+<div id="mid" class="abs" style="width:1080px;height:1920px"></div>
+<svg class="L" id="an" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+<div id="hud" class="abs" style="width:1080px;height:1920px"></div>
+</div>
+<script src="../../shared/vendor/gsap.min.js"></script>
+<script src="../../shared/works/_index.js"></script>
+<script src="../../shared/assets/tools.js"></script>
+<script src="../../shared/assets/palettes.js"></script>
+<script src="../../shared/base.js"></script>
+<script>
+const {C,el,piece,svgShape,hooks}=ATH; const mid=document.getElementById('mid'), an=document.getElementById('an'), hud=document.getElementById('hud'); const TL_=ASSETS.tools, PAL=ASSETS.palettes;
+const ns='http://www.w3.org/2000/svg'; const mk=(tag,attrs,parent)=>{const e=document.createElementNS(ns,tag); for(const k in attrs)e.setAttribute(k,attrs[k]); (parent||an).appendChild(e); return e;};
+const SFX=[]; const sfx=(t,name,gain=1)=>SFX.push({t:+t.toFixed(2),name,gain});
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const run=()=>{
+const tl=gsap.timeline({defaults:{ease:'expo.out'}});
+/* ── typed headlines: words appear one by one behind a teal caret (word level — letters stay joined) ── */
+const typed=[]; function type(words,y,size,times,tOut,opt={}){const h=el('div','hl',opt.parent||hud,words.map(w=>`<span class="w" style="opacity:0${w[1]?`;color:${w[1]}`:''}">${w[0]}</span>`).join(' ')); h.style.top=y+'px'; h.style.fontSize=size+'px'; h.style.color=opt.color||C.ink; if(opt.weight)h.style.fontWeight=opt.weight;
+  const ws=[...h.querySelectorAll('.w')]; const rects=ws.map(w=>w.getBoundingClientRect()); const car=el('div','caret',opt.parent||hud); car.style.height=(size*1.02)+'px'; if(opt.caret)car.style.background=opt.caret;
+  typed.push({ws,rects,car,times,tOut,y:y+size*.2}); times.forEach((t,i)=>{if(!opt.mute)sfx(t,'ruler_tick',.22);}); return h;}
+hooks.push(t=>{for(const o of typed){let n=0; o.times.forEach((x,i)=>{if(t>=x)n=i+1;}); if(t>=o.tOut){const k=Math.floor((t-o.tOut)/.05)+1; n=Math.max(0,o.ws.length-k);} o.ws.forEach((w,i)=>w.style.opacity=i<n?1:0);
+  const on=t>=o.times[0]-.2&&(t<o.tOut+.05*o.ws.length+.1); const r=n>0?o.rects[n-1]:o.rects[0]; const x=n>0?r.left-12:r.right+6; o.car.style.transform=`translate(${x}px,${o.y}px)`; const blink=(t>(o.times[o.times.length-1]+.3))?(Math.floor(t/.4)%2===0):true; o.car.style.opacity=on&&blink?1:0;}});
+
+/* ── artboard + anatomy overlay ── */
+const B={x:240,y:540,w:600,h:849,o:1,g:1,d:1}; // bbox, opacity, guides, dims
+const gG=mk('g',{}), gB=mk('g',{}), gD=mk('g',{});
+const guides=[0,1,2,3].map(()=>mk('line',{stroke:C.teal,'stroke-width':2,'stroke-dasharray':'10 8',opacity:.7},gG));
+const box=mk('rect',{fill:'none',stroke:C.teal,'stroke-width':4},gB); const hs=Array.from({length:8},()=>mk('rect',{width:18,height:18,fill:'#fff',stroke:C.teal,'stroke-width':4},gB));
+const crops=Array.from({length:4},()=>mk('path',{fill:'none',stroke:C.ink,'stroke-width':4},gB));
+const dT=mk('path',{fill:'none',stroke:C.ink,'stroke-width':4},gD), dR=mk('path',{fill:'none',stroke:C.ink,'stroke-width':4},gD);
+const lT=el('div','lab',hud,''), lR=el('div','lab',hud,''); const dimsOf=c=>[ar(WORKS[c].ow),ar(WORKS[c].oh)];
+let curDims=()=>['',''];
+hooks.push(t=>{const {x,y,w,h}=B; box.setAttribute('x',x);box.setAttribute('y',y);box.setAttribute('width',w);box.setAttribute('height',h);
+  [[x,y],[x+w/2,y],[x+w,y],[x+w,y+h/2],[x+w,y+h],[x+w/2,y+h],[x,y+h],[x,y+h/2]].forEach(([a,b],i)=>{hs[i].setAttribute('x',a-9);hs[i].setAttribute('y',b-9);});
+  guides[0].setAttribute('x1',0);guides[0].setAttribute('x2',1080);guides[0].setAttribute('y1',y);guides[0].setAttribute('y2',y); guides[1].setAttribute('x1',0);guides[1].setAttribute('x2',1080);guides[1].setAttribute('y1',y+h);guides[1].setAttribute('y2',y+h);
+  guides[2].setAttribute('y1',430);guides[2].setAttribute('y2',1920);guides[2].setAttribute('x1',x);guides[2].setAttribute('x2',x); guides[3].setAttribute('y1',430);guides[3].setAttribute('y2',1920);guides[3].setAttribute('x1',x+w);guides[3].setAttribute('x2',x+w);
+  const q=22,o=14; [[x-o,y-o,-1,-1],[x+w+o,y-o,1,-1],[x+w+o,y+h+o,1,1],[x-o,y+h+o,-1,1]].forEach(([a,b,sx,sy],i)=>crops[i].setAttribute('d',`M${a+sx*q} ${b}H${a}V${b+sy*q}`));
+  dT.setAttribute('d',`M${x} ${y-58}v20M${x} ${y-48}H${x+w}M${x+w} ${y-58}v20`); dR.setAttribute('d',`M${x+w+38} ${y}h20M${x+w+48} ${y}V${y+h}M${x+w+38} ${y+h}h20`);
+  const [a,b]=curDims(t); lT.textContent=a; lR.textContent=b; lT.style.transform=`translate(${x+w/2-lT.offsetWidth/2}px,${y-104}px)`; lR.style.transform=`translate(${x+w+66}px,${y+h/2-18}px)`;
+  gB.style.opacity=B.o; gG.style.opacity=B.g; gD.style.opacity=B.d; lT.style.opacity=lR.style.opacity=B.d;});
+const AB=(code,w,x,y)=>{const p=piece(code,w,mid); gsap.set(p,{x,y}); p._x=x;p._y=y; return p;};
+const fit=(code,w)=>{const d=WORKS[code]; return [w,Math.round(w*d.h/d.w)];};
+// palette chips
+const chips=Array.from({length:5},(_,i)=>{const c=el('div','chipc',hud); gsap.set(c,{x:104,y:560+i*104,scale:0}); return c;}); let curPal=()=>PAL.RT_AI10.colors;
+hooks.push(t=>{const p=curPal(t); chips.forEach((c,i)=>c.style.background=p[i]);});
+const tool=(i,w,opt)=>{const s=svgShape(TL_[i],hud,{w,...opt}); s.classList.remove('shape'); return s;};
+// cursor + click ring
+const cur=mk('path',{d:'M0 0L0 46L12 35L21 55L30 51L21 31L37 31Z',fill:C.ink,stroke:'#fff','stroke-width':4,'stroke-linejoin':'round'}); gsap.set(cur,{x:1200,y:1200});
+const ring=mk('circle',{cx:0,cy:0,r:26,fill:'none',stroke:C.teal,'stroke-width':6}); gsap.set(ring,{opacity:0});
+const click=(x,y,t)=>{tl.set(ring,{x,y,scale:.3,opacity:1,transformOrigin:'50% 50%'},t).to(ring,{scale:1.7,opacity:0,duration:.35,ease:'power2.out'},t).to(cur,{scale:.86,duration:.06,transformOrigin:'0 0'},t).to(cur,{scale:1,duration:.12},t+.06); sfx(t,'mouse_click',.7);};
+
+/* ───────────── S1 — three works on the table, measured and sampled ───────────── */
+const W1=[['RT_AI10',600],['RT_AI05',640],['FO_AI02',620]].map(([c,w],i)=>{const [ww,hh]=fit(c,w); const p=AB(c,ww,(1080-ww)/2,540+(849-hh)/2+ (i?10:0)); p._w=ww;p._h=hh; if(i)gsap.set(p,{x:1200}); return p;});
+const cut1=[1.58,3.08];
+curDims=t=>{const c=t<1.86?'RT_AI10':t<3.36?'RT_AI05':t<4.7?'FO_AI02':t<16.2?'RT_PS01':t<17.86?'RT_PS05':'RT_PS23'; return dimsOf(c);};
+curPal=t=>PAL[t<1.9?'RT_AI10':t<3.4?'RT_AI05':t<10?'FO_AI02':t<16.3?'RT_PS01':t<17.9?'RT_PS05':'RT_PS23'].colors;
+Object.assign(B,{x:W1[0]._x,y:W1[0]._y,w:W1[0]._w,h:W1[0]._h});
+tl.from(B,{g:0,duration:.01},0).from(guides,{attr:{'stroke-dashoffset':600},duration:.6,ease:'power2.out'},0).from(gB,{scale:1.06,transformOrigin:'540px 960px',duration:.4},0);
+const drop=tool(4,58); const dp=PAL.RT_AI10.pos; const dh=drop._h; gsap.set(drop,{x:900,y:300,rotation:28,transformOrigin:'50% 100%'});
+dp.forEach(([u,v],i)=>{const x=W1[0]._x+u*W1[0]._w-29, y=W1[0]._y+v*W1[0]._h-dh; tl.to(drop,{x,y,duration:.2,ease:'power3.inOut'},.12+i*.26).to(chips[i],{scale:1,duration:.3,ease:'back.out(2.6)'},.3+i*.26); sfx(.3+i*.26,'mouse_click',.35);});
+tl.to(drop,{x:1150,y:420,duration:.35,ease:'power2.in'},1.44);
+cut1.forEach((t,i)=>{const a=W1[i],b=W1[i+1]; tl.to(a,{x:-1100,duration:.3,ease:'power3.in'},t).fromTo(b,{x:1200},{x:b._x,duration:.42,ease:'expo.out',immediateRender:false},t+.1).to(B,{x:b._x,y:b._y,w:b._w,h:b._h,duration:.42,ease:'expo.out'},t+.1).to(chips,{scale:.3,duration:.12,stagger:.03,ease:'power2.in'},t+.18).to(chips,{scale:1,duration:.3,stagger:.03,ease:'back.out(2.6)'},t+.32); sfx(t+.1,'heavy_whoosh',.25); sfx(t+.5,'ruler_tick',.6);});
+const hK=type([['تطبيقات'],['متدربينا']],236,46,[.3,.62],4.32,{weight:700}), hA=type([['بعد'],['أسبوعين',C.purple],['فقط']],296,86,[1.92,2.16,2.88],4.36);
+/* ───────────── S2 — the circle = three months; the pencil has drawn only two weeks ───────────── */
+tl.to([W1[2]],{y:2000,duration:.4,ease:'power3.in'},4.42).to(B,{o:0,g:0,d:0,duration:.2,ease:'none'},4.4).to(chips,{scale:0,duration:.2,stagger:.03,ease:'power2.in'},4.4);
+const CX=540,CY=930,R=300; const gC=mk('g',{}); const pt=(deg,r=R)=>[CX+r*Math.cos(deg*Math.PI/180),CY+r*Math.sin(deg*Math.PI/180)];
+const arcD=(a0,a1,r=R)=>{const [x0,y0]=pt(a0,r),[x1,y1]=pt(a1,r); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${Math.abs(a1-a0)>180?1:0} ${a1>a0?1:0} ${x1.toFixed(1)} ${y1.toFixed(1)}`;};
+const ringBase=mk('circle',{cx:CX,cy:CY,r:R,fill:'none',stroke:C.ink,'stroke-width':5,'stroke-dasharray':'3 14',opacity:.5},gC);
+const wk=Array.from({length:12},(_,i)=>{const a=-90+i*30; const big=i%4===0; const [x0,y0]=pt(a,R-(big?34:16)),[x1,y1]=pt(a,R+(big?34:16)); return mk('line',{x1:x0,y1:y0,x2:x1,y2:y1,stroke:C.ink,'stroke-width':big?6:4,'stroke-linecap':'round'},gC);});
+const arcE=mk('path',{d:arcD(-90,-30),fill:'none',stroke:C.teal,'stroke-width':20,'stroke-linecap':'butt'},gC), arcR=mk('path',{d:arcD(-30,270),fill:'none',stroke:C.purple,'stroke-width':20},gC);
+const LE=arcE.getTotalLength(), LR=arcR.getTotalLength(); const A={e:0,r:0,pen:-90,po:0}; const pencil=tool(7,290); gsap.set(pencil,{transformOrigin:'0% 50%',rotation:-38});
+hooks.push(()=>{arcE.setAttribute('stroke-dasharray',`${A.e*LE} ${LE+5}`); arcE.style.visibility=A.e>0?'visible':'hidden'; arcR.setAttribute('stroke-dasharray',`${A.r*LR} ${LR+5}`); arcR.style.visibility=A.r>0?'visible':'hidden'; const [x,y]=pt(A.pen); pencil.style.transform=`translate(${x}px,${y-pencil._h/2}px) rotate(-38deg)`; pencil.style.opacity=A.po;});
+const mon=[['١',-30],['٢',90],['٣',210]].map(([n,a])=>{const [x,y]=pt(a,R+92); const e=el('div','cen',hud,n); e.style.fontSize='64px'; e.style.color=C.ink; gsap.set(e,{x,y:y-40}); return e;});
+const cen1=el('div','cen',hud,'٣ أشهر'); cen1.style.fontSize='84px'; cen1.style.color=C.ink; gsap.set(cen1,{x:CX,y:CY-52});
+const [lx,ly]=pt(-60,R+30); const lead=mk('path',{d:`M${lx} ${ly}L${lx+70} ${ly-70}H${lx+130}`,fill:'none',stroke:C.teal,'stroke-width':4},gC); const lW=el('div','lab',hud,'أسبوعين'); lW.style.direction='rtl'; lW.style.fontSize='42px'; gsap.set(lW,{x:lx+140,y:ly-94});
+gsap.set(gC,{opacity:0}); tl.to(gC,{opacity:1,duration:.15,ease:'none'},4.62).from(ringBase,{scale:.6,transformOrigin:`${CX}px ${CY}px`,duration:.5,ease:'back.out(1.6)'},4.62).from(wk,{scale:0,transformOrigin:'50% 50%',duration:.25,stagger:.03,ease:'back.out(3)'},4.74).from(mon,{scale:0,opacity:0,duration:.3,stagger:.1,ease:'back.out(2.4)'},5.0).from(cen1,{scale:.6,opacity:0,duration:.35,ease:'back.out(2)'},5.44);
+tl.to(A,{po:1,duration:.15},5.2).to(A,{e:1,pen:-30,duration:.75,ease:'power2.inOut'},5.34).from(lead,{opacity:0,duration:.15},6.06).from(lW,{opacity:0,x:'-=20',duration:.25},6.1).to(A,{po:0,duration:.2},6.3); sfx(5.34,'pen_stroke',.55); sfx(6.08,'ruler_tick',.7);
+const h2a=type([['ولسّا'],['ما'],['كملنا']],240,60,[4.68,4.96,5.12],6.42,{weight:800}), h2b=type([['الثلاثة',C.purple],['أشهر',C.purple]],318,92,[5.48,5.96],6.46);
+/* ───────────── S3 — snap your artboard into the row ───────────── */
+const h3a=type([['الفرصة'],['ما'],['راحت'],['عليك']],250,70,[6.69,6.96,7.1,7.4],9.4), h3b=type([['تقدر',C.purple],['تكمّل',C.purple],['معاهم',C.purple]],356,60,[8.08,8.4,8.8],9.44,{weight:800});
+const rowC=['RT_AI10','RT_AI05','FO_AI02','RT_PS01','RT_PS05']; const RY=1400; const row=rowC.map((c,i)=>{const p=AB(c,112,826-i*138,RY); const hh=fit(c,112)[1]; gsap.set(p,{y:RY+(150-hh)/2}); tl.from(p,{scale:0,duration:.3,ease:'back.out(2.2)'},6.72+i*.07); return p;});
+const gl=mk('line',{x1:0,x2:1080,y1:RY+75,y2:RY+75,stroke:C.teal,'stroke-width':2,'stroke-dasharray':'10 8',opacity:0});
+const mine=el('div','abs',mid); mine.style.cssText+=`width:112px;height:140px;background:${C.lav};border:4px dashed ${C.teal};box-sizing:border-box`; gsap.set(mine,{x:120,y:1640,opacity:0});
+tl.set(cur,{x:300,y:1960},7.2).set(mine,{opacity:1},7.3).to(cur,{x:176,y:1710,duration:.35,ease:'power3.out'},7.3); click(176,1710,7.68);
+tl.to([mine],{x:150,y:RY+22,duration:.55,ease:'power3.inOut'},7.78).to(cur,{x:206,y:RY+92,duration:.55,ease:'power3.inOut'},7.78).to(gl,{opacity:.8,duration:.1},8.1).to(mine,{x:136,y:RY+5,duration:.14,ease:'power4.out'},8.34).to(cur,{x:192,y:RY+75,duration:.14,ease:'power4.out'},8.34).to(mine,{borderStyle:'solid',duration:.01},8.48); sfx(8.44,'ruler_tick',1);
+tl.to(gl,{opacity:0,duration:.3},9.0).to(cur,{x:1200,y:1700,duration:.5,ease:'power2.in'},8.7).to([...row,mine],{y:'-=22',duration:.16,stagger:{each:.05,from:'start'},ease:'power2.out',yoyo:true,repeat:1},8.8);
+/* ───────────── S4A — the remaining arc: two and a half months ───────────── */
+tl.to(cen1,{scale:.6,opacity:0,duration:.2,ease:'power2.in'},9.5).to([lead,lW],{opacity:0,duration:.2},9.5);
+const c4a=el('div','cen',hud,'متبقّي'), c4b=el('div','cen',hud,'شهرين ونص'), c4c=el('div','cen',hud,'على انتهاء المعسكر'); c4a.style.cssText+=`font-size:44px;font-weight:700;color:${C.ink}`; c4b.style.cssText+=`font-size:84px;color:${C.purple}`; c4c.style.cssText+=`font-size:36px;font-weight:700;color:${C.ink}`; gsap.set(c4a,{x:CX,y:CY-128}); gsap.set(c4b,{x:CX,y:CY-76}); gsap.set(c4c,{x:CX,y:CY+52});
+tl.from(c4a,{opacity:0,y:'+=24',duration:.3},9.6).from(c4b,{opacity:0,scale:.7,duration:.4,ease:'back.out(2)'},10.0).from(c4c,{opacity:0,y:'-=20',duration:.3},10.82);
+tl.set(A,{pen:-30},9.7).to(A,{po:1,duration:.15},9.72).to(A,{r:1,pen:270,duration:1.7,ease:'power2.inOut'},9.9).to(A,{po:0,duration:.2},11.7); sfx(9.9,'pen_stroke',.6);
+/* ───────────── S4B — recordings: frames along the elapsed arc, rewind arrow ───────────── */
+const h4d=type([['وتقدر'],['تشوف']],244,50,[12.2,12.56],14.3,{weight:700}), h4e=type([['تسجيل'],['الدورات'],['السابقة']],318,74,[12.88,13.24,13.68],14.34);
+tl.to([c4a,c4b,c4c],{opacity:.0,duration:.25},12.1).to(arcR,{opacity:.25,duration:.3},12.1).to(mon[0],{opacity:0,duration:.2},12.1);
+const fr=[-83,-67,-51,-36].map((a,i)=>{const [x,y]=pt(a,R+78); const g=mk('g',{},gC); mk('rect',{x:-40,y:-30,width:80,height:60,rx:10,fill:C.lav,stroke:C.ink,'stroke-width':4},g); mk('path',{d:'M-14 -12L14 0L-14 12Z',fill:C.teal,opacity:0},g); gsap.set(g,{x,y}); const n=el('div','cen',hud,['١','٢','٣','٤'][i]); n.style.cssText+=`font-size:34px;color:${C.ink}`; gsap.set(n,{x,y:y-21}); tl.from([g,n],{scale:0,opacity:0,transformOrigin:'50% 50%',duration:.3,ease:'back.out(2.4)'},12.4+i*.14); sfx(12.4+i*.14,'mouse_click',.3); return [g,n];});
+const rw=mk('path',{d:arcD(-28,-92,R+160).replace(' 1 ',' 0 '),fill:'none',stroke:C.teal,'stroke-width':7,'stroke-linecap':'round'},gC); const RWL=rw.getTotalLength(); const [hx,hy]=pt(-92,R+160); const rwH=mk('path',{d:`M${hx+26} ${hy-22}L${hx} ${hy}L${hx+30} ${hy+16}`,fill:'none',stroke:C.teal,'stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round'},gC);
+gsap.set(rw,{attr:{'stroke-dasharray':`0 ${RWL+9}`},opacity:0}); tl.set(rw,{opacity:1},13.0).to(rw,{attr:{'stroke-dasharray':`${RWL} ${RWL+9}`},duration:.6,ease:'power2.inOut'},13.0).from(rwH,{opacity:0,duration:.12},13.56);
+tl.to(fr.map(f=>f[0]),{y:'-=14',duration:.14,stagger:{each:.1,from:'end'},yoyo:true,repeat:1,ease:'power2.out'},13.5);
+/* ───────────── S5 — anatomy of real work: loupe / grid / palette ───────────── */
+tl.to(gC,{opacity:0,scale:.8,transformOrigin:`${CX}px ${CY}px`,duration:.25,ease:'power2.in'},14.3).to([...mon,...fr.map(f=>f[1]),c4a,c4b,c4c],{opacity:0,duration:.2},14.3).to([...row,mine],{y:2000,duration:.4,stagger:.03,ease:'power3.in'},14.26);
+const W5=[['RT_PS01',640],['RT_PS05',640],['RT_PS23',560]].map(([c,w],i)=>{const [ww,hh]=fit(c,w); const p=AB(c,ww,(1080-ww)/2,560+(820-hh)/2); p._w=ww;p._h=hh; gsap.set(p,{x:1200}); return p;});
+tl.fromTo(W5[0],{x:1200},{x:W5[0]._x,duration:.45,ease:'expo.out',immediateRender:false},14.5).set(B,{x:W5[0]._x,y:W5[0]._y,w:W5[0]._w,h:W5[0]._h},14.5).to(B,{o:1,g:1,d:1,duration:.2,ease:'none'},14.72).to(chips,{scale:1,duration:.3,stagger:.04,ease:'back.out(2.6)'},14.8); sfx(14.5,'heavy_whoosh',.3); sfx(14.9,'ruler_tick',.6);
+// loupe with true 2× magnification of the work underneath
+const lp=el('div','loupe',hud); const li=ATH.img(ATH.work('RT_PS01')); lp.appendChild(li); const LP={x:1300,y:700}; const Z=2.1; li.style.width=(W5[0]._w*Z)+'px'; const lh=mk('line',{stroke:C.ink,'stroke-width':22,'stroke-linecap':'round'});
+hooks.push(()=>{lp.style.transform=`translate(${LP.x}px,${LP.y}px)`; li.style.transform=`translate(${-( (LP.x-W5[0]._x)*Z-153 )}px,${-( (LP.y-W5[0]._y)*Z-153 )}px)`; lh.setAttribute('x1',LP.x+122);lh.setAttribute('y1',LP.y+122);lh.setAttribute('x2',LP.x+215);lh.setAttribute('y2',LP.y+215);});
+tl.to(LP,{x:430,y:900,duration:.5,ease:'power3.out'},14.86).to(LP,{x:640,y:1120,duration:.55,ease:'power2.inOut'},15.44).to(LP,{x:1320,y:1400,duration:.35,ease:'power2.in'},16.02);
+const h5a=type([['مو',C.purple],['أعمال'],['مدربين']],262,68,[14.88,15.0,15.4],16.14), h5b=type([['ولا',C.purple],['مصممين'],['محترفين']],262,68,[16.28,16.44,17.04],19.42);
+// → salut : column grid + baselines
+const sw=(i,t)=>{const a=W5[i-1],b=W5[i]; tl.to(a,{x:-1100,duration:.3,ease:'power3.in'},t).fromTo(b,{x:1200},{x:b._x,duration:.42,ease:'expo.out',immediateRender:false},t+.1).to(B,{x:b._x,y:b._y,w:b._w,h:b._h,duration:.42,ease:'expo.out'},t+.1).to(chips,{scale:.3,duration:.12,stagger:.03,ease:'power2.in'},t+.14).to(chips,{scale:1,duration:.3,stagger:.03,ease:'back.out(2.6)'},t+.3); sfx(t+.1,'heavy_whoosh',.25); sfx(t+.5,'ruler_tick',.6);};
+sw(1,16.14);
+const gGrid=mk('g',{}); const b1=W5[1]; for(let i=0;i<6;i++){const cw=(b1._w-5*16)/6; const r=mk('rect',{x:b1._x+i*(cw+16),y:b1._y,width:cw,height:b1._h,fill:C.teal,opacity:.2},gGrid); tl.from(r,{attr:{height:0},duration:.35,ease:'power3.out'},16.62+i*.05);} for(let j=1;j<8;j++){const l=mk('line',{x1:b1._x,x2:b1._x+b1._w,y1:b1._y+j*b1._h/8,y2:b1._y+j*b1._h/8,stroke:C.purple,'stroke-width':2,opacity:.7},gGrid); tl.from(l,{attr:{x2:b1._x},duration:.3,ease:'power3.out'},16.9+j*.04);}
+tl.to(gGrid,{opacity:0,duration:.2},17.72); sfx(16.62,'ruler_tick',.5);
+// → DUALITY : eyedropper + diagonals
+sw(2,17.84); const b2=W5[2]; const gDg=mk('g',{}); const d1=mk('line',{x1:b2._x,y1:b2._y,x2:b2._x+b2._w,y2:b2._y+b2._h,stroke:C.teal,'stroke-width':3},gDg), d2=mk('line',{x1:b2._x+b2._w,y1:b2._y,x2:b2._x,y2:b2._y+b2._h,stroke:C.teal,'stroke-width':3},gDg), d3=mk('circle',{cx:b2._x+b2._w/2,cy:b2._y+b2._h/2,r:b2._w/2,fill:'none',stroke:C.teal,'stroke-width':3},gDg);
+const DL=Math.hypot(b2._w,b2._h), DC=Math.PI*b2._w; [d1,d2].forEach((d,i)=>{gsap.set(d,{attr:{'stroke-dasharray':`0 ${DL+5}`}}); tl.to(d,{attr:{'stroke-dasharray':`${DL} ${DL+5}`},duration:.4,ease:'power2.inOut'},18.36+i*.12);}); gsap.set(d3,{attr:{'stroke-dasharray':`0 ${DC+5}`}}); tl.to(d3,{attr:{'stroke-dasharray':`${DC} ${DC+5}`},duration:.5,ease:'power2.inOut'},18.6); gsap.set(gDg,{opacity:0}); tl.set(gDg,{opacity:1},18.3);
+const dp2=PAL.RT_PS23.pos; tl.set(drop,{x:1150,y:500},18.2); dp2.slice(0,3).forEach(([u,v],i)=>{tl.to(drop,{x:b2._x+u*b2._w-29,y:b2._y+v*b2._h-dh,duration:.2,ease:'power3.inOut'},18.42+i*.24); sfx(18.62+i*.24,'mouse_click',.35); tl.to(chips[i],{scale:1.25,duration:.1,yoyo:true,repeat:1},18.6+i*.24);}); tl.to(drop,{x:1150,y:700,duration:.3,ease:'power2.in'},19.14);
+/* ───────────── S6 — zoom out: the whole pasteboard, select all ───────────── */
+tl.to(gDg,{opacity:0,duration:.15},19.5).to(B,{o:0,g:0,d:0,duration:.15,ease:'none'},19.5).to(chips,{scale:0,duration:.2,stagger:.02,ease:'power2.in'},19.5);
+const slots=[['RT_PS23',300,70,500],['FO_AI06',300,400,470],['FO_AI08',280,730,520],['SA_PS14',250,90,1010],['MZ_PS02',320,380,930],['BS_PS03',250,740,960]];
+const k6=slots[0][1]/b2._w; tl.to(b2,{x:slots[0][2]-(b2._w-b2._w*k6)/2,y:slots[0][3]-(b2._h-b2._h*k6)/2,scale:k6,duration:.6,ease:'power3.inOut'},19.6);
+const P6=slots.slice(1).map(([c,w,x,y],i)=>{const p=AB(c,w,x,y); p._w=w;p._h=fit(c,w)[1]; tl.from(p,{scale:0,duration:.5,ease:'back.out(1.5)'},19.74+i*.08); return p;}); sfx(19.6,'heavy_whoosh',.35);
+const selB=slots.map(([c,w,x,y])=>{const h=fit(c,w)[1]; const g=mk('g',{}); mk('rect',{x,y,width:w,height:h,fill:'none',stroke:C.teal,'stroke-width':4},g); [[x,y],[x+w,y],[x+w,y+h],[x,y+h]].forEach(([a,b])=>mk('rect',{x:a-8,y:b-8,width:16,height:16,fill:'#fff',stroke:C.teal,'stroke-width':4},g)); gsap.set(g,{opacity:0}); return g;});
+const mq=mk('rect',{x:40,y:440,width:0,height:0,fill:C.teal,'fill-opacity':.08,stroke:C.teal,'stroke-width':3,'stroke-dasharray':'12 8'});
+tl.set(cur,{x:-80,y:300},20.3).to(cur,{x:40,y:440,duration:.3,ease:'power3.out'},20.36); click(40,440,20.7);
+tl.to(mq,{attr:{width:1000,height:1060},duration:.65,ease:'power2.inOut'},20.78).to(cur,{x:1040,y:1500,duration:.65,ease:'power2.inOut'},20.78).to(selB,{opacity:1,duration:.01,stagger:.07},21.0).to(mq,{opacity:0,duration:.2},21.5).to(cur,{x:1200,y:1700,duration:.4,ease:'power2.in'},21.6);
+selB.forEach((g,i)=>sfx(21.0+i*.07,'mouse_click',.25));
+const h6=type([['تطبيقات'],['فعلية',C.purple],['للمتدربين']],262,70,[20.0,20.72,21.32],22.44);
+/* ───────────── S7/S8 — offer as a spec sheet ───────────── */
+const all6=[b2,...P6]; tl.to(all6,{scale:0,x:'+=0',duration:.4,stagger:.04,ease:'back.in(1.6)'},22.4).to(selB,{opacity:0,duration:.15},22.4); sfx(22.44,'heavy_whoosh',.4);
+const chip=el('div','chip',hud,'<img src="../../shared/brand/logo-white.png">'); tl.from(chip,{scale:0,duration:.4,ease:'back.out(2)'},22.76);
+const camp=type([['معسكر'],['المصمم'],['المحترف'],['PRIME',C.purple]],382,42,[22.86,22.94,23.02,23.1],99,{weight:800,mute:1});
+const bf=type([['عروض'],['البلاك'],['فرايدي']],492,66,[24.08,24.4,24.72],99);
+const panel=el('div','abs',mid); panel.style.cssText+=`width:800px;height:590px;background:${C.lav}`; gsap.set(panel,{x:140,y:612}); tl.from(panel,{scaleY:0,transformOrigin:'50% 0%',duration:.45,ease:'expo.out'},24.6);
+const pm=mk('path',{d:[[126,598,1,1],[954,598,-1,1],[954,1216,-1,-1],[126,1216,1,-1]].map(([a,b,sx,sy])=>`M${a+sx*26} ${b}H${a}V${b+sy*26}`).join(''),fill:'none',stroke:C.ink,'stroke-width':4}); tl.from(pm,{opacity:0,duration:.2},24.9);
+const old=el('div','hl',hud,`<span style="font-size:50px;font-weight:700">من</span> <span>٢٦٦٠</span>`); old.style.cssText+=`top:650px;font-size:72px;color:${C.purple}`; tl.from(old,{opacity:0,y:20,duration:.3},24.9);
+const st=mk('path',{d:'M400 708v-26M400 695H690M690 708v-26',fill:'none',stroke:C.teal,'stroke-width':6}); gsap.set(st,{attr:{'stroke-dasharray':'0 400'},opacity:0}); tl.set(st,{opacity:1},25.2).to(st,{attr:{'stroke-dasharray':'400 400'},duration:.35,ease:'power2.inOut'},25.2); sfx(25.24,'ruler_tick',.8);
+const neu=el('div','hl',hud,`<span style="font-size:56px;font-weight:800">إلى</span> <span style="font-size:150px;line-height:1.05">١٣٩٦</span> <span style="font-size:56px;font-weight:800">ريال</span>`); neu.style.cssText+='top:780px;font-size:150px;transform-origin:50% 60%';
+const nb=mk('g',{}); const NB={x:250,y:812,w:580,h:158}; mk('rect',{x:NB.x,y:NB.y,width:NB.w,height:NB.h,fill:'none',stroke:C.teal,'stroke-width':4},nb); [[0,0],[.5,0],[1,0],[1,.5],[1,1],[.5,1],[0,1],[0,.5]].forEach(([u,v])=>mk('rect',{x:NB.x+u*NB.w-9,y:NB.y+v*NB.h-9,width:18,height:18,fill:'#fff',stroke:C.teal,'stroke-width':4},nb));
+gsap.set(neu,{scale:.45,opacity:0}); gsap.set(nb,{scale:.45,opacity:0,svgOrigin:'540 891'});
+tl.to([neu,nb],{opacity:1,duration:.12,ease:'none'},25.4).set(cur,{x:1200,y:1300},25.3).to(cur,{x:672,y:928,duration:.3,ease:'power3.out'},25.36); click(672,928,25.66);
+tl.to([neu,nb],{scale:1,duration:.5,ease:'back.out(1.4)'},25.72).to(cur,{x:832,y:972,duration:.5,ease:'back.out(1.4)'},25.72).to(nb,{opacity:0,duration:.2},26.6).to(cur,{x:560,y:1420,duration:.5,ease:'power3.inOut'},26.36); sfx(25.72,'ruler_tick',.7);
+const dur=type([['لمدة'],['يومين',C.purple],['فقط']],1042,58,[26.3,26.42,26.6],99,{mute:1});
+const ctaR=el('div','ctaR',mid); gsap.set(ctaR,{x:270,y:1250,width:0,height:0}); tl.set(cur,{x:270,y:1250},26.9); click(270,1250,26.9);
+tl.to(ctaR,{width:540,height:140,duration:.4,ease:'power3.out'},26.96).to(cur,{x:810,y:1390,duration:.4,ease:'power3.out'},26.96); const cta=type([['سجل'],['الآن']],1266,70,[27.4,27.56],99,{color:'#fff',caret:'#fff'});
+tl.to(cur,{x:600,y:1330,duration:.35,ease:'power3.inOut'},27.8); click(600,1330,28.2); tl.to(ctaR,{scale:.95,duration:.08,transformOrigin:'50% 50%'},28.2).to(ctaR,{scale:1,duration:.3,ease:'back.out(3)'},28.28); click(600,1330,29.2);
+// generated designer tools as supporting cast of the spec sheet
+const tA=tool(0,300), tB=tool(1,300), tC=tool(3,320); gsap.set(tA,{x:40,y:1500}); gsap.set(tB,{x:760,y:1530}); gsap.set(tC,{x:400,y:1560,rotation:-8});
+tl.from(tA,{x:-360,rotation:-20,duration:.6,ease:'back.out(1.2)'},23.0).from(tB,{x:1120,rotation:20,duration:.6,ease:'back.out(1.2)'},23.1).from(tC,{y:1960,duration:.6,ease:'back.out(1.2)'},23.2);
+window.SFX=SFX; ATH.start(tl,30);
+};
+Promise.all([200,400,500,600,700,800,900].map(w=>document.fonts.load(`${w} 40px Cairo`,'أثر ١٢٣ PRIME'))).then(run);
+</script>
+</body>
+</html>
