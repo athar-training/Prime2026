@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ATHAR PRIME 03 — «بين السطور» (Between the Lines) — 30s</title>
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root{--bg:#FAF9FC;--ink:#3D1A6E;--purple:#6B3FA0;--teal:#00B4AA;--mute:#9A8FB8;--lav:#E3DAF1}
+  html,body,#stage{background:var(--bg)}
+  .ln{position:absolute;left:0;top:0;width:888px;overflow:hidden;direction:rtl;text-align:center;white-space:nowrap;padding:0;margin:0;display:block}
+  .ln .w{display:inline-block;will-change:transform}
+  .ln .w + .w{margin-right:.26em}
+  .mk{position:absolute;top:0;left:0;height:8px;background:var(--teal);width:0}
+  .slot{position:absolute;left:0;top:0;overflow:hidden;background:var(--lav)}
+  .slot .lay{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
+  .slot img{position:absolute;left:0;top:0;max-width:none}
+  .slot .solid,.slot .fl{position:absolute;left:0;top:0;width:100%;height:100%}
+  .slot .f{position:absolute;top:0;height:100%}
+  #chipw{position:absolute;left:0;top:0;width:888px;overflow:hidden}
+  #chip{position:absolute;left:346px;top:0;width:196px;height:98px;background:var(--ink);display:flex;align-items:center;justify-content:center}
+  #chip img{width:146px;display:block}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script>
+<script src="../../shared/vendor/CustomEase.min.js"></script>
+<script>
+gsap.registerPlugin(CustomEase);
+window.DURATION = 30;
+const stage = document.querySelector('#stage');
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9A8FB8', bg:'#FAF9FC', lav:'#E3DAF1' };
+const EZ = { out:CustomEase.create('out','0.16,1,0.3,1'), io:CustomEase.create('io','0.78,0,0.16,1'), inn:CustomEase.create('inn','0.7,0,0.84,0'), soft:CustomEase.create('soft','0.45,0,0.2,1') };
+const WK = '../../shared/works/';
+const RX = 984, FULL = 888, GAP = 22, ST = { cy:900 };
+
+/* ---------- one vertical flow: lines and slots push each other; the whole stack stays centred ---------- */
+const FLOW = [];
+function ln(words, size, weight, H){                                // words: [text, color, size?]
+  const el = document.createElement('div'); el.className = 'ln'; el.style.fontSize = size+'px'; el.style.fontWeight = weight; el.style.lineHeight = H+'px';
+  const it = { type:'ln', el, h:0, H, words:[], marks:[] };
+  words.forEach(([t,col,sz,wt]) => { const w = document.createElement('span'); w.className = 'w'; w.textContent = t; w.style.color = col || C.ink; if (sz) w.style.fontSize = sz+'px'; if (wt) w.style.fontWeight = wt;
+    el.appendChild(w); it.words.push({ el:w, y:1.2 }); });
+  stage.appendChild(el); FLOW.push(it); return it;
+}
+function mark(it, wi, top, color){                                   // strike / underline that draws right→left across a word
+  const m = document.createElement('div'); m.className = 'mk'; if (color) m.style.background = color; it.el.appendChild(m);
+  const o = { el:m, wi, top, p:0 }; it.marks.push(o); return o;
+}
+function slot(color, layers = []){
+  const el = document.createElement('div'); el.className = 'slot'; el.style.background = color;
+  const it = { type:'slot', el, h:0, w:FULL, r:10, solid:1, fl:0, layers:[], fills:null };
+  layers.forEach(([src, ar, o]) => { const le = document.createElement('div'); le.className = 'lay'; const img = new Image(); img.src = src; le.appendChild(img); el.appendChild(le);
+    it.layers.push({ le, img, ar, s:Object.assign({ oy:0, z:1, fx:.5, fy:.5 }, o) }); });
+  const so = document.createElement('div'); so.className = 'solid'; so.style.background = color; el.appendChild(so); it.so = so;
+  const fl = document.createElement('div'); fl.className = 'fl'; fl.style.background = '#FFFFFF'; fl.style.opacity = 0; el.appendChild(fl); it.flEl = fl;
+  stage.appendChild(el); FLOW.push(it); return it;
+}
+// flow order (top → bottom)
+const chipIt = (() => { const el = document.createElement('div'); el.id = 'chipw'; el.innerHTML = '<div id="chip"><img src="../../shared/brand/logo-white.png"></div>'; stage.appendChild(el); const it = { type:'chip', el, h:0, y:1.2 }; FLOW.push(it); return it; })();
+const BR   = ln([['معسكر'],['المصمم'],['المحترف'],['PRIME']], 44, 700, 64);
+const L1   = ln([['تطبيقات']], 124, 800, 156);
+const sA   = slot(C.lav, [[WK+'RT_AI39.jpg', .75, { z:1.22 }]]);
+const L2   = ln([['متدربينا']], 124, 800, 156);
+const L3   = ln([['بعد']], 124, 800, 156);
+const L4   = ln([['أسبوعين', C.teal]], 124, 800, 156);
+const L5   = ln([['فقط']], 124, 800, 156);
+const L6   = ln([['ولسّا', C.mute],['ما', C.mute],['كملنا', C.mute]], 72, 600, 98);
+const L7   = ln([['الثلاثة'],['أشهر']], 124, 800, 156);
+const L8a  = ln([['الفرصة']], 124, 800, 156);
+const L8b  = ln([['ما'],['راحت'],['عليك']], 124, 800, 156);
+const L9   = ln([['تقدر', C.purple],['تكمّل', C.purple],['معاهم', C.purple]], 100, 800, 130);
+const L10  = ln([['متبقّي', C.mute]], 72, 600, 98);
+const L12a = ln([['وتقدر', C.mute],['تشوف', C.mute]], 72, 600, 98);
+const L13a = ln([['مو', C.purple],['أعمال'],['مدربين']], 88, 800, 116);
+const L14  = ln([['تطبيقات'],['فعلية', C.teal],['للمتدربين']], 88, 800, 116);
+const O1   = ln([['عروض', C.purple],['البلاك', C.purple],['فرايدي', C.purple]], 62, 700, 86);
+const O2   = ln([['من', C.mute, 54, 600],['٢٦٦٠', C.mute]], 100, 800, 124);
+const O3   = ln([['إلى', C.mute, 54, 600],['١٣٩٦'],['ريال', C.ink, 54, 700]], 164, 800, 196);
+const O4   = ln([['لمدة'],['يومين', C.teal],['فقط']], 56, 700, 80);
+const sC   = slot(C.lav, [[WK+'RT_AI04.jpg', 1446/1800, {}], [WK+'SA_PS15.jpg', 1273/1800, { oy:1 }], [WK+'IH_PS01.jpg', .8, { oy:1 }], [WK+'HA_PS05.jpg', .8, { oy:1 }], [WK+'RT_AI38.jpg', 1274/1800, { oy:1 }]]);
+const LB   = ln([['أسبوعين', C.teal]], 40, 700, 58); LB.el.style.textAlign = 'right';
+const L11  = ln([['شهرين', C.purple],['ونص', C.purple]], 124, 800, 156);
+const L12b = ln([['تسجيل'],['الدورات'],['السابقة']], 88, 800, 116);
+const L13b = ln([['ولا', C.purple],['مصممين'],['محترفين']], 88, 800, 116);
+const sB   = slot(C.teal, [[WK+'FO_AI07.jpg', 1206/1613, { z:1.15 }]]);
+const sCTA = slot(C.ink);
+const CTAt = (() => { const el = document.createElement('div'); el.className = 'ln'; el.style.cssText += 'font-size:66px;font-weight:800;line-height:132px;text-align:center;color:#fff;width:100%'; el.innerHTML = '<span class="w">سجل</span><span class="w">الآن</span>'; sCTA.el.appendChild(el);
+  return { el, words:[...el.children].map(e => ({ el:e, y:1.2 })) }; })();
+// three-month track drawn inside sC while it is still a rule
+sC.fills = { teal:0, pur:0, o:1 };
+['teal','pur','g1','g2'].forEach(k => { const f = document.createElement('div'); f.className = 'f'; f.style.background = k === 'teal' ? C.teal : k === 'pur' ? C.purple : C.bg; sC.el.appendChild(f); sC.fills[k+'El'] = f; });
+const S1k = mark(L13a, 2, 62, C.teal), S2k = mark(L13b, 2, 62, C.teal), ULk = mark(L14, 1, 104, C.teal), PSk = mark(O2, 1, 64, C.teal);
+
+function fit(){ FLOW.forEach(it => { if (it.type === 'ln') { it.el.style.height = it.H+'px'; const sw = it.el.scrollWidth; if (sw > FULL) it.el.style.fontSize = Math.floor(parseFloat(it.el.style.fontSize)*FULL/sw*0.985)+'px'; } }); }
+function render(){
+  // flow
+  let total = 0; const act = FLOW.filter(i => i.h > .4);
+  act.forEach((it,k) => { it._g = k < act.length-1 ? GAP*Math.min(1, it.h/36)*Math.min(1, act[k+1].h/36) : 0; total += it.h + it._g; });
+  let y = ST.cy - total/2;
+  FLOW.forEach(it => {
+    if (it.h <= .4) { it.el.style.opacity = 0; return; }
+    it.el.style.opacity = 1;
+    if (it.type === 'ln') {
+      it.el.style.height = it.h+'px'; it.el.style.transform = `translate(${RX-FULL}px,${y}px)`;
+      it.words.forEach(w => w.el.style.transform = `translateY(${(w.y*it.H).toFixed(2)}px)`);
+      it.marks.forEach(m => { const w = it.words[m.wi].el, wl = w.offsetLeft, ww = w.offsetWidth, len = (ww+20)*m.p;
+        m.el.style.width = len+'px'; m.el.style.transform = `translate(${wl+ww+10-len}px,${m.top + it.words[m.wi].y*it.H}px)`; });
+    } else if (it.type === 'chip') {
+      it.el.style.height = it.h+'px'; it.el.style.transform = `translate(${RX-FULL}px,${y}px)`; it.el.firstChild.style.transform = `translateY(${it.y*104}px)`;
+    } else {
+      const w = it.w, h = it.h;
+      Object.assign(it.el.style, { width:w+'px', height:h+'px', transform:`translate(${540-w/2}px,${y}px)`, borderRadius:Math.min(it.r, h/2)+'px' });
+      it.so.style.opacity = it.solid; it.flEl.style.opacity = it.fl;
+      it.layers.forEach(l => { const q = l.s; if (Math.abs(q.oy) >= 1) { l.le.style.opacity = 0; return; } l.le.style.opacity = 1; l.le.style.transform = `translateY(${q.oy*h}px)`;
+        const cw = Math.max(w, h*l.ar)*q.z, ch = cw/l.ar; l.img.style.width = cw+'px'; l.img.style.height = ch+'px';
+        l.img.style.transform = `translate(${Math.min(0,Math.max(w-cw, w/2-q.fx*cw))}px,${Math.min(0,Math.max(h-ch, h/2-q.fy*ch))}px)`; });
+      if (it.fills) { const f = it.fills, seg = w/6;
+        Object.assign(f.tealEl.style, { left:(w-seg*f.teal)+'px', width:seg*f.teal+'px', opacity:f.o });
+        Object.assign(f.purEl.style,  { left:(w-seg-(w-seg)*f.pur)+'px', width:(w-seg)*f.pur+'px', opacity:f.o });
+        Object.assign(f.g1El.style, { left:(w/3-5)+'px', width:'10px', opacity:f.o }); Object.assign(f.g2El.style, { left:(2*w/3-5)+'px', width:'10px', opacity:f.o }); }
+      if (it === sCTA) CTAt.words.forEach(wd => wd.el.style.transform = `translateY(${wd.y*132}px)`);
+    }
+    y += it.h + it._g;
+  });
+}
+
+/* ---------- choreography (music 110 BPM → beat every 0.5457 s) ---------- */
+const tl = gsap.timeline({ paused:true, defaults:{ ease:EZ.out } });
+window.SFX = []; const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
+const B = n => +(n*0.5457).toFixed(3);                               // beat → seconds
+const lineIn = (it, t, times) => { tl.to(it, { h:it.H, duration:.42, ease:EZ.out }, t); it.words.forEach((w,i) => tl.to(w, { y:0, duration:.52, ease:EZ.out }, (times && times[i] != null) ? times[i] : t + .04 + i*.08)); };
+const lineOut = (it, t) => { it.words.forEach((w,i) => tl.to(w, { y:-1.2, duration:.28, ease:EZ.inn }, t + i*.02)); tl.to(it, { h:0, duration:.36, ease:EZ.io }, t + .2); };
+const push = (t, i, w, d=.55) => { tl.to(sC.layers[i-1].s, { oy:-1, duration:d, ease:EZ.io }, t); tl.to(sC.layers[i].s, { oy:0, duration:d, ease:EZ.io }, t); tl.fromTo(sC.layers[i].s, { z:1.14 }, { z:1, duration:1.4, ease:EZ.out, immediateRender:false }, t); tl.to(sC, { w, duration:d, ease:EZ.io }, t); sfx(t,'soft_swish',.7); };
+
+function build(){
+  /* 1 · two words, and between them a line that is already opening onto a work */
+  Object.assign(sA, { h:520, w:570, solid:0 }); L1.h = L1.H; L1.words[0].y = .55;
+  tl.to(sA, { h:760, duration:.9, ease:EZ.out }, 0); tl.to(sA.layers[0].s, { z:1, duration:1.8, ease:EZ.out }, 0);
+  tl.to(L1.words[0], { y:0, duration:.5, ease:EZ.out }, .06); lineIn(L2, .84, [.94]);
+  sfx(0.02,'soft_swish',.8);
+  lineOut(L1, 1.6); lineOut(L2, 1.62);
+  tl.to(sA, { h:0, duration:.54, ease:EZ.io }, B(3)); sfx(B(3),'soft_swish',.7);
+
+  /* 2 · three stacked words; the underline of the phrase opens into the next work */
+  lineIn(L3, 1.94, [2.0]); lineIn(L4, 2.18, [2.24]); lineIn(L5, 2.98, [3.04]);
+  Object.assign(sB, { w:0 });
+  tl.set(sB, { h:8 }, 2.5); tl.to(sB, { w:380, duration:.36, ease:EZ.out }, 2.5); sfx(2.5,'ui_tick',.5);
+  tl.to(sB, { h:600, w:600*1206/1613, duration:.55, ease:EZ.io }, B(6)); tl.to(sB, { solid:0, duration:.2, ease:'none' }, B(6)+.06);
+  tl.to(sB.layers[0].s, { z:1, duration:1.6, ease:EZ.out }, B(6));
+  sfx(B(6),'soft_swish',.8); sfx(B(7),'soft_thump',.6);
+
+  /* 3 · the three months are a rule under the words; only a sixth of it is done */
+  lineOut(L3, 4.4); lineOut(L4, 4.42); lineOut(L5, 4.44);
+  tl.to(sB, { h:640, w:640*1206/1613, duration:.5, ease:EZ.io }, 4.5);
+  lineIn(L6, 4.74, [4.8, 5.04, 5.2]); lineIn(L7, 5.5, [5.56, 6.04]);
+  Object.assign(sC, { w:0 });
+  tl.set(sC, { h:16 }, B(9)); tl.to(sC, { w:FULL, duration:.5, ease:EZ.out }, B(9)); sfx(B(9),'soft_swish',.5);
+  tl.to(sC.fills, { teal:1, duration:.36, ease:EZ.out }, B(10)); sfx(B(10),'ui_tick',.6);
+  lineIn(LB, B(10)+.2);
+  lineOut(L6, 6.5); lineOut(L7, 6.52);
+  lineIn(L8a, 6.72, [6.78]); lineIn(L8b, 7.1, [7.16, 7.28, 7.68]);
+  lineOut(L8a, 8.06); lineOut(L8b, 8.08); lineOut(LB, 8.1);
+  lineIn(L9, 8.2, [8.26, 8.56, 9.04]);
+  tl.to(sC.fills, { pur:1, duration:.46, ease:EZ.soft }, 8.24); sfx(8.24,'soft_swish',.5);
+  /* the rule opens into the next work while the previous window folds away */
+  tl.to(sC, { h:760, w:610, duration:.55, ease:EZ.io }, B(16)); tl.to(sC, { solid:0, duration:.2, ease:'none' }, B(16)+.06); tl.to(sC.fills, { o:0, duration:.16, ease:'none' }, B(16)+.04);
+  tl.to(sB, { h:0, duration:.55, ease:EZ.io }, B(16)); tl.fromTo(sC.layers[0].s, { z:1.14 }, { z:1, duration:1.5, ease:EZ.out, immediateRender:false }, B(16));
+  sfx(B(16),'soft_swish',.8); sfx(B(17),'soft_thump',.7);
+
+  /* 4 · what is left / the recordings — the window stays, the lines around it change */
+  lineOut(L9, 9.66);
+  lineIn(L10, 9.8, [9.86]); lineIn(L11, 10.26, [10.32, 10.72]);
+  lineOut(L10, 12.36); lineOut(L11, 12.38);
+  lineIn(L12a, 12.5, [12.56, 12.88]); lineIn(L12b, 13.34, [13.4, 13.64, 14.08]);
+  push(B(24), 1, 760*1273/1800);
+
+  /* 5 · two negations, each struck through — and the works keep arriving */
+  lineOut(L12a, 14.66); lineOut(L12b, 14.68);
+  push(B(27), 2, 608);
+  lineIn(L13a, 15.14, [15.2, 15.38, 15.8]);
+  tl.to(S1k, { p:1, duration:.3, ease:EZ.out }, 16.02); sfx(16.02,'ui_tick',.7);
+  lineOut(L13a, 16.34);
+  push(B(30), 3, 608);
+  lineIn(L13b, 16.52, [16.58, 16.86, 17.44]);
+  tl.to(S2k, { p:1, duration:.3, ease:EZ.out }, 17.72); sfx(17.72,'ui_tick',.7);
+  tl.to(sC.layers[3].s, { z:1.035, duration:1.9, ease:'none' }, 17.8);
+
+  /* 6 · the claim, with the largest window */
+  lineOut(L13b, 19.6);
+  push(B(37), 4, 860*1274/1800); tl.to(sC, { h:860, duration:.55, ease:EZ.io }, B(37));
+  lineIn(L14, 20.34, [20.4, 21.12, 21.72]);
+  tl.to(ULk, { p:1, duration:.3, ease:EZ.out }, 21.34); sfx(21.34,'ui_tick',.5);
+  tl.to(sC.layers[4].s, { z:1.03, duration:1.8, ease:'none' }, 20.9);
+
+  /* 7 · the offer is set like the rest: lines, one strike, and a last rule that opens into the button */
+  lineOut(L14, 22.62);
+  tl.to(sC, { h:0, duration:.54, ease:EZ.io }, B(42)); sfx(B(42),'soft_swish',.8);
+  tl.to(chipIt, { h:104, duration:.42, ease:EZ.out }, 23.3); tl.to(chipIt, { y:0, duration:.5, ease:EZ.out }, 23.34);
+  lineIn(BR, 23.46);
+  lineIn(O2, 23.96, [24.0, 24.06]); sfx(24.0,'ui_tick',.5);
+  lineIn(O1, 24.42, [24.48, 24.8, 25.2]);
+  tl.to(PSk, { p:1, duration:.3, ease:EZ.out }, B(46)); sfx(B(46),'ui_tick',.7);
+  lineIn(O3, B(46)+.02, [B(46)+.08, B(46)+.14, B(46)+.3]); sfx(B(46)+.3,'soft_thump',.8); sfx(B(46)+.34,'glass_bell',.3);
+  lineIn(O4, 25.5);
+  Object.assign(sCTA, { w:0 });
+  tl.set(sCTA, { h:8 }, B(47)); tl.to(sCTA, { w:FULL, duration:.3, ease:EZ.out }, B(47));
+  tl.to(sCTA, { h:132, duration:.5, ease:EZ.io }, 25.9); sfx(25.92,'ui_tick',1);
+  CTAt.words.forEach((w,i) => tl.to(w, { y:0, duration:.5, ease:EZ.out }, 26.1 + i*.16));
+  [50,52,54].forEach(b => { tl.to(sCTA, { fl:.2, duration:.12, ease:EZ.out }, B(b)); tl.to(sCTA, { fl:0, duration:.45, ease:EZ.soft }, B(b)+.12); });
+  tl.to({}, { duration:.01 }, 29.99);
+}
+
+window.__seek = t => { tl.time(Math.max(0, Math.min(t, window.DURATION)), false); render(); };
+const imgs = [...document.querySelectorAll('img')];
+Promise.all([document.fonts.load('800 124px Cairo'), document.fonts.load('600 72px Cairo'), document.fonts.load('700 44px Cairo'), document.fonts.ready,
+  ...imgs.map(im => im.decode ? im.decode().catch(()=>{}) : Promise.resolve())]).then(() => {
+  fit(); build(); window.__seek(0); window.__ready = true;
+});
+</script>
+</body>
+</html>
