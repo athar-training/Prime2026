@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ATHAR PRIME 01 — «نافذة واحدة» (One Window) — 30s</title>
+<link rel="stylesheet" href="../../shared/base.css">
+<style>
+  :root{--bg:#F5F4F9;--ink:#3D1A6E;--purple:#6B3FA0;--teal:#00B4AA;--mute:#9388B3;--track:#D6CCE9}
+  html,body,#stage{background:var(--bg)}
+  .win{position:absolute;left:0;top:0;overflow:hidden;background:var(--track);z-index:2}
+  .win img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0}
+  .win .tint{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--track);opacity:0}
+  .win .edge{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px rgba(61,26,110,.075)}
+  #w1 .tint,#w2 .tint{background:var(--teal)}
+  #e2 .tint{background:#FFFFFF}
+  #ws{background:var(--bg)}
+  .tk{position:absolute;left:0;top:0;height:20px;border-radius:10px;z-index:2;transform-origin:50% 50%}
+  .wd{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;opacity:0;transform-origin:100% 50%;z-index:1}
+  #mk{position:absolute;left:0;top:0;z-index:3;width:0;height:0}
+  #mk i{position:absolute;display:block;border-radius:50%}
+  #play{position:absolute;left:-5px;top:-9px;width:0;height:0;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #F5F4F9;opacity:0}
+  #chip{position:absolute;left:0;top:0;width:196px;height:98px;border-radius:30px;background:var(--ink);z-index:4;display:flex;align-items:center;justify-content:center;opacity:0}
+  #chip img{width:146px;display:block}
+  #num{position:absolute;left:0;top:0;z-index:4;direction:ltr;font-weight:800;font-size:168px;line-height:1.3;color:var(--ink);opacity:0;white-space:nowrap}
+  #num b{display:inline-block;text-align:center;font-weight:800}
+  #strike{position:absolute;left:0;top:0;height:5px;border-radius:3px;background:var(--teal);z-index:5;width:0}
+  #cta{position:absolute;left:0;top:0;background:var(--ink);z-index:4;opacity:0}
+  #ctar{position:absolute;left:0;top:0;z-index:3;border-radius:999px;box-shadow:inset 0 0 0 3px var(--ink);opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="win" id="w1"><img><div class="tint"></div><div class="edge"></div></div>
+  <div class="win" id="w2"><img><div class="tint"></div><div class="edge"></div></div>
+  <div class="win" id="w3"><img><div class="tint"></div><div class="edge"></div></div>
+  <div class="win" id="w4"><img><div class="tint"></div><div class="edge"></div></div>
+  <div class="win" id="ws"><img><img><img><img><div class="edge"></div></div>
+  <div class="win" id="d1"><img><div class="tint"></div><div class="edge"></div></div>
+  <div class="win" id="d2"><img><div class="tint"></div><div class="edge"></div></div>
+  <div class="win" id="d3"><img><div class="tint"></div><div class="edge"></div></div>
+  <div class="win" id="d4"><img><div class="tint"></div><div class="edge"></div></div>
+  <div class="win" id="e1"><img><div class="tint"></div><div class="edge"></div></div>
+  <div class="win" id="e2"><img><div class="tint"></div><div class="edge"></div></div>
+  <div id="mk"><i id="rip"></i><i id="ring"></i><i id="dot"></i><div id="play"></div></div>
+  <div id="chip"><img src="../../shared/brand/logo-white.png"></div>
+  <div id="num"></div><div id="strike"></div>
+  <div id="ctar"></div><div id="cta"></div>
+</div>
+<script src="../../shared/vendor/gsap.min.js"></script>
+<script src="../../shared/vendor/CustomEase.min.js"></script>
+<script>
+gsap.registerPlugin(CustomEase);
+window.DURATION = 30;
+const $ = s => document.querySelector(s), stage = $('#stage');
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', bg:'#F5F4F9' };
+const EZ = {
+  out:    CustomEase.create('out', '0.16,1,0.3,1'),            // arrivals
+  io:     CustomEase.create('io', '0.76,0,0.18,1'),            // layout transformations
+  inn:    CustomEase.create('inn', '0.7,0,0.84,0'),            // departures
+  soft:   CustomEase.create('soft', '0.45,0,0.2,1'),
+  settle: CustomEase.create('settle', 'M0,0 C0.1,0.62 0.17,1.03 0.4,1.018 0.6,1.006 0.8,1 1,1'), // fast arrival, 2% overshoot, long tail
+};
+const W = '../../shared/works/';
+
+/* ---------- windows: one mask = one work; state is plain numbers, applied every frame ---------- */
+const IM = {
+  w1:{ src:'../../shared/works_hi/RT_AI06.jpg', ar:3067/3834 },
+  w2:{ src:W+'FO_AI04.jpg', ar:1033/1529 },
+  w3:{ src:W+'RT_AI33.jpg', ar:1440/1800 },
+  w4:{ src:W+'FO_AI03.jpg', ar:1123/1394 },
+  d1:{ src:W+'HA_AI01.jpg', ar:.8 },
+  d2:{ src:W+'BS_PS03.jpg', ar:1012/1800 },
+  d3:{ src:W+'IH_PS09.jpg', ar:1800/1350 },
+  d4:{ src:W+'RT_AI37.jpg', ar:1272/1800 },
+  e1:{ src:W+'MZ_PS04.jpg', ar:.8 },
+  e2:{ src:W+'SA_PS03.jpg', ar:.8 },
+};
+const WINS = Object.keys(IM);
+/* timeline under the hero window: 12 weekly ticks grouped 4|4|4 = three months, aligned to the window's edges */
+const HERO = { cx:540, cy:764, w:576, h:720 }, BAR_Y = 1192, TW = 38.67, TG = 8, MG = 12, RB = HERO.cx + HERO.w/2;
+const tickX = i => RB - i*(TW+TG) - Math.floor(i/4)*MG - TW/2;            // centre of tick i (0 = first week, rightmost)
+const BIG = { cx:540, cy:964 };                                           // showcase stage
+const COLX = 336, COLW = 528, E1Y = 964 + (COLW/IM.d4.ar)/2 + 28 + 330, E2Y = E1Y + 660 + 28;
+const PANEL = { cx:540, cy:938, w:936, h:800, r:40 };
+const win = o => Object.assign({ cx:540, cy:964, w:100, h:100, r:28, z:1, fx:.5, fy:.5, tint:0, o:0, cl:0, ct:0, cr:0, cb:0 }, o);
+const S = {
+  w1:win({ cx:540, cy:960, w:1080, h:1920, r:0, z:2.197, fx:.35, fy:.52, o:1 }),   // opens full-bleed on a macro detail
+  w2:win({ cx:-330, cy:1039, w:486, h:720, r:26, z:1.14, o:1 }),
+  w3:win({ cx:-930, cy:1039, w:576, h:720, r:26, z:1.14, o:1 }),
+  w4:win({ cx:HERO.cx, cy:HERO.cy, w:HERO.w, h:HERO.h, r:26, z:1.1, o:1, cl:1 }),   // revealed by a right→left wipe
+  ws:{ cx:HERO.cx, cy:HERO.cy, w:HERO.w, h:HERO.h, r:26, o:0, x:0, z:1.035 },                // rewind strip (four works in one mask)
+  d1:win({ cx:HERO.cx, cy:HERO.cy, w:HERO.w, h:HERO.h, r:26, z:1.12, ct:1 }),
+  d2:win({ cx:BIG.cx, cy:BIG.cy, w:820, h:1025, r:30, z:1.1, cl:.5, cr:.5 }),
+  d3:win({ cx:BIG.cx, cy:BIG.cy, w:118, h:118, r:30, z:1.2 }),
+  d4:win({ cx:1640, cy:BIG.cy, w:735, h:1040, r:30, z:1.1 }),
+  e1:win({ cx:COLX, cy:E1Y, w:COLW, h:660, r:26 }),
+  e2:win({ cx:COLX, cy:E2Y, w:COLW, h:660, r:26 }),
+  col:{ s:0, in:760 },
+  mk:{ x:tickX(2), o:0, s:.3, press:0, rip:0, ripo:0, play:0 },
+  tk:[...Array(12)].map(() => ({ a:0, p:0, sy:1 })),
+  chip:{ o:0, s:.6 }, num:{ v:2660, o:0, dy:26, bl:10 }, strike:{ p:0 },
+  cta:{ o:0, w:30, h:30, to:0, pulse:0, rip:0, ripo:0 },
+};
+const EL = {}; for (const k of WINS) { const e = $('#'+k); EL[k] = { e, img:e.querySelector('img'), tint:e.querySelector('.tint') }; EL[k].img.src = IM[k].src; }
+function placeWin(k){
+  const s = S[k], el = EL[k], w = s.w, h = s.h;
+  if (s.o <= 0) { el.e.style.opacity = 0; return; }
+  el.e.style.width = w+'px'; el.e.style.height = h+'px';
+  el.e.style.transform = `translate(${s.cx-w/2}px,${s.cy-h/2}px)`;
+  el.e.style.borderRadius = Math.min(s.r, h/2, w/2)+'px'; el.e.style.opacity = s.o;
+  el.e.style.clipPath = (s.cl||s.ct||s.cr||s.cb) ? `inset(${(s.ct*h).toFixed(2)}px ${(s.cr*w).toFixed(2)}px ${(s.cb*h).toFixed(2)}px ${(s.cl*w).toFixed(2)}px)` : 'none';
+  const ar = IM[k].ar, cw = Math.max(w, h*ar)*s.z, ch = cw/ar;          // cover-fit × zoom, focal point kept in the centre
+  const l = Math.min(0, Math.max(w-cw, w/2 - s.fx*cw)), t = Math.min(0, Math.max(h-ch, h/2 - s.fy*ch));
+  el.img.style.width = cw+'px'; el.img.style.height = ch+'px'; el.img.style.transform = `translate(${l}px,${t}px)`;
+  el.tint.style.opacity = s.tint;
+}
+/* rewind strip: ERA · TOKYO · CRISP · COLOSSO side by side inside the hero mask */
+const STRIP = ['w4','w3','w2','w1'], WS = { e:$('#ws'), imgs:[...$('#ws').querySelectorAll('img')] };
+WS.imgs.forEach((im,i) => im.src = IM[STRIP[i]].src);
+function placeStrip(){
+  const s = S.ws; if (s.o <= 0) { WS.e.style.opacity = 0; return; }
+  const w = s.w, h = s.h, step = w + 16;
+  Object.assign(WS.e.style, { width:w+'px', height:h+'px', transform:`translate(${s.cx-w/2}px,${s.cy-h/2}px)`, borderRadius:s.r+'px', opacity:s.o });
+  WS.imgs.forEach((im,i) => { const ar = IM[STRIP[i]].ar, cw = Math.max(w, h*ar)*s.z, ch = cw/ar;
+    im.style.width = cw+'px'; im.style.height = ch+'px'; im.style.transform = `translate(${(i - s.x)*step + (w-cw)/2}px,${(h-ch)/2}px)`; });
+}
+const TK = S.tk.map(() => { const d = document.createElement('div'); d.className = 'tk'; stage.appendChild(d); return d; });
+const mix = (a,b,p) => { const A = a.match(/\w\w/g).map(h => parseInt(h,16)), B = b.match(/\w\w/g).map(h => parseInt(h,16)); return `rgb(${A.map((v,i) => Math.round(v+(B[i]-v)*p)).join(',')})`; };
+function placeTicks(){
+  S.tk.forEach((t,i) => {
+    const w = TW*t.a, xr = tickX(i) + TW/2;                               // grows leftwards from its right edge (reading direction)
+    TK[i].style.width = w+'px'; TK[i].style.transform = `translate(${xr-w}px,${BAR_Y-10}px) scaleY(${t.sy})`; TK[i].style.opacity = t.a > 0.01 ? 1 : 0;
+    TK[i].style.background = mix('D6CCE9','6B3FA0', t.p);
+  });
+}
+
+/* ---------- typography: word-level units (Arabic never split inside a word), measured once ---------- */
+const LINES = {};
+function line(id, words, o){
+  const L = { id, o, words:[], X:o.x, cy:o.cy, shift:0 };
+  words.forEach((txt,i) => {
+    const d = document.createElement('div'); d.className = 'wd'; d.textContent = txt;
+    d.style.fontSize = ((o.sizes && o.sizes[i]) || o.size)+'px'; d.style.fontWeight = (o.weights && o.weights[i]) || o.weight; d.style.color = (o.colors && o.colors[i]) || o.color;
+    if (o.z) d.style.zIndex = o.z;
+    stage.appendChild(d); L.words.push({ d, a:0, dy:0, bl:0 });
+  });
+  LINES[id] = L; return L;
+}
+function measure(){
+  for (const L of Object.values(LINES)) {
+    const gap = L.o.gap || L.o.size*0.27; let x = 0;
+    L.words.forEach(w => { const r = w.d.getBoundingClientRect(); w.w = r.width; w.h = r.height; w.off = x; x += r.width + gap; });   // off = distance of the word's right edge from the line's right edge
+    L.total = k => { const w = L.words[k-1]; return w ? w.off + w.w : 0; };
+    if (L.o.centerFull) L.shift = L.total(L.words.length)/2;               // line grows leftwards into a position that is already centred
+  }
+}
+function placeLine(L){
+  L.words.forEach(w => {
+    const xr = L.X + L.shift - w.off;                                       // right edge of this word
+    w.d.style.opacity = w.a; if (w.a <= 0) return;
+    w.d.style.transform = `translate(${xr - w.w}px,${L.cy - w.h/2 + w.dy}px)`;
+    w.d.style.filter = w.bl > 0.05 ? `blur(${w.bl}px)` : 'none';
+  });
+}
+const BOT = 1354;
+const T1  = line('T1',  ['تطبيقات','متدربينا'],                 { size:60, weight:700, color:C.ink, x:928, cy:1409 });
+const H2  = line('H2',  ['بعد','أسبوعين','فقط'],                { size:84, weight:700, color:C.ink, colors:[C.ink,C.teal,C.ink], x:540, cy:526 });
+const LB  = line('LB',  ['أسبوعين'],                           { size:36, weight:700, color:C.teal, x:RB, cy:BAR_Y+52 });
+const H3  = line('H3',  ['ولسّا','ما','كملنا','الثلاثة','أشهر'], { size:58, weight:700, weights:[500,500,500,700,700], color:C.ink, colors:[C.mute,C.mute,C.mute,C.ink,C.ink], x:540, cy:BOT, centerFull:true });
+const H4a = line('H4a', ['الفرصة','ما','راحت','عليك'],           { size:58, weight:700, color:C.ink, x:540, cy:BOT, centerFull:true });
+const H4b = line('H4b', ['تقدر','تكمّل','معاهم'],                { size:58, weight:700, color:C.purple, x:540, cy:BOT, centerFull:true });
+const H5  = line('H5',  ['متبقّي','شهرين','ونص'],               { size:58, weight:700, weights:[500,700,700], color:C.purple, colors:[C.mute,C.purple,C.purple], x:540, cy:BOT, centerFull:true });
+const H6  = line('H6',  ['وتقدر','تشوف','تسجيل','الدورات','السابقة'], { size:50, weight:700, weights:[500,500,700,700,700], color:C.ink, colors:[C.mute,C.mute,C.ink,C.ink,C.ink], x:540, cy:BOT, centerFull:true });
+const D1  = line('D1',  ['مو','أعمال','مدربين'],                { size:60, weight:700, color:C.ink, colors:[C.purple,C.ink,C.ink], x:540, cy:290, centerFull:true });
+const D2  = line('D2',  ['ولا','مصممين','محترفين'],              { size:60, weight:700, color:C.ink, colors:[C.purple,C.ink,C.ink], x:540, cy:372, centerFull:true });
+const E1  = line('E1',  ['تطبيقات'],                           { size:70, weight:700, color:C.ink, x:1008, cy:878 });
+const E2  = line('E2',  ['فعلية'],                             { size:70, weight:800, color:C.teal, x:1008, cy:964 });
+const E3  = line('E3',  ['للمتدربين'],                         { size:70, weight:700, color:C.ink, x:1008, cy:1050 });
+const BR  = line('BR',  ['معسكر','المصمم','المحترف','PRIME'],    { size:40, weight:700, color:C.ink, x:540, cy:470, centerFull:true });
+const LBF = line('LBF', ['عروض','البلاك','فرايدي'],             { size:46, weight:700, color:C.purple, x:540, cy:652, centerFull:true, z:4 });
+const OLD = line('OLD', ['من','٢٦٦٠'],                          { size:52, weight:600, color:C.mute, x:540, cy:760, centerFull:true, z:4 });
+const TO  = line('TO',  ['إلى'],                               { size:50, weight:600, color:C.mute, x:0, cy:912, z:4 });
+const SAR = line('SAR', ['ريال'],                              { size:50, weight:700, color:C.ink, x:0, cy:912, z:4 });
+const DAY = line('DAY', ['لمدة','يومين','فقط'],                 { size:46, weight:600, weights:[600,800,600], color:C.ink, colors:[C.ink,C.teal,C.ink], x:540, cy:1054, centerFull:true, z:4 });
+const CT  = line('CT',  ['سجل','الآن'],                         { size:48, weight:700, color:'#FFFFFF', x:540, cy:1204, centerFull:true, z:5 });
+
+/* ---------- marker (ring that presses into a dot, then leads the eye along the ticks) ---------- */
+const MK = { rip:$('#rip'), ring:$('#ring'), dot:$('#dot'), play:$('#play') };
+function placeMarker(){
+  const m = S.mk, R = 20*m.s;
+  $('#mk').style.transform = `translate(${m.x}px,${BAR_Y}px)`; $('#mk').style.opacity = m.o;
+  const ringR = (R*(1-m.press) + 11*m.press)*(1-m.play) + 24*m.play, inR = Math.max(0,(ringR-5)*(1-m.press)*(1-m.play));
+  Object.assign(MK.ring.style, { width:2*ringR+'px', height:2*ringR+'px', left:-ringR+'px', top:-ringR+'px', background:C.ink });
+  Object.assign(MK.dot.style, { width:2*inR+'px', height:2*inR+'px', left:-inR+'px', top:-inR+'px', background:C.bg });
+  const rr = 20 + 30*m.rip;
+  Object.assign(MK.rip.style, { width:2*rr+'px', height:2*rr+'px', left:-rr+'px', top:-rr+'px', boxShadow:`inset 0 0 0 3px ${C.ink}`, opacity:m.ripo });
+  MK.play.style.opacity = m.play;
+}
+
+/* ---------- offer: counter, strike, logo chip, button ---------- */
+const AR = '٠١٢٣٤٥٦٧٨٩', NUM = $('#num'); let CELL = 100, NUMW = 400;
+function setupNum(){
+  NUM.innerHTML = '<b>٠</b>'; let mw = 0; for (const ch of AR) { NUM.firstChild.textContent = ch; mw = Math.max(mw, NUM.firstChild.getBoundingClientRect().width); }
+  CELL = Math.round(mw*0.9); NUM.innerHTML = [0,1,2,3].map(() => `<b style="width:${CELL}px"></b>`).join(''); NUMW = CELL*4;
+  const total = TO.words[0].w + 26 + NUMW + 26 + SAR.words[0].w, right = 540 + total/2;      // reading order (RTL): إلى · number · ريال
+  TO.X = right; S.numX = right - TO.words[0].w - 26 - NUMW; SAR.X = S.numX - 26;
+}
+function placeOffer(){
+  const c = S.chip; Object.assign($('#chip').style, { opacity:c.o, transform:`translate(${540-98}px,${372-49}px) scale(${c.s})` });
+  const n = S.num; NUM.style.opacity = n.o;
+  if (n.o > 0) { const v = String(Math.round(n.v)).padStart(4,'0'); [...NUM.children].forEach((b,i) => b.textContent = AR[+v[i]]);
+    NUM.style.transform = `translate(${S.numX}px,${912 - NUM.getBoundingClientRect().height/2 + n.dy}px)`; NUM.style.filter = n.bl > .05 ? `blur(${n.bl}px)` : 'none'; }
+  const o = OLD.words[1], xr = OLD.X + OLD.shift - o.off, sw = (o.w + 20)*S.strike.p;       // strike grows right→left across the old price
+  Object.assign($('#strike').style, { width:sw+'px', transform:`translate(${xr + 10 - sw}px,${OLD.cy + 2}px)` });
+  const b = S.cta, bw = b.w*(1+.03*b.pulse), bh = b.h*(1+.03*b.pulse);
+  Object.assign($('#cta').style, { opacity:b.o, width:bw+'px', height:bh+'px', borderRadius:bh/2+'px', transform:`translate(${540-bw/2}px,${1204-bh/2}px)` });
+  const rw = b.w + 60*b.rip, rh = b.h + 60*b.rip;
+  Object.assign($('#ctar').style, { opacity:b.ripo, width:rw+'px', height:rh+'px', transform:`translate(${540-rw/2}px,${1204-rh/2}px)` });
+}
+
+function render(){
+  // column mode: the three stacked works share one scroll offset
+  const c = S.col, keep = { d4:S.d4.cy, e1:S.e1.cy, e2:S.e2.cy };
+  S.d4.cy -= c.s; S.e1.cy += c.in - c.s; S.e2.cy += c.in - c.s;
+  for (const k of WINS) placeWin(k);
+  S.d4.cy = keep.d4; S.e1.cy = keep.e1; S.e2.cy = keep.e2;
+  placeStrip(); placeTicks(); for (const L of Object.values(LINES)) placeLine(L); placeMarker(); placeOffer();
+}
+
+/* ---------- choreography (music is exactly 120 BPM → beats on every 0.5 s) ---------- */
+const tl = gsap.timeline({ paused:true, defaults:{ ease:EZ.out } });
+window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
+const wIn  = (L,i,t,d=.38) => tl.fromTo(L.words[i], { a:0, dy:22, bl:12 }, { a:1, dy:0, bl:0, duration:d, ease:EZ.out, immediateRender:false }, t);
+const wOut = (L,i,t,d=.24,dy=-16) => tl.to(L.words[i], { a:0, dy, bl:10, duration:d, ease:EZ.inn }, t);
+const lOut = (L,t,d=.22,dy=-16) => L.words.forEach((w,i) => wOut(L,i,t+i*.018,d,dy));
+
+function build(){
+  /* A · 0.00 — open inside the work (macro), pull out until the whole work sits in its window */
+  tl.to(S.w1, { cx:540, cy:839, w:776, h:970, r:28, z:1, fx:.5, fy:.5, duration:.95, ease:EZ.settle }, 0);
+  sfx(0.02,'soft_swish',.8);
+  wIn(T1,0,.42); wIn(T1,1,.96);
+  tl.to(S.w1, { w:788, h:985, duration:.78, ease:'none' }, .95);
+
+  /* B · 1.86 — the window steps aside and becomes one of a row; its edge uncovers the headline */
+  wOut(T1,1,1.60); wOut(T1,0,1.64);
+  tl.to(S.w1, { cx:528, duration:.13, ease:'sine.inOut' }, 1.73);
+  tl.set([H2.words[0], H2.words[1]], { a:1 }, 1.80);
+  tl.set(H2, { shift: () => H2.total(2)/2 }, 1.80);
+  tl.to(S.w1, { cx:1109, cy:1039, w:580, h:720, r:26, duration:.58, ease:EZ.io }, 1.86);
+  tl.to(S.w2, { cx:540, duration:.60, ease:EZ.io }, 1.90);
+  tl.to(S.w3, { cx:-27, duration:.60, ease:EZ.io }, 1.95);
+  tl.to(S.w2, { z:1, duration:1.0, ease:EZ.out }, 1.98);
+  sfx(1.88,'soft_swish',.9);
+  tl.to(S.w2, { z:1.02, duration:.46, ease:'none' }, 2.52);
+
+  /* C · 3.00 — the row advances one work; «فقط» lands on the beat and the line re-centres */
+  tl.to(S.w1, { cx:1676, duration:.58, ease:EZ.io }, 3.00);
+  tl.to(S.w2, { cx:1107, duration:.58, ease:EZ.io }, 3.02);
+  tl.to(S.w3, { cx:540,  duration:.58, ease:EZ.io }, 3.04);
+  tl.to(S.w3, { z:1, duration:1.0, ease:EZ.out }, 3.06);
+  wIn(H2,2,3.06,.34); tl.to(H2, { shift: () => H2.total(3)/2, duration:.42, ease:EZ.out }, 3.04);
+  sfx(3.0,'soft_swish',.7);
+  tl.to(S.w3, { z:1.025, duration:.34, ease:'none' }, 4.06);
+
+  /* D · 4.55 — the hero rises and pushes the headline out; the works already seen flatten into the first two weeks */
+  ['w1','w2','w3'].forEach(k => tl.to(S[k], { cy:1048, duration:.13, ease:'sine.inOut' }, 4.42));
+  [0,1,2].forEach(i => wOut(H2,i,4.52+i*.02,.2,-46));
+  tl.to(S.w3, { cy:HERO.cy, z:1, duration:.5, ease:EZ.io }, 4.55);
+  tl.to(S.w2, { cx:tickX(1), cy:BAR_Y, w:TW, h:20, r:10, duration:.47, ease:EZ.io }, 4.56);
+  tl.to(S.w1, { cx:tickX(0), cy:BAR_Y, w:TW, h:20, r:10, duration:.47, ease:EZ.io }, 4.60);
+  tl.to(S.w2, { tint:1, duration:.2, ease:'none' }, 4.74); tl.to(S.w1, { tint:1, duration:.2, ease:'none' }, 4.78);
+  sfx(4.56,'soft_swish',.7); sfx(5.0,'soft_thump',.9);
+  S.tk.forEach((t,i) => { if (i > 1) tl.to(t, { a:1, duration:.26, ease:EZ.out }, 5.03 + (i-2)*.034); });
+  wIn(LB,0,5.06,.3);
+  wIn(H3,0,4.88,.3); wIn(H3,1,5.04,.3); wIn(H3,2,5.20,.3); wIn(H3,3,5.56); wIn(H3,4,6.04);
+  tl.to(S.w3, { z:1.03, duration:3.2, ease:'none' }, 5.06);
+
+  /* E · 6.5 — same timeline, new meaning: this is where you step in */
+  lOut(H3,6.48);
+  wIn(H4a,0,6.80); wIn(H4a,1,7.16,.3); wIn(H4a,2,7.28,.3); wIn(H4a,3,7.68);
+  tl.to(S.mk, { o:1, s:1, duration:.34, ease:EZ.settle }, 7.5);
+  tl.to(S.mk, { press:1, duration:.16, ease:EZ.soft }, 8.0);
+  tl.fromTo(S.mk, { rip:0, ripo:.5 }, { rip:1, ripo:0, duration:.5, ease:EZ.out, immediateRender:false }, 8.0);
+  sfx(7.99,'ui_tick',1);
+
+  /* F · 8.26 — the remaining weeks fill, and the same sweep brings the next work into the window */
+  lOut(H4a,8.06,.2);
+  wIn(H4b,0,8.28); wIn(H4b,1,8.56); wIn(H4b,2,9.04);
+  S.tk.forEach((t,i) => { if (i > 1) tl.to(t, { p:1, duration:.2, ease:'none' }, 8.30 + (i-2)*.058); });
+  tl.to(S.mk, { x:tickX(11), duration:.62, ease:EZ.soft }, 8.30);
+  tl.to(S.w4, { cl:0, duration:.66, ease:EZ.io }, 8.30);
+  tl.to(S.w4, { z:1, duration:1.2, ease:EZ.out }, 8.30);
+  tl.to(S.mk, { o:0, s:.5, duration:.2, ease:EZ.inn }, 8.98);
+  sfx(8.28,'soft_swish',.7); sfx(8.96,'soft_thump',.6);
+
+  /* G · 9.8 — «متبقّي شهرين ونص»: the purple weeks answer with a wave */
+  lOut(H4b,9.66,.2);
+  wIn(H5,0,9.84); wIn(H5,1,10.32); wIn(H5,2,10.72,.3);
+  S.tk.forEach((t,i) => { if (i > 1) { const t0 = 10.30 + (i-2)*.045; tl.to(t, { sy:1.7, duration:.13, ease:EZ.out }, t0); tl.to(t, { sy:1, duration:.3, ease:EZ.soft }, t0+.13); } });
+  sfx(10.3,'ui_tick',.4);
+  tl.to(S.w4, { z:1.035, duration:2.9, ease:'none' }, 9.5);
+
+  /* H · 12.5 — recordings: the marker goes back to the first weeks and the window rewinds through the earlier works */
+  lOut(H5,12.36,.2);
+  wIn(H6,0,12.54,.3); wIn(H6,1,12.88,.3); wIn(H6,2,13.40,.3); wIn(H6,3,13.64,.3); wIn(H6,4,14.08);
+  tl.set(S.ws, { o:1 }, 12.45); tl.set([S.w4,S.w3], { o:0 }, 12.46);
+  tl.set(S.mk, { x:tickX(2), press:1, s:1 }, 12.9);
+  tl.to(S.mk, { o:1, duration:.25, ease:EZ.out }, 12.92);
+  tl.to(S.ws, { x:-.04, duration:.16, ease:'sine.inOut' }, 13.22);                                   // anticipation
+  tl.to(S.ws, { x:3, duration:.92, ease:EZ.io }, 13.38); tl.to(S.ws, { z:1, duration:.5, ease:EZ.soft }, 13.3);
+  tl.to(S.mk, { x:(tickX(0)+tickX(1))/2, duration:.92, ease:EZ.io }, 13.38);                   // back onto the two finished weeks
+  [1,0].forEach((i,n) => { const k = i ? 'w2' : 'w1'; tl.to(S[k], { h:32, duration:.14, ease:EZ.out }, 14.0+n*.1); tl.to(S[k], { h:20, duration:.3, ease:EZ.soft }, 14.14+n*.1); });
+  tl.to(S.mk, { play:1, duration:.26, ease:EZ.settle }, 14.3);
+  tl.fromTo(S.mk, { rip:0, ripo:.45 }, { rip:1, ripo:0, duration:.5, ease:EZ.out, immediateRender:false }, 14.3);
+  sfx(13.38,'soft_swish',.8); sfx(14.3,'ui_tick',.8);
+
+  /* I · 15.0 — the timeline folds away and the window takes the stage: four works, four ways of changing */
+  lOut(H6,14.84,.2); wOut(LB,0,14.84,.2);
+  tl.to(S.mk, { o:0, s:.5, duration:.18, ease:EZ.inn }, 14.84);
+  S.tk.forEach((t,i) => { if (i > 1) tl.to(t, { a:0, duration:.2, ease:EZ.inn }, 14.84 + (11-i)*.016); });
+  ['w2','w1'].forEach((k,n) => tl.to(S[k], { w:0, o:0, duration:.2, ease:EZ.inn }, 15.0+n*.016));
+  // 1 · rising wipe while the window grows
+  tl.set(S.d1, { o:1 }, 14.98);
+  [S.ws,S.d1].forEach(s => tl.to(s, { cx:BIG.cx, cy:BIG.cy, w:820, h:1025, r:30, duration:.52, ease:EZ.io }, 15.0));
+  tl.to(S.d1, { ct:0, duration:.5, ease:EZ.io }, 15.02); tl.to(S.d1, { z:1, duration:1.1, ease:EZ.out }, 15.02);
+  tl.set(S.ws, { o:0 }, 15.56);
+  sfx(14.98,'soft_swish',.7); sfx(15.5,'soft_thump',.5);
+  wIn(D1,0,15.22,.3); wIn(D1,1,15.38,.3); wIn(D1,2,15.80);
+  tl.to(S.d1, { z:1.02, duration:.7, ease:'none' }, 15.7);
+  // 2 · doors open from the centre while the window becomes tall
+  tl.set(S.d2, { o:1 }, 16.48);
+  [S.d1,S.d2].forEach(s => tl.to(s, { w:562, h:1000, duration:.5, ease:EZ.io }, 16.5));
+  tl.to(S.d2, { cl:0, cr:0, duration:.46, ease:EZ.io }, 16.52); tl.to(S.d2, { z:1, duration:1.1, ease:EZ.out }, 16.52);
+  tl.set(S.d1, { o:0 }, 17.04);
+  sfx(16.5,'soft_swish',.6);
+  wIn(D2,0,16.58,.3); wIn(D2,1,16.86,.3); wIn(D2,2,17.44);
+  // 3 · closes to a small square, opens wide
+  tl.to(S.d2, { w:118, h:118, duration:.24, ease:EZ.inn }, 17.78);
+  tl.set(S.d2, { o:0 }, 18.02); tl.set(S.d3, { o:1 }, 18.02);
+  tl.to(S.d3, { w:936, h:702, duration:.56, ease:EZ.settle }, 18.02); tl.to(S.d3, { z:1, duration:1.0, ease:EZ.out }, 18.02);
+  sfx(17.8,'soft_swish',.5); sfx(18.02,'soft_thump',.8);
+  // 4 · pushed out by the next one
+  tl.set(S.d4, { o:1 }, 18.9);
+  tl.to(S.d3, { cx:-560, duration:.6, ease:EZ.io }, 19.0);
+  tl.to(S.d4, { cx:BIG.cx, duration:.6, ease:EZ.io }, 19.03); tl.to(S.d4, { z:1, duration:1.0, ease:EZ.out }, 19.05);
+  tl.set(S.d3, { o:0 }, 19.62);
+  sfx(19.0,'soft_swish',.7);
+
+  /* J · 20.0 — the window steps left and becomes the head of a column; the claim stacks beside it */
+  lOut(D1,19.72,.2); lOut(D2,19.76,.2);
+  tl.set([S.e1,S.e2], { o:1 }, 19.9);
+  tl.to(S.d4, { cx:COLX, w:COLW, h:COLW/IM.d4.ar, r:26, duration:.56, ease:EZ.io }, 19.96);
+  tl.to(S.col, { in:0, duration:.6, ease:EZ.io }, 19.98);
+  tl.to(S.col, { s:E2Y-964, duration:2.56, ease:CustomEase.create('glide','0.3,0,0.5,1') }, 20.4);
+  sfx(19.96,'soft_swish',.6);
+  wIn(E1,0,20.42); wIn(E2,0,21.12); wIn(E3,0,21.72);
+
+  /* K · 22.95 — the last work opens into the offer */
+  wOut(E1,0,22.74,.2); wOut(E2,0,22.77,.2); wOut(E3,0,22.80,.2);
+  tl.to(S.e2, { cx:PANEL.cx, cy:PANEL.cy + (E2Y-964), w:PANEL.w, h:PANEL.h, r:PANEL.r, duration:.56, ease:EZ.io }, 22.96);   // (column scroll offset is still applied in render)
+  tl.to(S.e2, { tint:1, duration:.3, ease:'none' }, 23.06);
+  tl.to(S.e1, { cy:E1Y-900, duration:.5, ease:EZ.inn }, 22.94); tl.set(S.e1, { o:0 }, 23.46);
+  tl.set(S.d4, { o:0 }, 22.9);
+  sfx(22.96,'soft_swish',.7); sfx(23.5,'soft_thump',.8);
+  tl.to(S.chip, { o:1, s:1, duration:.4, ease:EZ.settle }, 23.36);
+  [0,1,2,3].forEach(i => wIn(BR,i,23.5+i*.07,.34));
+  tl.to(S.num, { o:1, dy:0, bl:0, duration:.4, ease:EZ.out }, 24.0); wIn(SAR,0,24.08,.34);
+  sfx(24.0,'ui_tick',.5);
+  wIn(LBF,0,24.48,.3); wIn(LBF,1,24.80,.3); wIn(LBF,2,25.20,.3);
+  wIn(OLD,0,24.98,.3); wIn(OLD,1,25.02,.3);
+  tl.to(S.num, { v:1396, duration:.6, ease:EZ.io }, 25.0);                                           // the price counts down
+  tl.to(S.strike, { p:1, duration:.3, ease:EZ.out }, 25.2);
+  wIn(TO,0,25.5,.3);
+  sfx(25.0,'soft_swish',.5); sfx(25.6,'soft_thump',.8); sfx(25.62,'glass_bell',.3);
+  wIn(DAY,0,25.56,.3); wIn(DAY,1,25.64,.3); wIn(DAY,2,25.72,.3);
+  tl.to(S.cta, { o:1, duration:.1, ease:'none' }, 25.92);
+  tl.to(S.cta, { w:400, h:110, duration:.5, ease:EZ.settle }, 25.92);
+  wIn(CT,0,26.1,.3); wIn(CT,1,26.26,.3);
+  sfx(25.92,'ui_tick',1);
+  [27,28,29].forEach(t => { tl.to(S.cta, { pulse:1, duration:.16, ease:EZ.out }, t); tl.to(S.cta, { pulse:0, duration:.4, ease:EZ.soft }, t+.16);
+    tl.fromTo(S.cta, { rip:0, ripo:.4 }, { rip:1, ripo:0, duration:.7, ease:EZ.out, immediateRender:false }, t); });
+  tl.to({}, { duration:.01 }, 29.99);
+}
+
+window.__seek = t => { tl.time(Math.max(0, Math.min(t, window.DURATION)), false); render(); };
+const imgs = [...document.querySelectorAll('img')];
+Promise.all([document.fonts.load('700 84px Cairo'), document.fonts.load('500 58px Cairo'), document.fonts.load('600 46px Cairo'), document.fonts.load('800 168px Cairo'), document.fonts.ready,
+  ...imgs.map(im => im.decode ? im.decode().catch(()=>{}) : Promise.resolve())]).then(() => {
+  measure(); setupNum(); build(); window.__seek(0); window.__ready = true;
+});
+</script>
+</body>
+</html>
