@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ATHAR PRIME — e02 «بوب»</title>
+<link rel="stylesheet" href="../../shared/base.css"><style>
+  html,body,#stage{background:#FFFFFF}
+  .sc{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+  .box{position:absolute;left:0;top:0}
+  .card{position:absolute;left:0;top:0;border:8px solid #fff;border-radius:28px;background:#fff;overflow:hidden;box-sizing:border-box;box-shadow:0 10px 28px rgba(61,26,110,.16)}
+  .card img,.ph img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;max-width:none}
+  .ph{position:absolute;left:0;top:0;overflow:hidden;background:#D6CCE9}
+  .pill{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:800;line-height:1.3;color:#fff;box-sizing:border-box}
+  .tx{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;font-weight:800;color:#3D1A6E}
+  .tx .w,.ib{display:inline-block}
+</style></head><body><div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script><script src="../../shared/vendor/CustomEase.min.js"></script>
+<script src="../../shared/dense_works.js"></script>
+<script>
+/* ATHAR PRIME — e02 «بوب»: the second film. Springy pop-ups for everything that matters, a visible transition at every scene change,
+   white-framed cards on white / lavender / mint. Female VO, 120 BPM. Nothing here is shared with e01: layouts, text entrances, transitions. */
+(async function(){
+gsap.registerPlugin(CustomEase);
+await Promise.all([200,400,500,600,700,800,900].map(w => document.fonts.load(`${w} 40px Cairo`, 'أثر 123')));
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', white:'#FFFFFF', lav:'#EDE7F6', mint:'#E0F7F5', track:'#D6CCE9' };
+const IO = CustomEase.create('io','0.76,0,0.18,1');
+window.DURATION = 30; window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
+const stage = document.querySelector('#stage'), DW = window.DW, N = DW.length;
+const tl = gsap.timeline({ paused:true });
+const scenes = [], objs = [], hooks = [], SC = {};
+const px = o => { const r = {}; for (const k in o) r[k] = (typeof o[k] === 'number' && !/^(zIndex|opacity|fontWeight|lineHeight|flex)$/.test(k)) ? o[k] + 'px' : o[k]; return r; };
+const el = (parent, cls, css) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) Object.assign(d.style, px(css)); parent.appendChild(d); return d; };
+const scene = (name,a,b,bg,z) => { const d = el(stage,'sc',{ background:bg, zIndex:z }); const S = { d, a, b, on:true }; scenes.push(S); SC[name] = S; return S; };
+const mkImg = (i,hi) => { const im = new Image(); im.src = `../../shared/${hi ? 'works' : 'works_s'}/${DW[i][0]}.jpg`; return im; };
+
+/* work allocator — least used first, walking the pool in a different order from e01 */
+const ORDER = [...Array(N)].map((_,k) => (5 + 11*k) % N), used = new Array(N).fill(0);
+function take(n, ok, ex){ const out = []; for (let k = 0; k < n; k++) { let best = -1;
+  for (const strict of [true,false]) { if (best >= 0) break;
+    for (const i of ORDER) { if (out.includes(i) || (strict && ex && ex.has(i)) || (ok && !ok(DW[i][1], i))) continue; if (best < 0 || used[i] < used[best]) best = i; } }
+  used[best]++; out.push(best); if (ex) ex.add(best); } return out; }
+const mark = (arr, ex) => { arr.forEach(i => { used[i]++; if (ex) ex.add(i); }); return arr; };
+const okP = ar => ar >= .66 && ar <= .9;                                   // portrait 4:5-ish cards
+
+/* animated object: (x,y) is its centre; s scale, r rotation, o opacity — plain numbers tweened by GSAP */
+function ob(S, node, p){ const O = Object.assign({ S, node, x:0, y:0, s:1, r:0, o:1, k:0, _k:0 }, p); objs.push(O); return O; }
+function fit(S, node, p){ const r = node.getBoundingClientRect(); node.style.marginLeft = (-r.width/2) + 'px'; node.style.marginTop = (-r.height/2) + 'px'; const O = ob(S, node, p); O.w = r.width; O.h = r.height; return O; }
+function card(S, parent, list, w, h, p, hi){ const node = el(parent,'card',{ width:w, height:h, marginLeft:-w/2, marginTop:-h/2 });
+  const O = ob(S, node, p); O.w = w; O.h = h; O.ims = list.map((i,k) => { const im = mkImg(i,hi); if (k) im.style.display = 'none'; node.appendChild(im); return im; }); return O; }
+function pill(S, parent, html, css, p){ const node = el(parent,'pill',css); node.innerHTML = html; return fit(S, node, p); }
+function draw(O){ const st = O.node.style; if (O.o < .004 || O.s < .004) { st.display = 'none'; return; }
+  st.display = ''; st.opacity = O.o; st.transform = `translate(${O.x}px,${O.y}px) rotate(${O.r}deg) scale(${O.s})`;
+  if (O.ims) { const k = Math.round(O.k); if (k !== O._k) { O.ims.forEach((im,j) => im.style.display = j === k ? 'block' : 'none'); O._k = k; } } }
+const pop  = (O,t,ease='back.out(1.9)',d=.5) => tl.to(O, { s:1, duration:d, ease }, t);
+const swap = (O,t,k) => { tl.to(O, { s:.5, duration:.1, ease:'power2.in' }, t).set(O, { k }, t + .1).to(O, { s:1, duration:.36, ease:'back.out(2.3)' }, t + .1); };
+function text(parent, words, o){ const d = el(parent,'tx',{ fontSize:o.size, fontWeight:o.weight || 800, color:o.color || C.ink });
+  const ws = words.map((w,i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w[0]; if (w[1]) s.style.color = w[1]; d.appendChild(s); if (i < words.length-1) d.appendChild(document.createTextNode(' ')); return s; });
+  const r = d.getBoundingClientRect(), x = o.cx != null ? o.cx - r.width/2 : (o.right != null ? o.right - r.width : o.left), y = o.cy - r.height/2;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; return { d, ws, x, y, w:r.width, h:r.height }; }
+const SH = '0 10px 28px rgba(61,26,110,.16)';
+
+/* =====================================================================================================
+   1 — «الانفجار»  0 → 2.0   a pile of prints bursts into a tilted spread.            pop-up: brand toast drops in from the top
+   ===================================================================================================== */
+{ const S = scene('s1', 0, 2.06, C.white, 10), sc = S.d, ex = new Set();
+  const slots = [[540,600,3],[190,600,-5],[890,600,-3],[15,930,4],[365,930,-3],[715,930,5],[1065,930,-4],[190,1260,-3],[540,1260,4],[890,1260,-5],[15,1590,5],[365,1590,-4],[715,1590,3],[1065,1590,-2]];
+  const first = mark([47], ex).concat(take(13, okP, ex)), second = take(8, okP, ex), pr = [0,-7,6,-4,9,-9,4,7,-6,3,-3,8,-8,5];
+  slots.forEach((q,i) => { const O = card(S, sc, i >= 6 ? [first[i], second[i-6]] : [first[i]], 300, 375, { x:540, y:1010, s:2.3, r:pr[i] }, i === 0); O.node.style.zIndex = 30 - i;
+    tl.to(O, { x:q[0], y:q[1], r:q[2], s:1, duration:.72, ease:'back.out(1.25)' }, .28 + i*.018);
+    if (i >= 6) swap(O, 1.15 + (i-6)*.085, 1); });
+  sfx(.28,'air_whoosh',.45); [1.15,1.4,1.65].forEach(t => sfx(t,'liquid_bloop',.25));
+  const toast = pill(S, sc, `<img src="../../shared/brand/logo-white.png" style="width:150px;display:block"><span style="width:4px;height:84px;border-radius:2px;background:${C.purple}"></span><span>هذي تطبيقات متدربينا</span>`,
+    { background:C.ink, borderRadius:60, padding:'0 46px 0 54px', height:188, fontSize:68, gap:34, boxShadow:SH, zIndex:50 }, { x:540, y:-240 });
+  tl.to(toast, { y:216, duration:.6, ease:'back.out(1.5)' }, .06); sfx(.1,'liquid_bloop',.4); }
+
+/* transition A — iris: a teal disc opens from the centre, the next scene opens inside it */
+{ const disc = el(stage,'box',{ width:2300, height:2300, left:-610, top:-190, borderRadius:'50%', background:C.teal, zIndex:15 });
+  tl.fromTo(disc, { scale:0 }, { scale:1, duration:.32, ease:'power2.in' }, 1.7).set(disc, { opacity:0 }, 2.42); sfx(1.72,'soft_swish',.55); }
+
+/* =====================================================================================================
+   2 — «الهرم»  2.0 → 4.75   1, 2, 3, 4 — the work stacks up into a pyramid.      pop-up: teal tag · sub-line lights up word by word
+   ===================================================================================================== */
+{ const S = scene('s2', 1.93, 4.8, C.lav, 20), sc = S.d, ex = new Set(), PA = { R:0 };
+  tl.to(PA, { R:1270, duration:.44, ease:'power2.out' }, 1.94);
+  hooks.push(() => { if (S.on) sc.style.clipPath = PA.R < 1265 ? `circle(${PA.R}px at 540px 960px)` : 'none'; });
+  const tag = pill(S, sc, `<span style="font-weight:600;opacity:.82">بعد</span><span>أسبوعين فقط</span>`, { background:C.teal, height:172, borderRadius:86, padding:'0 68px', fontSize:90, gap:26, boxShadow:SH }, { x:540, y:262, s:0 });
+  pop(tag, 2.08, 'elastic.out(1,0.55)', .85); sfx(2.1,'liquid_bloop',.45);
+  const sub = text(sc, [['من'],['بداية'],['التدريب']], { size:60, weight:700, color:'#C3B3E2', cx:540, cy:430 });
+  tl.fromTo(sub.d, { opacity:0 }, { opacity:1, duration:.2 }, 2.7);
+  sub.ws.forEach((w,i) => { const t = [3.36,3.52,3.92][i]; tl.set(w, { color:C.ink }, t).fromTo(w, { scale:1.2 }, { scale:1, duration:.28, ease:'power2.out', immediateRender:false }, t); });
+  const cs = [], ws = take(10, okP, ex), sw = take(8, okP, ex); let n = 0;
+  for (let r = 0; r < 4; r++) for (let c = 0; c <= r; c++) { const x = 540 + (c - r/2)*266, y = 716 + r*330, O = card(S, sc, [ws[n]], 250, 312, { x, y:y - 70, s:0 }); n++;
+    const t = 2.14 + r*.2 + c*.05; tl.to(O, { s:1, y, duration:.46, ease:'back.out(1.8)' }, t); cs.push(O); if (!c) sfx(t,'ui_tick',.3); }
+  [9,2,6,0,7,4,8,1].forEach((ci,j) => { const O = cs[ci], im = mkImg(sw[j],false); im.style.display = 'none'; O.node.appendChild(im); O.ims.push(im); swap(O, 3.3 + j*.14, 1); if (!(j % 3)) sfx(3.3 + j*.14,'liquid_bloop',.22); }); }
+
+/* transition B — four bars drop through the frame */
+{ const cols = [C.ink, C.purple, C.teal, C.ink];
+  cols.forEach((c,i) => { const b = el(stage,'box',{ width:271, height:1930, left:i*270, top:0, background:c, zIndex:25 });
+    tl.fromTo(b, { y:-1940 }, { y:0, duration:.3, ease:'power2.in' }, 4.36 + i*.04).to(b, { y:1940, duration:.34, ease:'power2.in' }, 4.82 + i*.04); }); sfx(4.4,'air_whoosh',.5); }
+
+/* =====================================================================================================
+   3 — «المروحة»  4.75 → 6.75   a hand of cards fans open, folds, and opens again with a new hand.
+        pop-up: progress badge (the ring fills one sixth) · title words drop and bounce
+   ===================================================================================================== */
+{ const S = scene('s3', 4.79, 6.79, C.mint, 30), sc = S.d, ex = new Set(), PV = { x:540, y:2330, R:1150 };
+  const a = take(7, okP, ex), b = take(7, okP, ex), fan = a.map((w,i) => { const O = card(S, sc, [w, b[i]], 440, 550, { th:0, lift:900 }); O.node.style.zIndex = 10 - Math.abs(i-3); O.tt = (i-3)*10; return O; });
+  fan.forEach(O => { tl.to(O, { lift:0, duration:.5, ease:'power3.out' }, 4.84).to(O, { th:O.tt, duration:.62, ease:'back.out(1.5)' }, 5.0)
+    .to(O, { th:0, duration:.22, ease:'power2.in' }, 5.72).set(O, { k:1 }, 5.95).to(O, { th:O.tt, duration:.55, ease:'back.out(1.6)' }, 5.97); });
+  hooks.push(() => { if (S.on) fan.forEach(O => { const t = O.th*Math.PI/180; O.x = PV.x + PV.R*Math.sin(t); O.y = PV.y - PV.R*Math.cos(t) + O.lift; O.r = O.th; }); });
+  sfx(5.0,'paper_slide',.4); sfx(5.74,'paper_slide',.3); sfx(5.97,'paper_slide',.4);
+  const ttl = text(sc, [['ولسّا'],['ما'],['كملنا']], { size:94, cx:540, cy:214 });
+  ttl.ws.forEach((w,i) => tl.fromTo(w, { y:-300, opacity:0 }, { y:0, opacity:1, duration:.62, ease:'bounce.out' }, [4.9,5.04,5.2][i]));
+  const badge = pill(S, sc, `<svg width="330" height="330" style="position:absolute;left:0;top:0"><circle cx="165" cy="165" r="146" fill="none" stroke="${C.track}" stroke-width="18"/><circle class="arc" cx="165" cy="165" r="146" fill="none" stroke="${C.teal}" stroke-width="18" stroke-linecap="round" stroke-dasharray="917.4" stroke-dashoffset="917.4" transform="rotate(-90 165 165)"/></svg><span>الثلاثة</span><span>أشهر</span>`,
+    { width:330, height:330, borderRadius:'50%', background:C.white, flexDirection:'column', color:C.ink, fontSize:60, lineHeight:1.18, boxShadow:SH }, { x:540, y:560, s:0 });
+  pop(badge, 5.52, 'back.out(2.2)', .5); sfx(5.54,'liquid_bloop',.45);
+  tl.to(badge.node.querySelector('.arc'), { attr:{ 'stroke-dashoffset':917.4*(1 - 1/6) }, duration:.5, ease:'power2.out' }, 6.0); }
+
+/* transition C — six blinds close from alternating sides, then open the other way */
+{ for (let i = 0; i < 6; i++) { const b = el(stage,'box',{ width:1080, height:321, top:i*320, background:i % 2 ? C.ink : C.purple, zIndex:35, transformOrigin:i % 2 ? '100% 50%' : '0% 50%' });
+    tl.fromTo(b, { scaleX:0 }, { scaleX:1, duration:.26, ease:'power2.in' }, 6.36 + i*.03).set(b, { transformOrigin:i % 2 ? '0% 50%' : '100% 50%' }, 6.8).to(b, { scaleX:0, duration:.3, ease:'power2.out' }, 6.82 + i*.03); } sfx(6.4,'soft_swish',.55); }
+
+/* =====================================================================================================
+   4 — «المحادثة»  6.75 → 9.75   a chat thread: albums of work arrive from both sides.     pop-up: chat bubbles (with a typing beat)
+   ===================================================================================================== */
+{ const S = scene('s4', 6.79, 9.99, C.white, 40), sc = S.d, ex = new Set(), th = el(sc,'box'), ws = take(18, okP, ex); let wi = 0;
+  const album = (x,y,side,t,rows=2) => { const n = el(th,'box',{ width:468, height:rows*284 + 14, left:x, top:y, background:side ? C.mint : C.lav, borderRadius:side ? '40px 40px 12px 40px' : '40px 40px 40px 12px', transformOrigin:side ? '100% 100%' : '0% 100%' });
+    for (let k = 0; k < rows*2; k++) { const p = el(n,'ph',{ width:213, height:270, left:14 + (k % 2)*227, top:14 + (k >> 1)*284, borderRadius:18 }); p.appendChild(mkImg(ws[wi++], false)); }
+    tl.fromTo(n, { scale:0 }, { scale:1, duration:.5, ease:'back.out(1.7)' }, t); sfx(t,'liquid_bloop',.3); };
+  const bubble = (html, col, top, t) => { const n = el(th,'pill',{ background:col, borderRadius:'48px 48px 12px 48px', padding:'30px 50px 34px', fontSize:66, top, transformOrigin:'100% 100%' }); n.innerHTML = html;
+    n.style.left = (1030 - n.getBoundingClientRect().width) + 'px'; tl.fromTo(n, { scale:0 }, { scale:1, duration:.5, ease:'back.out(2)' }, t); sfx(t,'liquid_bloop',.45); return n; };
+  bubble('الفرصة ما راحت عليك', C.ink, 110, 6.96);
+  album(50, 300, 0, 7.22); album(562, 590, 1, 7.52); album(50, 902, 0, 7.86, 1);
+  const typing = el(th,'pill',{ background:C.teal, borderRadius:'40px 40px 12px 40px', width:170, height:104, left:860, top:1246, gap:16, transformOrigin:'100% 100%' });
+  const dots = [0,1,2].map(() => el(typing,null,{ width:20, height:20, borderRadius:'50%', background:C.white }));
+  tl.fromTo(typing, { scale:0 }, { scale:1, duration:.2, ease:'back.out(2)' }, 7.98).set(typing, { scale:0 }, 8.26);
+  dots.forEach((d,i) => tl.to(d, { y:-14, duration:.1, yoyo:true, repeat:1, ease:'power1.out' }, 8.04 + i*.06));
+  bubble('تقدر تكمّل معاهم', C.teal, 1218, 8.26);
+  tl.to(th, { y:-350, duration:.5, ease:'back.out(1.15)' }, 8.72); sfx(8.72,'paper_slide',.3);
+  album(50, 1404, 0, 8.92); album(562, 1560, 1, 9.2); }
+
+/* transition D — push: the thread is pushed up and out by the next scene */
+tl.to(SC.s4.d, { y:-1920, duration:.46, ease:IO }, 9.52); sfx(9.52,'air_whoosh',.5);
+
+/* =====================================================================================================
+   5 — «الشلال»  9.75 → 12.5   large prints cascade corner to corner; every beat the front one leaves.
+        pop-up: ink tooltip (its number pops inside it) · white tag
+   ===================================================================================================== */
+{ const S = scene('s5', 9.5, 12.52, C.lav, 50), sc = S.d, ex = new Set();
+  tl.fromTo(sc, { y:1920 }, { y:0, duration:.46, ease:IO }, 9.52);
+  const cs = take(12, okP, ex).map((w,i) => { const O = card(S, sc, [w], 500, 625, { p:6 - i });
+    [10.25,10.75,11.25,11.75,12.25].forEach((t,n) => tl.to(O, { p:6 - i + n + 1, duration:.44, ease:'back.out(1.3)' }, t - .08)); return O; });
+  [10.25,10.75,11.25,11.75,12.25].forEach(t => sfx(t,'paper_slide',.25));
+  hooks.push(() => { if (S.on) cs.forEach(O => { const p = O.p; O.x = 874 - p*112; O.y = 520 + p*185; O.o = p < -.95 ? 0 : p < -.4 ? (p + .95)/.55 : p > 6 ? Math.max(0, 1 - (p-6)*1.3) : 1; O.node.style.zIndex = 20 + Math.round(p*2); }); });
+  const tip = pill(S, sc, `<span style="font-size:58px;font-weight:700;opacity:.86">متبقّي</span><span class="ib num" style="font-size:82px;font-weight:900;color:#5FE3DA">شهرين ونص</span><i style="position:absolute;width:46px;height:46px;background:${C.ink};right:74px;bottom:-20px;transform:rotate(45deg);border-radius:8px"></i>`,
+    { background:C.ink, borderRadius:44, padding:'26px 46px 30px', flexDirection:'column', alignItems:'flex-start', lineHeight:1.22, boxShadow:SH, zIndex:60, transformOrigin:'82% 108%' }, { s:0 });
+  tip.x = 46 + tip.w/2; tip.y = 112 + tip.h/2; pop(tip, 9.9, 'back.out(2)', .5); sfx(9.92,'liquid_bloop',.45);
+  tl.fromTo(tip.node.querySelector('.num'), { scale:0 }, { scale:1, duration:.7, ease:'elastic.out(1,0.5)' }, 10.3); sfx(10.32,'glass_bell',.3);
+  const tag = pill(S, sc, 'على انتهاء المعسكر', { background:C.white, color:C.ink, height:116, borderRadius:58, padding:'0 46px', fontSize:54, boxShadow:SH, zIndex:60, transformOrigin:'100% 50%' }, { s:0, y:1650 });
+  tag.x = 1034 - tag.w/2; pop(tag, 11.04, 'back.out(2.2)', .45); sfx(11.06,'liquid_bloop',.35); }
+
+/* transition E — a teal sheet sweeps across */
+{ const b = el(stage,'box',{ width:1150, height:1920, background:C.teal, zIndex:55 }); el(b,'box',{ width:70, height:1920, left:1080, background:C.ink });
+  tl.fromTo(b, { x:1090 }, { x:-1160, duration:.52, ease:'power2.inOut' }, 12.25); sfx(12.27,'soft_swish',.55); }
+
+/* =====================================================================================================
+   6 — «المشغّل»  12.5 → 15.0   a player window pops up; the strip inside is scrubbed, thumbnails queue below.
+        pop-up: purple bubble · the window itself · teal title tab
+   ===================================================================================================== */
+{ const S = scene('s6', 12.51, 15.01, C.mint, 60), sc = S.d, ex = new Set(), WX = 50, WY = 450;
+  const say = pill(S, sc, `<span>وتقدر تشوف</span><i style="position:absolute;width:44px;height:44px;background:${C.purple};left:50%;margin-left:-22px;bottom:-18px;transform:rotate(45deg);border-radius:8px"></i>`,
+    { background:C.purple, height:146, borderRadius:73, padding:'0 60px', fontSize:68, boxShadow:SH, transformOrigin:'50% 112%' }, { x:540, y:236, s:0 });
+  pop(say, 12.7, 'back.out(2)', .45); sfx(12.72,'liquid_bloop',.45);
+  const win = el(sc,'box',{ width:980, height:890, left:WX, top:WY, background:C.white, borderRadius:36, boxShadow:SH });
+  tl.fromTo(win, { scale:0 }, { scale:1, duration:.52, ease:'back.out(1.45)' }, 12.86); sfx(12.88,'rubber_boing',.3);
+  [C.ink, C.purple, C.teal].forEach((c,i) => el(win,'box',{ width:22, height:22, borderRadius:'50%', background:c, left:44 + i*36, top:40 }));
+  const view = el(win,'ph',{ width:920, height:600, left:30, top:110, borderRadius:24 }), strip = el(view,'box');
+  take(6, okP, ex).forEach((w,i) => { const p = el(strip,'ph',{ width:450, height:600, left:470 - i*470 }); p.appendChild(mkImg(w,false)); });
+  [13.3,13.8,14.3].forEach((t,n) => { tl.to(strip, { x:(n+1)*470, duration:.4, ease:'back.out(1.2)' }, t - .06); sfx(t,'ui_tick',.3); });
+  const btn = el(win,'pill',{ width:92, height:92, borderRadius:'50%', background:C.teal, left:858, top:752, gap:12 }); [0,1].forEach(() => el(btn,null,{ width:12, height:34, borderRadius:4, background:C.white }));
+  el(win,'box',{ width:780, height:14, borderRadius:7, background:C.track, left:44, top:791 });
+  const fill = el(win,'box',{ width:780, height:14, borderRadius:7, background:C.teal, left:44, top:791, transformOrigin:'100% 50%' }), knob = el(win,'box',{ width:36, height:36, borderRadius:'50%', background:C.ink, left:806, top:780 });
+  tl.fromTo(fill, { scaleX:0 }, { scaleX:.74, duration:2.1, ease:'none' }, 12.9).fromTo(knob, { x:0 }, { x:-577, duration:2.1, ease:'none' }, 12.9);
+  const tab = pill(S, sc, `<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="27" fill="#fff"/><path d="M21 15 L39 27 L21 39 Z" fill="${C.teal}"/></svg><span>تسجيل الدورات السابقة</span>`,
+    { background:C.teal, height:122, borderRadius:61, padding:'0 34px 0 46px', fontSize:56, gap:22, boxShadow:SH, zIndex:5 }, { x:540 + 30, y:WY, s:0 });
+  pop(tab, 13.38, 'back.out(2.3)', .45); sfx(13.4,'liquid_bloop',.45);
+  const tw = take(12, okP, ex), thumbs = tw.map((w,k) => { const O = card(S, sc, [w], 150, 190, { x:955 - (k % 6)*166, y:1492 + Math.floor(k/6)*214, s:0 }); O.node.style.borderWidth = '5px'; O.node.style.borderRadius = '20px'; pop(O, 13.02 + k*.045, 'back.out(2.2)', .36); return O; });
+  const hl = el(sc,'box',{ width:170, height:210, left:-85, top:-105, borderRadius:26, border:`8px solid ${C.ink}`, boxSizing:'border-box' }), H = ob(S, hl, { x:955, y:1492, s:0 });
+  pop(H, 13.2, 'back.out(2.4)', .3); [13.3,13.8,14.3].forEach((t,n) => tl.to(H, { x:955 - (n+1)*166, duration:.3, ease:'back.out(1.6)' }, t - .04)); }
+
+/* transition F — zoom through: the window whites out and grows into the next scene's paper */
+{ const o = el(stage,'box',{ width:980, height:890, left:50, top:450, background:C.white, borderRadius:36, zIndex:65 });
+  tl.fromTo(o, { opacity:0 }, { opacity:1, duration:.07 }, 14.68).to(o, { scale:2.7, duration:.28, ease:'power2.in' }, 14.74).set(o, { opacity:0 }, 15.03); sfx(14.72,'air_whoosh',.5); }
+
+/* =====================================================================================================
+   7 — «الثعبان»  15.0 → 20.0   one continuous stream of prints snakes down the frame.
+        pop-up: two claim tags pop into the pockets, get a cross, shake, and drop out
+   ===================================================================================================== */
+{ const S = scene('s7', 15.01, 20.04, C.white, 70), sc = S.d, ex = new Set(), SP = 268, LEN = 3880, A = { v:0 };
+  tl.to(A, { v:1640, duration:5.1, ease:'none' }, 14.95);
+  const at = d => { if (d < 880) return [1240 - d, 330]; d -= 880;
+    if (d < 880) { const f = d/880*Math.PI; return [360 - 240*Math.sin(f), 645 - 315*Math.cos(f)]; } d -= 880;
+    if (d < 360) return [360 + d, 960]; d -= 360;
+    if (d < 880) { const f = d/880*Math.PI; return [720 + 240*Math.sin(f), 1275 - 315*Math.cos(f)]; } d -= 880; return [720 - d, 1590]; };
+  const cs = take(21, okP, ex).map((w,i) => { const O = card(S, sc, [w], 240, 300, { i }); O.node.style.zIndex = 30 - i; return O; });
+  hooks.push(() => { if (S.on) cs.forEach(O => { const d = LEN - 110 + A.v - O.i*SP; if (d < 0 || d > LEN) { O.o = 0; return; } const q = at(d); O.o = 1; O.x = q[0]; O.y = q[1]; }); });
+  const claim = (no, txt, side, yc, t0, tx) => { const dot = pill(S, sc, no, { width:128, height:128, borderRadius:'50%', background:C.teal, fontSize:54, boxShadow:SH }, { y:yc, s:0 });
+    const tg = pill(S, sc, `<span>${txt}</span>`, { background:C.ink, height:136, borderRadius:36, padding:'0 46px', fontSize:66, boxShadow:SH }, { y:yc, s:0 });
+    if (side) { dot.x = 1030 - 64; tg.x = 1030 - 128 - 20 - tg.w/2; } else { const tot = 128 + 20 + tg.w; dot.x = 50 + tot - 64; tg.x = 50 + tg.w/2; }
+    const X = pill(S, sc, `<svg width="52" height="52" viewBox="0 0 52 52"><path d="M12 12 L40 40 M40 12 L12 40" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>`, { width:96, height:96, borderRadius:'50%', background:C.purple, boxShadow:SH, zIndex:5 }, { x:tg.x - tg.w/2 + 6, y:yc - 62, s:0 });
+    pop(dot, t0, 'back.out(2.4)', .4); pop(tg, t0 + .16, 'back.out(1.9)', .46); sfx(t0,'liquid_bloop',.4); sfx(t0 + .16,'liquid_bloop',.3);
+    pop(X, tx, 'back.out(3)', .34); sfx(tx,'ink_stamp',.4);
+    tl.to(tg.node, { backgroundColor:'#B4A8CF', duration:.2 }, tx + .05);
+    [tg, dot].forEach(O => { const x0 = O.x; tl.to(O, { x:x0 - 16, duration:.05 }, tx + .04).to(O, { x:x0 + 14, duration:.07 }, tx + .09).to(O, { x:x0 - 9, duration:.07 }, tx + .16).to(O, { x:x0, duration:.08 }, tx + .23); });
+    [tg, dot, X].forEach((O,k) => tl.to(O, { y:'+=1100', duration:.5, ease:'power2.in' }, 19.36 + k*.04 + (side ? 0 : .1))); };
+  claim('مو', 'أعمال مدربين', 1, 645, 15.2, 16.24); claim('ولا', 'مصممين محترفين', 0, 1275, 16.56, 17.72); sfx(19.4,'soft_swish',.35); }
+
+/* transition G — a wave of squares closes the frame and opens it again */
+{ for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) { const q = el(stage,'box',{ width:271, height:276, left:c*270, top:r*275 - 2, background:C.purple, zIndex:75 }), d = (c + r)*.022;
+    tl.fromTo(q, { scale:0 }, { scale:1.02, duration:.22, ease:'power2.in' }, 19.6 + d).to(q, { scale:0, duration:.26, ease:'power2.out' }, 20.07 + d); } sfx(19.62,'soft_swish',.55); }
+
+/* =====================================================================================================
+   8 — «الواجهة»  20.0 → 23.0   one print at a time takes the centre, large, with the next ones waiting at the sides.
+        pop-up: three word chips, one per word · a check badge re-pops on every print
+   ===================================================================================================== */
+{ const S = scene('s8', 20.04, 23.02, C.lav, 80), sc = S.d, ex = new Set([47]), ST = [20.5,21.0,21.5,22.0,22.5];
+  const cs = take(10, ar => ar >= .74 && ar <= .86, ex).map((w,j) => { const i = j - 2, O = card(S, sc, [w], 720, 900, { p:i }, true);
+    ST.forEach((t,n) => tl.to(O, { p:i - (n+1), duration:.4, ease:'back.out(1.25)' }, t - .1)); return O; });
+  ST.forEach(t => sfx(t,'paper_slide',.3));
+  hooks.push(() => { if (S.on) cs.forEach(O => { const a = Math.abs(O.p); O.x = 540 - O.p*468; O.y = 800; O.s = a <= 1 ? 1 - .38*a : Math.max(.3, .62 - .2*(a-1)); O.o = a > 2.2 ? 0 : 1; O.node.style.zIndex = 40 - Math.round(a*10); }); });
+  const chk = pill(S, sc, `<svg width="70" height="70" viewBox="0 0 70 70"><path d="M17 37 L30 50 L54 22" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`, { width:132, height:132, borderRadius:'50%', background:C.teal, boxShadow:SH, zIndex:60 }, { x:196, y:372, s:0 });
+  pop(chk, 20.3, 'back.out(3)', .36); ST.forEach(t => { tl.to(chk, { s:0, duration:.1, ease:'power2.in' }, t - .12).to(chk, { s:1, duration:.36, ease:'back.out(3)' }, t + .2); sfx(t + .2,'ui_tick',.35); });
+  const defs = [['تطبيقات',C.ink,20.4],['فعلية',C.teal,21.12],['للمتدربين',C.purple,21.72]], chips = defs.map(d => pill(S, sc, d[0], { background:d[1], height:136, borderRadius:68, padding:'0 50px', fontSize:72, boxShadow:SH, zIndex:60 }, { y:1520, s:0 }));
+  let x = 540 + (chips.reduce((a,c) => a + c.w, 0) + 2*22)/2; chips.forEach((c,i) => { c.x = x - c.w/2; x -= c.w + 22; tl.to(c, { s:1, duration:.75, ease:'elastic.out(1,0.5)' }, defs[i][2]).to(c, { y:1450, duration:.4, ease:'back.out(2.4)' }, defs[i][2]); sfx(defs[i][2],'liquid_bloop',.45); }); }
+
+/* transition H — two doors shut on the seam and open again */
+{ const a = el(stage,'box',{ width:1080, height:962, top:0, background:C.ink, zIndex:85 }), b = el(stage,'box',{ width:1080, height:962, top:958, background:C.ink, zIndex:85 }); el(a,'box',{ width:1080, height:10, top:952, background:C.teal });
+  tl.fromTo(a, { y:-970 }, { y:0, duration:.27, ease:'power2.in' }, 22.72).to(a, { y:-970, duration:.32, ease:'power2.out' }, 23.05);
+  tl.fromTo(b, { y:970 }, { y:0, duration:.27, ease:'power2.in' }, 22.72).to(b, { y:970, duration:.32, ease:'power2.out' }, 23.05); sfx(22.74,'soft_swish',.5); sfx(22.98,'soft_thump',.4); }
+
+/* =====================================================================================================
+   9 — «العرض»  23.0 → 30.0   the offer on clean paper, prints keep landing on a heap below.
+        pop-up: headline springs open · black-friday tag · price ticket · two-days sticker · button with tap rings
+   ===================================================================================================== */
+{ const S = scene('s9', 23.02, 30.01, C.white, 90), sc = S.d, ex = new Set();
+  /* heap */
+  const HS = [[110,1500,-10],[330,1470,6],[560,1505,-5],[790,1465,8],[985,1510,-7],[200,1735,5],[430,1750,-8],[660,1735,4],[890,1752,-6],[545,1625,3]], hw = take(21, okP, ex);
+  hw.forEach((w,j) => { const q = HS[j < 10 ? j : (j*3) % 10], dx = j < 10 ? 0 : ((j*37) % 50) - 25, rr = q[2] + (j < 10 ? 0 : ((j*53) % 14) - 7), left = q[0] < 540;
+    const O = card(S, sc, [w], 300, 375, { x:q[0] + (left ? -420 : 420), y:2260, r:left ? -38 : 38 }); O.node.style.zIndex = 10 + j;
+    const t = j < 10 ? 23.14 + j*.075 : 24.5 + (j-10)*.5; tl.to(O, { x:q[0] + dx, y:q[1], r:rr, duration:.62, ease:'back.out(1.2)' }, t); if (j >= 10) sfx(t + .2,'soft_thump',.18); });
+  /* headline */
+  const h1 = text(sc, [['استغل'],['الفرصة']], { size:102, cx:540, cy:196 });
+  tl.fromTo(h1.d, { scale:0 }, { scale:1, duration:.9, ease:'elastic.out(1,0.6)' }, 23.08);
+  const h2 = text(sc, [['واشترك'],['بعروض']], { size:60, weight:700, color:C.purple, left:0, cy:346 }), bf = pill(S, sc, 'البلاك فرايدي', { background:C.ink, height:108, borderRadius:26, padding:'0 34px', fontSize:58, boxShadow:SH }, { y:346, s:0 });
+  const tot = h2.w + 24 + bf.w, R0 = 540 + tot/2; h2.d.style.left = (R0 - h2.w) + 'px'; bf.x = R0 - h2.w - 24 - bf.w/2;
+  const IR = { r:0 }; tl.to(IR, { r:h2.w/2 + 30, duration:.42, ease:'power2.out' }, 23.98); hooks.push(() => { if (S.on) h2.d.style.clipPath = `circle(${IR.r}px at 50% 50%)`; });
+  pop(bf, 24.74, 'back.out(2.4)', .42); sfx(24.76,'liquid_bloop',.45);
+  /* ticket */
+  const tk = el(sc,'box',{ width:880, height:340, left:100, top:472, background:C.lav, borderRadius:44 });
+  [-30, 850].forEach(l => el(tk,'box',{ width:60, height:60, left:l, top:140, borderRadius:'50%', background:C.white }));
+  const pre = el(tk,'tx',{ fontSize:54, fontWeight:700, color:C.mute, width:880, textAlign:'center', top:26 }); pre.textContent = 'من 2660 إلى';
+  const big = el(tk,'tx',{ width:880, top:96, display:'flex', justifyContent:'center', alignItems:'baseline', gap:22, lineHeight:1.05 });
+  big.innerHTML = `<span style="font-size:190px;font-weight:900;direction:ltr">1396</span><span style="font-size:66px">ريال</span>`;
+  tl.fromTo(tk, { scale:0 }, { scale:1, duration:.5, ease:'back.out(1.5)' }, 24.42).fromTo(big, { scale:0 }, { scale:1, duration:.8, ease:'elastic.out(1,0.55)' }, 25.0); sfx(24.44,'rubber_boing',.3); sfx(25.02,'glass_bell',.45);
+  const days = pill(S, sc, `<span style="font-size:40px;font-weight:700">لمدة</span><span style="font-size:68px;font-weight:900">يومين</span><span style="font-size:40px;font-weight:700">فقط</span>`,
+    { width:236, height:236, borderRadius:'50%', background:C.teal, flexDirection:'column', lineHeight:1.08, boxShadow:SH, zIndex:40 }, { x:158, y:806, s:0 });
+  pop(days, 25.5, 'back.out(2.6)', .45); sfx(25.52,'liquid_bloop',.5);
+  /* button + rings + brand */
+  const ring = el(sc,'box',{ width:560, height:136, left:260, top:922, borderRadius:68, border:`6px solid ${C.teal}`, boxSizing:'border-box', opacity:0 });
+  const cta = pill(S, sc, 'سجل الآن', { width:560, height:136, borderRadius:68, background:C.ink, fontSize:66, boxShadow:SH, zIndex:30 }, { x:540, y:990, s:0 });
+  pop(cta, 25.9, 'back.out(2.2)', .46); sfx(25.92,'mouse_click',.5);
+  [26.6,27.6,28.6,29.4].forEach(t => tl.fromTo(ring, { scaleX:1, scaleY:1, opacity:.9 }, { scaleX:1.2, scaleY:1.7, opacity:0, duration:.7, ease:'power2.out', immediateRender:false }, t));
+  const chip = pill(S, sc, `<img src="../../shared/brand/logo-white.png" style="width:150px;display:block">`, { width:206, height:98, borderRadius:26, background:C.ink, zIndex:30 }, { x:540, y:1140, s:0 });
+  pop(chip, 26.3, 'back.out(1.8)', .42); }
+
+/* ---------- run ---------- */
+function render(t){ scenes.forEach(s => { const on = t >= s.a && t < s.b; if (on !== s.on) { s.on = on; s.d.style.display = on ? 'block' : 'none'; } });
+  for (const h of hooks) h(t); for (const O of objs) if (O.S.on) draw(O); }
+window.__seek = t => { tl.time(Math.min(Math.max(t,0), 29.999), false); render(t); };
+await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+window.__used = used; window.__seek(0); window.__ready = true;
+})();
+</script></body></html>
