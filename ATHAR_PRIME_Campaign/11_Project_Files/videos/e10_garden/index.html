@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ATHAR PRIME — E10 Garden</title>
+<link rel="stylesheet" href="../../shared/base.css"><style>
+  html,body,#stage{background:#E0F7F5}
+  .box{position:absolute;left:0;top:0;box-sizing:border-box}
+  .cd{position:absolute;left:0;top:0;background:#fff;overflow:hidden;border-radius:16px;box-shadow:0 0 0 3px #00B4AA}
+  .cd img{position:absolute;max-width:none}
+  .tx{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;font-weight:900;color:#3D1A6E}
+  .tx .w{display:inline-block}
+</style></head><body><div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script><script src="../../shared/vendor/CustomEase.min.js"></script>
+<script src="../../shared/dense_works.js"></script>
+<script>
+(async function(){
+gsap.registerPlugin(CustomEase);
+await Promise.all([200,400,500,600,700,800,900].map(w => document.fonts.load(`${w} 40px Cairo`, 'أثر 123 PRIME')));
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', white:'#FFFFFF', lav:'#EDE7F6', mint:'#E0F7F5', track:'#D6CCE9', dim:'#B9AED3' };
+const DUR = 29.4, PRE = .3;
+window.DURATION = DUR; window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t:Math.max(0,t), name, gain });
+const stage = document.querySelector('#stage'), DW = window.DW, N = DW.length;
+const tl = gsap.timeline({ paused:true }), hooks = [], vis = [];
+['to','fromTo','set'].forEach(m => { const f = tl[m].bind(tl); tl[m] = (...a) => { const i = a.length - 1; if (typeof a[i] === 'number') a[i] += PRE; return f(...a); }; });
+tl.set({}, {}, DUR + 1);
+
+/* ───────── helpers ───────── */
+const px = o => { const r = {}; for (const k in o) r[k] = (typeof o[k] === 'number' && !/^(zIndex|opacity|fontWeight|lineHeight|flex)$/.test(k)) ? o[k] + 'px' : o[k]; return r; };
+const el = (parent, cls, css) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) Object.assign(d.style, px(css)); parent.appendChild(d); return d; };
+const R = (p, x, y, w, h, bg, o) => el(p, 'box', Object.assign({ left:x, top:y, width:w, height:h, background:bg }, o || {}));
+const grp = (p, o) => el(p, 'box', Object.assign({ width:1080, height:1920 }, o || {}));
+const clipG = (p, x, y, w, h, z) => { const cb = el(p, 'box', { left:x, top:y, width:w, height:h, overflow:'hidden', zIndex:z || 5 }), g = el(cb, 'box', { left:-x, top:-y, width:1080, height:1920 }); g.cb = cb; return g; };
+const mkImg = i => { const im = new Image(); im.src = `../../shared/works_s/${DW[i][0]}.jpg`; return im; };
+const AR = i => DW[i][1];
+const show = (node, t0, t1=99) => { const v = { node, t0, t1 }; vis.push(v); node._v = v; return node; };
+const BAN = DW.findIndex(w => w[0] === 'HA_PS05');
+const ORDER = [...Array(N)].map((_,k) => (23 + 37*k) % N).filter(i => i !== BAN), used = new Array(N).fill(0);
+const MU = [41, 29, 13, 53, 9], rk = i => ((i + 5)*MU[used[i] % 5] + 11*used[i]) % N;
+let prevTake = [];
+function take(n, f, cap=0){ const out = []; let wide = 0;   // least-used first; never repeats a work from the scene just before
+  for (let k = 0; k < n; k++) { let best = -1;
+    for (const ok of [i => !out.includes(i) && !prevTake.includes(i) && (f(i) || wide < cap), i => !out.includes(i) && (f(i) || wide < cap), i => !out.includes(i), () => true]) { if (best >= 0) break;
+      for (const i of ORDER) { if (!ok(i)) continue; if (best < 0 || used[i] < used[best] || (used[i] === used[best] && rk(i) < rk(best))) best = i; } }
+    if (!f(best)) wide++; used[best]++; out.push(best); }
+  prevTake = out; return out; }
+const tall = i => AR(i) < .9;
+/* work card: white rounded frame, artwork kept whole (never cropped), aligned inside its box (b|t|c) */
+function card(parent, wi, x, y, cw, ch, al='b', m=7){ const w = Math.min(cw - 2*m, (ch - 2*m)*AR(wi)), h = w/AR(wi), fw = w + 2*m, fh = h + 2*m, fx = x + (cw - fw)/2, fy = al === 'b' ? y + ch - fh : al === 't' ? y : y + (ch - fh)/2,
+  n = el(parent,'cd',{ left:fx, top:fy, width:fw, height:fh, zIndex:3 }), im = mkImg(wi); Object.assign(im.style, px({ left:m, top:m, width:w, height:h })); n.appendChild(im);
+  n._r = { x:fx, y:fy, w:fw, h:fh }; return n; }
+function text(parent, words, o){ const d = el(parent,'tx',{ fontSize:o.size, fontWeight:o.weight || 900, color:o.color || C.ink, zIndex:o.z || 5 });
+  const ws = words.map((w,i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w[0]; if (w[1]) s.style.color = w[1]; if (w[2]) s.style.fontSize = w[2] + 'px'; d.appendChild(s); if (i < words.length-1) d.appendChild(document.createTextNode(' ')); return s; });
+  if (o.max && d.offsetWidth > o.max) d.style.fontSize = Math.floor(o.size*o.max/d.offsetWidth) + 'px';
+  const W = d.offsetWidth, H = d.offsetHeight, x = o.cx != null ? o.cx - W/2 : (o.right != null ? o.right - W : o.left), y = o.cy - H/2;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; return { d, ws, x, y, w:W, h:H }; }
+const mw = (s, z) => { const d = el(stage,'tx',{ fontSize:z }); d.textContent = s; const w = d.offsetWidth; d.remove(); return w; };
+const wordsX = T => T.ws.map(w => T.x + w.offsetLeft + w.offsetWidth/2);
+const pop = (n, t, s=.78, e='back.out(1.7)', o='50% 50%') => { show(n, t); tl.fromTo(n, { scale:s }, { scale:1, duration:.24, ease:e, transformOrigin:o, immediateRender:false }, t); return n; };
+const sx = (n, t, d=.16, o='0% 50%') => { show(n, t); tl.fromTo(n, { scaleX:0 }, { scaleX:1, duration:d, ease:'power2.out', transformOrigin:o, immediateRender:false }, t); return n; };
+const sy = (n, t, d=.2, o='50% 100%') => { show(n, t); tl.fromTo(n, { scaleY:0 }, { scaleY:1, duration:d, ease:'power2.out', transformOrigin:o, immediateRender:false }, t); return n; };
+const pulse = (n, t, s=1.16) => tl.fromTo(n, { scale:s }, { scale:1, duration:.26, ease:'power2.out', immediateRender:false }, t);
+const tint = (n, t, c, d=.08) => tl.to(n, { color:c, duration:d, ease:'none' }, t);
+const out0 = (n, t, d=.14) => tl.to(n, { scale:0, duration:d, ease:'power2.in' }, t);
+const logo = (parent, x, y, w) => { const im = new Image(); im.src = '../../shared/brand/logo-white.png'; Object.assign(im.style, px({ position:'absolute', left:x, top:y, width:w, height:w*525/1200 })); parent.appendChild(im); return im; };
+/* garden vocabulary */
+const stemV = (p, x, y0, y1, w=6, c=C.teal, z=2) => R(p, x - w/2, y0, w, y1 - y0, c, { zIndex:z, borderRadius:w/2 });
+const leaf = (p, x, y, s, dx=1, dy=-1, c=C.teal, z=2) => { const n = R(p, dx > 0 ? x : x - s, dy > 0 ? y : y - s, s, s, c, { zIndex:z, borderRadius:(dx*dy > 0) ? '0 100% 0 100%' : '100% 0 100% 0' }); n._o = `${dx > 0 ? 0 : 100}% ${dy > 0 ? 0 : 100}%`; return n; };
+const grow = (n, t, d=.2) => { show(n, t); tl.fromTo(n, { scale:0 }, { scale:1, duration:d, ease:'back.out(2)', transformOrigin:n._o || '50% 50%', immediateRender:false }, t); return n; };
+const pot = (p, cx, top, w, h, c=C.ink, z=4) => { const g = el(p,'box',{ left:cx - w/2, top, width:w, height:h, zIndex:z }); R(g, 0, 0, w, h*.3, c, { borderRadius:6 }); const b = R(g, w*.07, h*.3 - 1, w*.86, h*.7 + 1, c); b.style.clipPath = 'polygon(0 0,100% 0,86% 100%,14% 100%)'; return g; };
+
+const SW = [[0,3.24],[3.02,5.62],[5.16,6.86],[6.6,8.62],[8.44,9.9],[9.9,12.22],[12.22,14.18],[14.18,17.24],[17.06,19.32],[19.28,21.36],[21.36,22.98],[22.86,99]];
+const K = SW.map((_,i) => el(stage,'box',{ width:1080, height:1920, zIndex:30 - i }));
+const OV = el(stage,'box',{ width:1080, height:1920, zIndex:60 });   // transition props above every scene
+
+/* ───────── S1 0–3.24 · lollipop garden on a hill · «بعد شهرين ونص / ممكن بيكون عندك ملف أعمال» ───────── */
+{ const S = K[0], all = [];
+  const hy = x => 2000 - 350*Math.sqrt(1 - ((x - 540)/740)**2);
+  const hill = R(S, -200, 1650, 1480, 700, C.teal, { borderRadius:'50%', zIndex:8 });
+  const slots = []; [[770,[140,340,540,740,940]],[1050,[240,440,640,840]],[1330,[140,340,540,740,940]]].forEach(([y, xs], r) => xs.forEach((x, c) => slots.push({ x, y:y + [0,30,-16,24,-8][(c + 2*r) % 5], r })));
+  const W = take(14, tall, 1);
+  slots.map((_, i) => i).sort((a, b) => (a*5 % 14) - (b*5 % 14)).forEach((si, n) => { const s = slots[si], t = n < 5 ? -.3 + n*.035 : -.06 + (n - 5)*.13;
+    const st = stemV(S, s.x, s.y + 226, hy(s.x) + 24, 6, C.teal, 2), c = card(S, W[n], s.x - 88, s.y, 176, 236); c.style.zIndex = 3 + s.r;
+    sy(st, t, .18); pop(c, t + .1, .5, undefined, '50% 100%'); all.push(st, c);
+    if (n % 3 === 1) { const lf = leaf(S, s.x, s.y + 292, 36, n % 2 ? 1 : -1, -1, C.teal, 2); grow(lf, t + .2); all.push(lf); }
+    if (n % 3 === 0 && t > .1) sfx(t + .1, 'liquid_bloop', .45); });
+  /* text A: a sun travels a dotted arc and lights each word as it passes */
+  const dots = [...Array(15)].map((_, i) => { const a = (45 + 90*i/14)*Math.PI/180; return show(R(S, 540 + 560*Math.cos(a) - 7, 760 - 560*Math.sin(a) - 7, 14, 14, C.dim, { borderRadius:'50%', zIndex:4 }), -.3, 1.26 + i*.008); });
+  const sunW = el(S,'box',{ width:96, height:96, zIndex:5 }), sunD = R(sunW, 0, 0, 96, 96, C.teal, { borderRadius:'50%' }), sp = { a:45 }; show(sunW, -.3, 1.4);
+  const GA = clipG(S, 0, 430, 1080, 270, 7), TA = text(GA, [['بعد'],['شهرين'],['ونص']], { size:132, cx:540, cy:585, max:860, color:C.dim }); show(GA.cb, -.3, 1.46);
+  const ax = wordsX(TA).map(x => Math.acos(Math.max(-1, Math.min(1, (x - 540)/560)))*180/Math.PI);
+  [[-.3, .06, ax[0]], [.1, .3, ax[1]], [.38, .7, ax[2]], [.8, 1.2, 135]].forEach(([a, b, v]) => tl.to(sp, { a:v, duration:b - a, ease:'sine.inOut' }, a));
+  hooks.push(() => { const a = sp.a*Math.PI/180; sunW.style.transform = `translate(${540 + 560*Math.cos(a) - 48}px,${760 - 560*Math.sin(a) - 48}px)`; dots.forEach((d, i) => { d.style.background = (45 + 90*i/14) < sp.a - 3 ? C.teal : C.dim; }); });
+  [.06, .3, .7].forEach((t, i) => { tint(TA.ws[i], t, i ? C.purple : C.ink); pulse(TA.ws[i], t, 1.14); sfx(t, 'ui_tick', .5); });
+  tl.to(sunD, { scale:0, duration:.14, ease:'power2.in' }, 1.22);
+  TA.ws.forEach((w, i) => tl.to(w, { y:270, duration:.16, ease:'power2.in' }, 1.22 + i*.03));
+  /* text B: a vine grows right-to-left, each word pops off it; then the big word */
+  const TB1 = text(S, [['ممكن'],['بيكون'],['عندك']], { size:88, cx:540, cy:245, max:760, z:7 });
+  const vx1 = TB1.x + TB1.w + 36, vx0 = TB1.x - 36, vine = R(S, vx0, 312, vx1 - vx0, 6, C.teal, { borderRadius:3, zIndex:6 }); show(vine, 1.3);
+  const fr = TB1.ws.map(w => (vx1 - (TB1.x + w.offsetLeft) + 12)/(vx1 - vx0));
+  tl.fromTo(vine, { scaleX:0 }, { scaleX:fr[0], duration:.2, ease:'power2.out', transformOrigin:'100% 50%', immediateRender:false }, 1.3);
+  tl.to(vine, { scaleX:fr[1], duration:.2, ease:'power2.out' }, 1.7); tl.to(vine, { scaleX:1, duration:.22, ease:'power2.out' }, 1.98);
+  [1.36, 1.76, 2.04].forEach((t, i) => { const w = TB1.ws[i]; show(w, t - .02); tl.fromTo(w, { scale:.3 }, { scale:1, duration:.22, ease:'back.out(2.2)', transformOrigin:'50% 100%', immediateRender:false }, t - .02);
+    const lf = leaf(S, TB1.x + w.offsetLeft + w.offsetWidth/2, 316, 30, i % 2 ? 1 : -1, 1, C.teal, 6); grow(lf, t + .08); all.push(lf); sfx(t, 'mouse_click', .45); });
+  const TB2 = text(S, [['ملف'],['أعمال']], { size:200, cx:540, cy:515, max:850, color:C.purple, z:7 });
+  [2.36, 2.68].forEach((t, i) => { const w = TB2.ws[i]; show(w, t); tl.fromTo(w, { scale:.2 }, { scale:1, duration:.26, ease:'back.out(1.9)', immediateRender:false }, t); sfx(t, 'soft_thump', .8); });
+  [[TB2.x - 8, -1], [TB2.x + TB2.w + 8, 1]].forEach(([x, d]) => { const a = leaf(S, x, 556, 56, d, -1, C.teal, 6), b = leaf(S, x, 566, 40, d, 1, C.teal, 6); grow(a, 2.78); grow(b, 2.84); all.push(a, b); });
+  sfx(2.7, 'glass_bell', .55);
+  /* T1: wind — everything is blown off to the left, piece by piece */
+  [...all, TB1.d, TB2.d, vine].forEach(n => tl.to(n, { x:-1500, duration:.24, ease:'power2.in' }, 2.98 + Math.max(0, n.offsetLeft)/1080*.07));
+  tl.to(hill, { y:470, duration:.24, ease:'power2.in' }, 3.0);
+  [[520, 420, 0], [930, 300, .04], [1310, 520, .02], [1600, 360, .07]].forEach(([y, w, d]) => { const b = R(OV, 0, y, w, 8, C.white, { borderRadius:4 }); show(b, 2.92 + d, 3.3); tl.fromTo(b, { x:1150 }, { x:-700, duration:.3, ease:'none', immediateRender:false }, 2.92 + d); });
+  sfx(2.94, 'air_whoosh', .8);
+}
+
+/* ───────── S2 3.02–5.62 · tree: trunk + canopy of works · «تستعرض فيه مهاراتك كمصمم» ───────── */
+{ const S = K[1];
+  sy(R(S, 518, 1640, 44, 190, C.ink, { zIndex:2, borderRadius:8 }), 3.0, .2);
+  sx(R(S, 96, 1826, 888, 8, C.ink, { borderRadius:4, zIndex:2 }), 3.0, .22, '50% 50%');
+  [[300,-1,44],[318,1,30],[742,-1,32],[760,1,46]].forEach(([x, d, s], i) => grow(leaf(S, x, 1828, s, d, -1, C.teal, 2), 3.2 + i*.05));
+  const blob = R(S, 56, 630, 968, 1050, C.teal, { borderRadius:220, zIndex:3 }); show(blob, 3.06);
+  tl.fromTo(blob, { scale:0 }, { scale:1, duration:.3, ease:'back.out(1.3)', transformOrigin:'50% 100%', immediateRender:false }, 3.06);
+  const W = take(14, tall, 1), cs = []; let n = 0;
+  [3,4,4,3].forEach((cnt, r) => { const x0 = 540 - (cnt*212 - 12)/2; for (let c = 0; c < cnt; c++) cs.push([card(S, W[n++], x0 + c*212, 664 + r*248, 200, 236, 'c'), r]); });
+  cs.sort((a, b) => b[1] - a[1]).forEach(([c], i) => { c.style.zIndex = 4; pop(c, 3.2 + i*.085, .5); if (i % 4 === 1) sfx(3.2 + i*.085, 'liquid_bloop', .4); });
+  /* text: a raindrop falls through each word and paints it top-to-bottom, leaving a ripple */
+  const T1 = text(S, [['تستعرض'],['فيه']], { size:126, cx:540, cy:250, max:860, z:7 }), T2 = text(S, [['مهاراتك', C.purple],['كمصمم']], { size:138, cx:540, cy:440, max:880, z:7 });
+  [[T1, 0, 3.2], [T1, 1, 3.74], [T2, 0, 3.98], [T2, 1, 4.66]].forEach(([T, i, t]) => { const w = T.ws[i], x = T.x + w.offsetLeft + w.offsetWidth/2, y0 = T.y, y1 = T.y + T.h;
+    show(w, t); tl.fromTo(w, { clipPath:'inset(-10% -10% 110% -10%)' }, { clipPath:'inset(-10% -10% -10% -10%)', duration:.2, ease:'none', immediateRender:false }, t);
+    const d = el(S,'box',{ left:x - 14, top:0, width:28, height:28, zIndex:8 }), dd = R(d, 0, 0, 28, 28, C.teal, { borderRadius:'0 50% 50% 50%' }); dd.style.transform = 'rotate(45deg)';
+    show(d, t - .16, t + .2); tl.fromTo(d, { y:y0 - 330 }, { y:y0, duration:.16, ease:'power1.in', immediateRender:false }, t - .16); tl.to(d, { y:y1 - 24, duration:.2, ease:'none' }, t);
+    const rg = el(S,'box',{ left:x - w.offsetWidth/2 - 20, top:y1 - 24, width:w.offsetWidth + 40, height:30, zIndex:6, border:'5px solid ' + C.teal, borderRadius:'50%' });
+    show(rg, t + .2, t + .52); tl.fromTo(rg, { scale:.1 }, { scale:1, duration:.32, ease:'power2.out', immediateRender:false }, t + .2); sfx(t + .18, 'liquid_bloop', .7); });
+}
+
+/* ───────── S3 5.16–6.86 · hanging vines (5 strips drop over the tree) · «مثل اللي تشوفه الآن» ───────── */
+{ const S = K[2]; S.style.zIndex = 30;
+  const OY = [0, 56, 14, 64, 28], W = take(15, tall, 2), cds = [], stems = [], lvs = [], strips = [];
+  for (let c = 0; c < 5; c++) { const g = el(S,'box',{ left:c*216, top:0, width:216, height:1920, background:C.mint }), t0 = 5.18 + (4 - c)*.03; let last;
+    for (let r = 0; r < 3; r++) { last = card(g, W[c*3 + r], 16, 118 + OY[c] + r*396, 184, 372, 't'); cds.push([last, r, c]);
+      if (r < 2) lvs.push(leaf(g, 108, 118 + OY[c] + r*396 + 384, 30, (r + c) % 2 ? 1 : -1, -1, C.teal, 1)); }
+    const ye = last._r.y + last._r.h + 44; stems.push(stemV(g, 108, -10, ye, 6, C.teal, 1));
+    lvs.push(leaf(g, 108, ye, 34, -1, 1, C.teal, 1), leaf(g, 108, ye - 16, 26, 1, 1, C.teal, 1));
+    show(g, t0); tl.fromTo(g, { y:-1920 }, { y:0, duration:.17, ease:'power3.out', immediateRender:false }, t0); strips.push(g); }
+  hooks.push(t => { const bg = t < 5.64 ? C.mint : 'transparent'; strips.forEach(g => { g.style.background = bg; }); });
+  sfx(5.18, 'heavy_whoosh', .7); sfx(5.38, 'soft_thump', .7);
+  /* text: buds on a branch split open into words */
+  const br = R(S, 96, 1496, 888, 8, C.ink, { borderRadius:4, zIndex:6 }); sx(br, 5.36, .16, '100% 50%');
+  const T = text(S, [['مثل'],['اللي'],['تشوفه'],['الآن', C.purple]], { size:114, cx:540, cy:1650, max:860, z:7 }), X = wordsX(T), tx = [];
+  [5.42, 5.66, 5.82, 6.17].forEach((t, i) => { const w = T.ws[i], bud = R(S, X[i] - 15, 1485, 30, 30, i === 3 ? C.purple : C.teal, { borderRadius:'50%', zIndex:7 }), st = R(S, X[i] - 2, 1504, 4, T.y + 26 - 1504, C.ink, { zIndex:5 });
+    pop(bud, t - .14, .2); sy(st, t - .04, .08, '50% 0%');
+    show(w, t); tl.fromTo(w, { clipPath:'inset(-10% 50% -10% 50%)' }, { clipPath:'inset(-10% -8% -10% -8%)', duration:.2, ease:'power2.out', immediateRender:false }, t);
+    const l1 = leaf(S, X[i] - 8, 1494, 28, -1, -1, C.teal, 6), l2 = leaf(S, X[i] + 8, 1494, 28, 1, -1, C.teal, 6); grow(l1, t); grow(l2, t + .03); tx.push(bud, st, l1, l2); sfx(t, 'mouse_click', .5); });
+  for (let k = 0; k < 6; k++) { const a = k*60*Math.PI/180, p = R(S, X[3] + 30*Math.cos(a) - 12, 1500 + 30*Math.sin(a) - 12, 24, 24, C.purple, { borderRadius:'50%', zIndex:6 }); grow(p, 6.2 + k*.02); tx.push(p); }
+  sfx(6.19, 'glass_bell', .5);
+  /* T3: everything shrinks back into the vines, which retract */
+  cds.forEach(([c, r, cc]) => out0(c, 6.6 + (2 - r)*.035 + cc*.008));
+  stems.forEach(s => tl.to(s, { scaleY:0, duration:.16, ease:'power2.in', transformOrigin:'50% 0%' }, 6.68)); lvs.forEach(l => out0(l, 6.62, .1));
+  T.ws.forEach((w, i) => tl.to(w, { scale:0, duration:.12, ease:'power2.in', transformOrigin:'50% 0%' }, 6.6 + i*.02)); tx.forEach(n => out0(n, 6.64, .1)); tl.to(br, { scaleX:0, duration:.14, ease:'power2.in' }, 6.7);
+  sfx(6.62, 'soft_swish', .6);
+}
+
+/* ───────── S4 6.6–8.62 · seedling pots on shelves · «وهذي مجرد بداية» ───────── */
+{ const S = K[3], B = grp(S), A = grp(S), W = take(17, tall, 2); let n = 0;
+  [6,5,6].forEach((cnt, r) => { const top = 770 + r*336; sx(R(B, 60, top + 314, 960, 6, C.ink, { borderRadius:3, zIndex:2 }), 6.62 + r*.05, .2, '50% 50%');
+    for (let c = 0; c < cnt; c++) { const x = 540 - cnt*80 + c*160 + 80, t = 6.66 + n*.056;
+      pop(pot(B, x, top + 264, 78, 50, C.ink, 4), t, .2, undefined, '50% 100%'); sy(stemV(B, x, top + 232, top + 268, 6, C.teal, 2), t + .05, .08);
+      pop(card(B, W[n++], x - 74, top, 148, 236), t + .1, .4, undefined, '50% 100%'); if (n % 4 === 1) sfx(t + .1, 'liquid_bloop', .4); } });
+  /* text: words push up out of a soil line */
+  const TA = text(clipG(A, 0, 60, 1080, 262, 5), [['وهذي'],['مجرد']], { size:128, cx:540, cy:232, max:800 }), TB = text(clipG(A, 0, 330, 1080, 310, 5), [['بداية']], { size:238, cx:540, cy:478, color:C.purple, max:800 });
+  sx(R(A, TA.x - 40, 322, TA.w + 80, 8, C.ink, { borderRadius:4, zIndex:6 }), 6.64, .2, '100% 50%'); sx(R(A, 96, 640, 888, 8, C.ink, { borderRadius:4, zIndex:6 }), 6.7, .22, '100% 50%');
+  [[TA, 0, 6.8, 322], [TA, 1, 7.4, 322], [TB, 0, 7.96, 640]].forEach(([T, i, t, ly]) => { const w = T.ws[i], x = T.x + w.offsetLeft + w.offsetWidth/2; show(w, t); tl.fromTo(w, { y:T.h + 40 }, { y:0, duration:.26, ease:'back.out(1.5)', immediateRender:false }, t); sfx(t, 'soft_thump', .6);
+    [-1, 1].forEach((d, k) => { const s = R(A, x + d*(w.offsetWidth/2 + 8 + 26*k) - 6, ly - 14, 12, 12, C.ink, { borderRadius:'50%', zIndex:7 }); show(s, t, t + .3); tl.fromTo(s, { y:0, x:0 }, { y:-50 - 22*k, x:d*26, duration:.16, ease:'power2.out', immediateRender:false }, t); tl.to(s, { y:8, duration:.14, ease:'power2.in' }, t + .16); }); });
+  [[150, 92, 46, 8.08], [936, 60, 34, 8.16]].forEach(([x, h, s, t]) => { sy(R(A, x - 3, 640 - h, 6, h + 2, C.teal, { zIndex:5, borderRadius:3 }), t, .1); grow(leaf(A, x, 646 - h, s, -1, -1, C.teal, 6), t + .06); grow(leaf(A, x, 646 - h, s, 1, -1, C.teal, 6), t + .09); });
+  sfx(8.1, 'glass_bell', .45);
+  /* T4: a cut line snips across, the two halves slide apart */
+  const cut = R(OV, 0, 712, 1080, 8, C.teal, { zIndex:3 }); show(cut, 8.34, 8.5); tl.fromTo(cut, { scaleX:0 }, { scaleX:1, duration:.09, ease:'none', transformOrigin:'0% 50%', immediateRender:false }, 8.34);
+  tl.to(A, { x:-1100, duration:.17, ease:'power2.in' }, 8.44); tl.to(B, { x:1100, duration:.17, ease:'power2.in' }, 8.44); sfx(8.36, 'scissors_snip', .9); sfx(8.46, 'soft_swish', .6);
+}
+
+/* ───────── S5 8.44–9.9 · fruit branches from both sides · «لنتائج متدربينا» ───────── */
+{ const S = K[4], W = take(12, tall, 1); let n = 0;
+  [[120,-1,0],[462,1,.14],[1116,-1,.07],[1458,1,.21]].forEach(([y, sd, dt]) => { const t0 = 8.48 + dt, x0 = sd < 0 ? 0 : 170;
+    sx(R(S, x0, y, 910, 10, C.teal, { borderRadius:5, zIndex:2 }), t0, .18, sd < 0 ? '0% 50%' : '100% 50%');
+    grow(leaf(S, sd < 0 ? 906 : 174, y + 5, 46, sd < 0 ? 1 : -1, -1, C.teal, 2), t0 + .16);
+    (sd < 0 ? [180, 440, 700] : [900, 640, 380]).forEach((x, c) => { const t = t0 + .08 + c*.07; sy(stemV(S, x, y + 4, y + 40, 5, C.teal, 2), t, .07, '50% 0%');
+      pop(card(S, W[n++], x - 100, y + 34, 200, 268, 't'), t + .05, .4, undefined, '50% 0%'); grow(leaf(S, x + (c % 2 ? -3 : 3), y + 8, 24, c % 2 ? -1 : 1, 1, C.teal, 2), t + .1); });
+    sfx(t0, 'paper_slide', .5); });
+  /* text: fruit-words swell from their stalks, then ripen from teal to their colour */
+  sx(R(S, 96, 822, 888, 6, C.ink, { borderRadius:3, zIndex:5 }), 8.5, .18, '100% 50%');
+  const T = text(S, [['لنتائج'],['متدربينا']], { size:134, cx:540, cy:968, max:880, z:7 }), X = wordsX(T);
+  [8.52, 9.07].forEach((t, i) => { const w = T.ws[i]; sy(R(S, X[i] - 2, 828, 4, T.y + 30 - 828, C.ink, { zIndex:6 }), t - .06, .08, '50% 0%'); grow(leaf(S, X[i] + 2, 852, 30, 1, -1, C.teal, 6), t + .1);
+    w.style.color = C.teal; show(w, t); tl.fromTo(w, { scale:0 }, { scale:1, duration:.28, ease:'back.out(1.7)', transformOrigin:'50% 0%', immediateRender:false }, t); tint(w, t + .2, i ? C.purple : C.ink, .14); sfx(t, 'rubber_boing', .5); });
+  /* T5: one giant leaf sweeps across and takes the scene with it */
+  const lf = el(OV,'box',{ left:-1260, top:-840, width:3600, height:3600, background:C.teal, borderRadius:'0 100% 0 100%', zIndex:5 }); gsap.set(lf, { rotation:45 }); show(lf, 9.68, 10.12);
+  tl.fromTo(lf, { x:2400 }, { x:0, duration:.18, ease:'power1.in', immediateRender:false }, 9.69); tl.to(lf, { x:-2400, duration:.18, ease:'power1.out' }, 9.93); sfx(9.69, 'air_whoosh', .8);
+}
+
+/* ───────── S6 9.9–12.22 · winding vine of works + pots + PRIME flower · «في معسكر المصمم المحترف PRIME» ───────── */
+{ const S = K[5], W = take(12, tall, 1), V = C.teal; let n = 0;
+  const r1 = R(S, 0, 1258, 904, 8, V, { zIndex:2 }), r2 = R(S, 180, 1538, 724, 8, V, { zIndex:2 }), r3 = R(S, 180, 1818, 900, 8, V, { zIndex:2 });
+  const t1 = el(S,'box',{ left:900, top:1258, width:144, height:288, zIndex:2, border:'8px solid ' + V, borderLeft:'none', borderRadius:'0 144px 144px 0' }), t2 = el(S,'box',{ left:36, top:1538, width:144, height:288, zIndex:2, border:'8px solid ' + V, borderRight:'none', borderRadius:'144px 0 0 144px' });
+  sx(r1, 9.76, .3, '0% 50%'); sx(r2, 10.16, .26, '100% 50%'); sx(r3, 10.52, .26, '0% 50%');
+  [[t1, 10.05], [t2, 10.41]].forEach(([t, at]) => { show(t, at); tl.fromTo(t, { clipPath:'inset(0% 0% 100% 0%)' }, { clipPath:'inset(0% 0% 0% 0%)', duration:.12, ease:'none', immediateRender:false }, at); });
+  [[1016, [125,345,565,785], 9.8, .09], [1296, [785,565,345,125], 10.2, .075], [1576, [295,515,735,955], 10.56, .075]].forEach(([y, xs, t0, dt]) => xs.forEach((x, c) => { const t = t0 + c*dt;
+    pop(card(S, W[n++], x - 105, y, 210, 240), t, .4, undefined, '50% 100%'); grow(leaf(S, x + 110, y + 243, 26, c % 2 ? 1 : -1, -1, V, 2), t + .08); if (c % 2 === 0 && t > 9.95) sfx(t, 'liquid_bloop', .4); }));
+  /* text: three pots hop along a shelf, each carrying its word */
+  sx(R(S, 96, 330, 888, 8, C.ink, { borderRadius:4, zIndex:3 }), 9.84, .2, '50% 50%');
+  const G = ['في معسكر', 'المصمم', 'المحترف']; let fs = 66; while (fs > 44 && G.reduce((a, s) => a + mw(s, fs) + 76, 0) + 36 > 888) fs -= 2;
+  let xr = 540 + (G.reduce((a, s) => a + mw(s, fs) + 76, 0) + 36)/2;
+  G.forEach((s, i) => { const w = mw(s, fs) + 76, g = el(S,'box',{ left:xr - w, top:196, width:w, height:134, zIndex:4 }), cxp = xr - w/2, t = [9.94, 10.48, 11.0][i]; xr -= w + 18;
+    R(g, 0, 0, w, 36, C.ink, { borderRadius:8 }); const b = R(g, 6, 34, w - 12, 100, C.ink); b.style.clipPath = 'polygon(0 0,100% 0,94% 100%,6% 100%)';
+    text(g, [[s]], { size:fs, color:C.white, cx:w/2, cy:70 });
+    show(g, t - .26); tl.fromTo(g, { x:260 }, { x:0, duration:.26, ease:'power1.out', immediateRender:false }, t - .26);
+    tl.fromTo(g, { y:0 }, { y:-80, duration:.13, ease:'power2.out', immediateRender:false }, t - .26); tl.to(g, { y:0, duration:.13, ease:'power2.in' }, t - .13);
+    sy(R(S, cxp - 3, 148, 6, 50, V, { borderRadius:3, zIndex:3 }), t + .04, .1); grow(leaf(S, cxp, 154, 30, -1, -1, V, 3), t + .1); grow(leaf(S, cxp, 154, 30, 1, -1, V, 3), t + .13);
+    sfx(t, 'soft_thump', .7); });
+  /* PRIME flower: bud → disc pops, petals open around it */
+  const FX = 540, FY = 690; sy(R(S, FX - 4, FY, 8, 300, V, { zIndex:2, borderRadius:4 }), 9.92, .24);
+  grow(leaf(S, FX, 900, 60, 1, -1, V, 2), 10.1); grow(leaf(S, FX, 850, 50, -1, -1, V, 2), 10.16);
+  const bud = R(S, FX - 60, FY - 60, 120, 120, V, { borderRadius:'50%', zIndex:4 }); pop(bud, 10.04, .2); [10.45, 10.91, 11.37].forEach(t => pulse(bud, t, 1.18));
+  for (let i = 0; i < 12; i++) { const w = el(S,'box',{ left:FX, top:FY, width:0, height:0, zIndex:4 }); gsap.set(w, { rotation:i*30 }); const p = R(w, 110, -52, 200, 104, V, { borderRadius:'50%' });
+    show(p, 11.6 + i*.022); tl.fromTo(p, { scale:0 }, { scale:1, duration:.24, ease:'back.out(1.6)', transformOrigin:'-110px 52px', immediateRender:false }, 11.6 + i*.022); }
+  const disc = el(S,'box',{ left:FX - 200, top:FY - 200, width:400, height:400, background:C.white, borderRadius:'50%', zIndex:6 }), TP = text(disc, [['PRIME']], { size:118, cx:200, cy:200, max:330, color:C.ink }); TP.d.style.direction = 'ltr';
+  pop(disc, 11.56, .2, 'back.out(1.5)'); sfx(11.58, 'soft_boom', .8); sfx(11.64, 'glass_bell', .6);
+  /* T6: a flower blooms over the whole frame, then closes onto the next scene */
+  const bw = el(OV,'box',{ left:FX, top:FY, width:0, height:0, zIndex:6 }); R(bw, -1500, -1500, 3000, 3000, C.purple, { borderRadius:'50%' });
+  for (let i = 0; i < 16; i++) { const w = el(bw,'box',{ width:0, height:0 }); gsap.set(w, { rotation:i*22.5 }); R(w, 1300, -330, 640, 660, C.purple, { borderRadius:'50%' }); }
+  show(bw, 12.0, 12.48); tl.fromTo(bw, { scale:0, rotation:0 }, { scale:1, rotation:40, duration:.2, ease:'power2.in', transformOrigin:'0 0', immediateRender:false }, 12.01); tl.to(bw, { scale:0, rotation:95, duration:.22, ease:'power2.out' }, 12.24);
+  sfx(12.0, 'heavy_whoosh', .8);
+}
+
+/* ───────── S7 12.22–14.18 · rising staircase of plants (1→5 works) · «بعد أسبوعين من التدريب» ───────── */
+{ const S = K[6], W = take(15, tall, 1); let n = 0;
+  [132, 336, 540, 744, 948].forEach((x, c) => { const cnt = c + 1, t0 = 12.12 + c*.14, top = 1794 - cnt*264;
+    pop(pot(S, x, 1786, 124, 70, C.ink, 5), 12.1 + c*.03, .3, undefined, '50% 100%'); sy(stemV(S, x, top + 30, 1790, 8, C.teal, 1), t0 - .04, .1 + cnt*.08);
+    for (let r = 0; r < cnt; r++) pop(card(S, W[n++], x - 95, 1794 - (r + 1)*264, 190, 250), t0 + r*.07, .4, undefined, '50% 100%');
+    grow(leaf(S, x, top + 2, 40, -1, -1, C.teal, 2), t0 + cnt*.07 + .04); grow(leaf(S, x, top + 2, 40, 1, -1, C.teal, 2), t0 + cnt*.07 + .07); if (c) sfx(t0, 'liquid_bloop', .45); });
+  /* text: plant markers plunge in from above */
+  [[[['بعد']], 104, 706, 192, 12.34, C.ink], [[['أسبوعين']], 170, 455, 452, 12.54, C.purple], [[['من'],['التدريب']], 98, 352, 790, 13.18, C.ink]].forEach(([ws, size, cx, cy, t, col]) => { const g = grp(S, { zIndex:7 }), T = text(g, ws, { size, cx, cy, color:col, max:560 });
+    R(g, T.x - 20, T.y + T.h - 6, T.w + 40, 10, C.ink, { borderRadius:5 }); R(g, cx - 6, T.y + T.h + 2, 12, 84, C.ink, { borderRadius:'0 0 6px 6px' });
+    show(g, t - .16); tl.fromTo(g, { y:-(cy + 260) }, { y:16, duration:.16, ease:'power2.in', immediateRender:false }, t - .16); tl.to(g, { y:0, duration:.12, ease:'back.out(3)' }, t); sfx(t, 'soft_thump', .8); });
+}
+
+/* ───────── S8 14.18–17.24 · two side vines + a stalk of words (hard cut in) · «الحق وسجل بالمتبقي من المعسكر الآن» ───────── */
+{ const S = K[7], L = grp(S), Rr = grp(S), W = take(12, tall, 1);
+  [[L, 46, 0], [Rr, 834, 1]].forEach(([g, x0, o]) => { stemV(g, x0 + 100, 60, 1870, 6, C.teal, 1);
+    for (let r = 0; r < 6; r++) { const t = 13.5 + (r*2 + o)*.11; pop(card(g, W[r*2 + o], x0, 100 + r*292, 200, 280, 'c'), t, .5);
+      if (r < 5) leaf(g, x0 + 100, 100 + r*292 + 292, 30, (r + o) % 2 ? 1 : -1, -1, C.teal, 1); if (t > 14.2 && r % 2) sfx(t, 'liquid_bloop', .4); } });
+  const st = R(S, 738, 150, 8, 1560, C.teal, { borderRadius:4, zIndex:3 }), G = clipG(S, 280, 0, 446, 1920, 5), YS = [330, 620, 900, 1160, 1460], TT = [14.14, 14.64, 14.96, 15.56, 16.32], f = y => (y + 70 - 150)/1560;
+  show(st, 13.9); tl.fromTo(st, { scaleY:0 }, { scaleY:f(YS[0]), duration:.2, ease:'power2.out', transformOrigin:'50% 0%', immediateRender:false }, 13.92);
+  YS.slice(1).forEach((y, i) => tl.to(st, { scaleY:i === 3 ? 1 : f(y), duration:.22, ease:'power2.out' }, TT[i + 1] - .2));
+  [[[['الحق']], 176, C.purple], [[['وسجل']], 156, C.ink], [[['بالمتبقي']], 112, C.ink], [[['من'],['المعسكر']], 88, C.ink], [[['الآن']], 176, C.purple]].forEach(([ws, size, col], i) => { const T = text(G, ws, { size, right:706, cy:YS[i], color:col, max:410 });
+    show(T.d, TT[i]); tl.fromTo(T.d, { x:T.w + 60 }, { x:0, duration:.22, ease:'power3.out', immediateRender:false }, TT[i]);
+    const lf = leaf(S, 742, YS[i] + 16, 56, 1, -1, C.teal, 3); grow(lf, TT[i] - .04); sfx(TT[i], i % 2 ? 'soft_swish' : 'soft_thump', .7);
+    tl.to(T.d, { x:T.w + 60, duration:.12, ease:'power2.in' }, 16.98 + i*.015); out0(lf, 17.0, .1); });
+  /* T8: the stalk retracts and the two vines part like curtains */
+  tl.to(st, { scaleY:0, duration:.14, ease:'power2.in' }, 17.02); tl.to(L, { x:-330, duration:.18, ease:'power2.in' }, 17.04); tl.to(Rr, { x:330, duration:.18, ease:'power2.in' }, 17.04); sfx(17.02, 'soft_swish', .6);
+}
+
+/* ───────── S9 17.06–19.32 · wheelbarrow rolls in with a pile of works · «وكل المحتوى السابق متاح لك» ───────── */
+{ const S = K[8], Bw = grp(S), W = take(15, tall, 1); let n = 0;
+  const tray = R(Bw, 140, 1440, 800, 184, C.ink, { zIndex:5 }); tray.style.clipPath = 'polygon(0 0,100% 0,91% 100%,9% 100%)';
+  R(Bw, 286, 1600, 18, 130, C.ink, { zIndex:4 }); R(Bw, 210, 1640, 170, 170, C.ink, { borderRadius:'50%', zIndex:6 });
+  const sp = el(Bw,'box',{ left:295, top:1725, width:0, height:0, zIndex:7 }); R(sp, -70, -5, 140, 10, C.teal, { borderRadius:5 }); R(sp, -5, -70, 10, 140, C.teal, { borderRadius:5 }); R(Bw, 273, 1703, 44, 44, C.white, { borderRadius:'50%', zIndex:8 });
+  R(Bw, 806, 1618, 18, 186, C.ink, { zIndex:4 }); R(Bw, 780, 1796, 70, 14, C.ink, { borderRadius:7, zIndex:4 });
+  const hd = R(Bw, 905, 1452, 300, 18, C.ink, { borderRadius:9, zIndex:4 }); gsap.set(hd, { rotation:-24, transformOrigin:'0% 50%' });
+  [5,4,3,2,1].forEach((cnt, r) => { for (let c = 0; c < cnt; c++) { const cd = card(Bw, W[n++], 540 - cnt*80 + c*160 + 5, 1440 - (r + 1)*208, 150, 200); if (r >= 2) { pop(cd, 17.66 + (n - 10)*.09, .4, undefined, '50% 100%'); if (n % 2) sfx(17.66 + (n - 10)*.09, 'paper_slap', .4); } } });
+  show(Bw, 17.06); tl.fromTo(Bw, { x:1160 }, { x:0, duration:.56, ease:'power3.out', immediateRender:false }, 17.06);
+  hooks.push(() => { sp.style.transform = `rotate(${gsap.getProperty(Bw, 'x')/85*57.3}deg)`; }); sfx(17.08, 'paper_slide', .7); sfx(17.52, 'soft_thump', .6);
+  /* text: a rake drags right-to-left and uncovers the line */
+  const T = text(S, [['وكل'],['المحتوى'],['السابق']], { size:106, cx:540, cy:250, max:860, z:7 }), rk = el(S,'box',{ left:0, top:T.y - 16, width:60, height:T.h + 32, zIndex:8 }), rp = { p:104, x:0 };
+  R(rk, 46, 0, 14, T.h + 32, C.ink, { borderRadius:7 }); for (let i = 0; i < 4; i++) R(rk, 6, 14 + i*(T.h - 8)/3, 44, 12, C.ink, { borderRadius:6 });
+  const fr = T.ws.map(w => (w.offsetLeft - 14)/T.w*100);
+  tl.to(rp, { p:fr[0], duration:.2, ease:'power2.out' }, 17.14); tl.to(rp, { p:fr[1], duration:.24, ease:'power2.out' }, 17.48); tl.to(rp, { p:-6, duration:.26, ease:'power2.out' }, 17.88); tl.to(rp, { x:-(T.x + 260), duration:.2, ease:'power2.in' }, 18.16);
+  show(rk, 17.1, 18.38); hooks.push(() => { T.d.style.clipPath = `inset(-20% -6% -20% ${rp.p}%)`; rk.style.transform = `translateX(${T.x + T.w*rp.p/100 - 46 + rp.x}px)`; });
+  [17.14, 17.48, 17.88].forEach(t => sfx(t, 'pen_stroke', .6));
+  const TT = text(Bw, [['متاح'],['لك']], { size:114, cx:540, cy:1530, color:C.white, max:560, z:6 });
+  [18.36, 18.76].forEach((t, i) => { show(TT.ws[i], t); tl.fromTo(TT.ws[i], { scale:.2 }, { scale:1, duration:.26, ease:'back.out(2.4)', immediateRender:false }, t); sfx(t, 'ink_stamp', .8); });
+  /* T9: the whole scene shrinks into a seed, which becomes the ruler */
+  tl.to(S, { scale:0, duration:.17, ease:'power2.in', transformOrigin:'464px 960px' }, 19.13);
+  const seed = R(OV, 446, 942, 36, 36, C.teal, { borderRadius:'50%', zIndex:4 }); show(seed, 19.26, 19.4); sfx(19.14, 'soft_swish', .6); sfx(19.3, 'liquid_bloop', .7);
+}
+
+/* ───────── S10 19.28–21.36 · measuring ruler, works snapped to its ticks · «بمتابعة دقيقة مع المدرب» ───────── */
+{ const S = K[9], W = take(14, tall, 2);
+  const ru = R(S, 450, 96, 28, 1728, C.teal, { borderRadius:14, zIndex:3 }); show(ru, 19.3); tl.fromTo(ru, { scaleY:.02 }, { scaleY:1, duration:.22, ease:'power3.out', immediateRender:false }, 19.3);
+  for (let i = 0; i <= 24; i++) { const y = 130 + i*68 - 2, mj = i % 5 === 0, t = 19.38 + Math.abs(i - 12)*.012; show(R(S, mj ? 426 : 438, y, mj ? 24 : 12, 4, C.ink, { zIndex:3 }), t); show(R(S, 478, y, mj ? 24 : 12, 4, C.ink, { zIndex:3 }), t); }
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 2; c++) { const t = 19.36 + (r*2 + c)*.06; pop(card(S, W[r*2 + c], 56 + c*190, 130 + r*340, 180, 322, 't'), t, .5, undefined, '100% 0%'); if (c === 0) sfx(t, 'ruler_tick', .5); }
+  [[520, 130], [750, 130], [520, 1490], [750, 1490]].forEach(([x, y], i) => pop(card(S, W[10 + i], x, y, 218, 300, 't'), 19.46 + i*.1, .5, undefined, '0% 0%'));
+  /* text: each line snaps in on a stepped slide, then a dimension line measures it */
+  [[[['بمتابعة']], 114, 640, 19.3, C.ink], [[['دقيقة']], 168, 900, 19.86, C.purple], [[['مع'],['المدرب']], 102, 1160, 20.34, C.ink]].forEach(([ws, size, cy, t, col]) => { const T = text(S, ws, { size, cx:752, cy, color:col, max:440, z:6 });
+    show(T.d, t); tl.fromTo(T.d, { x:240 }, { x:0, duration:.2, ease:'steps(4)', immediateRender:false }, t);
+    const g = el(S,'box',{ left:T.x - 8, top:T.y + T.h + 2, width:T.w + 16, height:26, zIndex:6 }); R(g, 0, 11, T.w + 16, 4, C.ink); R(g, 0, 0, 4, 26, C.ink); R(g, T.w + 12, 0, 4, 26, C.ink);
+    show(g, t + .22); tl.fromTo(g, { scaleX:0 }, { scaleX:1, duration:.16, ease:'power2.out', immediateRender:false }, t + .22); sfx(t, 'typewriter_key', .6); sfx(t + .24, 'ruler_tick', .5); });
+  /* T10: the ruler swells to fill the frame, then condenses into the sun */
+  const cv = R(OV, 0, 0, 1080, 1920, C.teal, { zIndex:7 }); show(cv, 21.12, 21.36);
+  tl.fromTo(cv, { clipPath:'inset(96px 602px 96px 450px round 14px)' }, { clipPath:'inset(0px 0px 0px 0px round 0px)', duration:.21, ease:'power2.in', immediateRender:false }, 21.13); sfx(21.12, 'heavy_whoosh', .8);
+}
+
+/* ───────── S11 21.36–22.98 · sun disc with the line inside + bouquet bursting from a pot · «استثمر في مستقبلك» ───────── */
+{ const S = K[10], SG = grp(S, { zIndex:2 }), W = take(14, tall, 1), SX = 540, SY = 372, PX = 540, PY = 1700;
+  const sun = R(SG, 0, 0, 1080, 1920, C.teal); sun.style.clipPath = `circle(2300px at ${SX}px ${SY}px)`;
+  tl.fromTo(sun, { clipPath:`circle(2300px at ${SX}px ${SY}px)` }, { clipPath:`circle(300px at ${SX}px ${SY}px)`, duration:.3, ease:'power3.out', immediateRender:false }, 21.36);
+  for (let i = 0; i < 12; i++) { const w = el(SG,'box',{ left:SX, top:SY, width:0, height:0 }); gsap.set(w, { rotation:i*30 + 15 }); const r = R(w, 322, -7, 52, 14, C.teal, { borderRadius:7 });
+    show(r, 21.62 + i*.02); tl.fromTo(r, { scaleX:0 }, { scaleX:1, duration:.16, ease:'back.out(2)', transformOrigin:'0% 50%', immediateRender:false }, 21.62 + i*.02); }
+  const T1 = text(SG, [['استثمر'],['في']], { size:96, cx:SX, cy:300, color:C.white, max:470, z:3 }), T2 = text(SG, [['مستقبلك']], { size:124, cx:SX, cy:446, color:C.ink, max:440, z:3 });
+  [[T1.ws[0], 21.36], [T1.ws[1], 21.9], [T2.ws[0], 22.1]].forEach(([w, t]) => { show(w, t); tl.fromTo(w, { scale:1.8 }, { scale:1, duration:.15, ease:'power3.in', immediateRender:false }, t); sfx(t + .14, 'paper_slap', .7); });
+  show(pot(S, PX, PY, 300, 150, C.ink, 6), 21.36, 22.86);
+  [160, 350, 540, 730, 920].forEach((x, i) => { const dx = x - PX, dy = 1010 - 1704, ln = R(S, PX, 1701, Math.hypot(dx, dy), 6, C.teal, { zIndex:1, borderRadius:3 }); gsap.set(ln, { rotation:Math.atan2(dy, dx)*180/Math.PI, transformOrigin:'0% 50%' });
+    show(ln, 21.4); tl.fromTo(ln, { scaleX:0 }, { scaleX:1, duration:.3, ease:'power2.out', immediateRender:false }, 21.4 + i*.02); tl.to(ln, { scaleX:0, duration:.14, ease:'power2.in' }, 22.76); });
+  const cs = []; let n = 0; [5,4,3,2].forEach((cnt, r) => { for (let c = 0; c < cnt; c++) cs.push([card(S, W[n++], 540 - cnt*95 + c*190 + 5, 800 + r*224, 180, 214, 'c'), r]); });
+  cs.sort((a, b) => b[1] - a[1]).forEach(([c], i) => { const r = c._r, dx = PX - (r.x + r.w/2), dy = PY - (r.y + r.h/2), t = 21.44 + i*.055; c.style.zIndex = 4; show(c, t);
+    tl.fromTo(c, { x:dx, y:dy, scale:.12 }, { x:0, y:0, scale:1, duration:.34, ease:'power3.out', immediateRender:false }, t);
+    tl.to(c, { x:dx, y:dy, scale:0, duration:.16, ease:'power2.in' }, 22.72 + (13 - i)*.006); if (i % 3 === 0) sfx(t, 'liquid_bloop', .45); });
+  /* T11: the bouquet is drawn back into the pot, the sun leaves, the pot stretches into the planter */
+  tl.to(SG, { y:-900, duration:.17, ease:'power2.in' }, 22.8); sfx(22.74, 'soft_swish', .7);
+}
+
+/* ───────── S12 22.86–end · planter with the logo, works re-bloom in 3 sets, offer + CTA · «بخصم البلاك فرايدي» ───────── */
+{ const S = K[11], W = take(18, tall, 3);
+  const bx = el(S,'box',{ left:40, top:1650, width:1000, height:200, zIndex:6 }); R(bx, 0, 0, 1000, 46, C.ink, { borderRadius:10 }); R(bx, 22, 40, 956, 160, C.ink, { borderRadius:'0 0 20px 20px' });
+  show(bx, 22.86); tl.fromTo(bx, { scaleX:.3 }, { scaleX:1, duration:.26, ease:'back.out(1.4)', immediateRender:false }, 22.86);
+  const lg = logo(S, 390, 1702, 300); lg.style.zIndex = 7; pop(lg, 23.08, .5); sfx(22.9, 'soft_boom', .7);
+  const T0 = [22.98, 24.84, 26.9, 99];
+  [130, 294, 458, 622, 786, 950].forEach((x, j) => { const top = j % 2 ? 1262 : 1196; sy(stemV(S, x, top + 240, 1656, 6, C.teal, 2), 22.9 + j*.03, .2);
+    grow(leaf(S, x, 1560 + (j % 3)*20, 34, j % 2 ? 1 : -1, -1, C.teal, 2), 23.1 + j*.04); grow(leaf(S, x, 1612 - (j % 2)*16, 26, j % 2 ? -1 : 1, -1, C.teal, 2), 23.16 + j*.04);
+    for (let s = 0; s < 3; s++) { const c = card(S, W[s*6 + j], x - 78, top, 156, 250), tin = T0[s] + j*.06, tout = T0[s + 1] + j*.06 - .12; pop(c, tin, .4, undefined, '50% 100%'); if (s < 2) { out0(c, tout, .1); c._v.t1 = tout + .1; } if (j % 3 === 0) sfx(tin, 'liquid_bloop', .4); } });
+  /* headline: words flip up off two branches (one from each side) */
+  sx(R(S, 96, 296, 984, 8, C.ink, { borderRadius:'4px 0 0 4px', zIndex:5 }), 22.84, .2, '100% 50%'); sx(R(S, 0, 524, 984, 8, C.ink, { borderRadius:'0 4px 4px 0', zIndex:5 }), 23.2, .2, '0% 50%');
+  const TH1 = text(S, [['بخصم']], { size:150, cx:540, cy:200, max:860, z:7 }), TH2 = text(S, [['البلاك', C.purple],['فرايدي', C.purple]], { size:150, cx:540, cy:428, max:860, z:7 });
+  [[TH1.ws[0], 22.86], [TH2.ws[0], 23.32], [TH2.ws[1], 23.72]].forEach(([w, t]) => { show(w, t); tl.fromTo(w, { scaleY:0 }, { scaleY:1, duration:.2, ease:'back.out(2.2)', transformOrigin:'50% 100%', immediateRender:false }, t); sfx(t, 'page_turn', .5); });
+  [[850, 304, 44, -1], [936, 304, 28, 1], [150, 300, 30, 1]].forEach(([x, y, s, d], i) => grow(leaf(S, x, y, s, d, 1, C.teal, 5), 23.1 + i*.08));
+  [[952, 540, 23.5, 4], [1012, 250, 23.62, 2]].forEach(([x, len, t, k]) => { sy(R(S, x - 3, 530, 6, len, C.teal, { borderRadius:3, zIndex:4 }), t, .36, '50% 0%');
+    for (let j = 0; j <= k; j++) grow(leaf(S, x, 530 + len*(j + .6)/(k + .6), 32 - (j % 2)*6, j % 2 ? 1 : -1, 1, C.teal, 4), t + .1 + j*.07); });
+  /* price: «من 2660» lowers on a string from the branch; shears snip it and the number rolls down to 1396 */
+  const PY = 706, PG = grp(clipG(S, 0, 530, 1080, 400, 6)), NUM = text(PG, [['1396']], { size:232, cx:600, cy:PY, color:C.mute, max:560 }), pv = { v:2660 };
+  NUM.d.style.direction = 'ltr'; NUM.d.style.width = NUM.w + 'px'; NUM.d.style.textAlign = 'center'; gsap.set(NUM.d, { scale:.62 });
+  const MN = text(PG, [['من']], { size:84, color:C.mute, left:600 + NUM.w*.31 + 26, cy:PY + 16 }), str = R(PG, 598, 530, 4, PY - NUM.h*.31 + 34 - 530, C.ink);
+  show(PG, 24.3); tl.fromTo(PG, { y:-360 }, { y:0, duration:.24, ease:'back.out(1.2)', immediateRender:false }, 24.3); sfx(24.32, 'paper_slide', .7);
+  hooks.push(() => { const s = String(Math.round(pv.v)); if (NUM.ws[0].textContent !== s) NUM.ws[0].textContent = s; });
+  tl.to(pv, { v:1396, duration:.44, ease:'power2.out' }, 25.3); tl.to(NUM.d, { scale:1, duration:.44, ease:'back.out(1.6)' }, 25.3); tint(NUM.d, 25.3, C.purple, .3);
+  tl.to(MN.d, { scale:0, duration:.12, ease:'power2.in' }, 25.28); tl.to(str, { scaleY:0, duration:.12, ease:'power2.in', transformOrigin:'50% 0%' }, 25.28);
+  const sh = el(S,'box',{ left:270, top:PY, width:0, height:0, zIndex:8 }), shi = el(sh,'box',{ width:0, height:0 }); gsap.set(shi, { scale:1.4, transformOrigin:'0 0' });
+  const bl = [1, -1].map(d => { const a = el(shi,'box',{ width:0, height:0 }); R(a, -24, -9, 176, 18, C.ink, { borderRadius:'9px 2px 2px 9px' }); el(a,'box',{ left:-104, top:d > 0 ? 2 : -74, width:72, height:72, border:'14px solid ' + C.teal, borderRadius:'50%' }); gsap.set(a, { rotation:d*22 }); return [a, d]; });
+  show(sh, 25.0, 25.62); tl.fromTo(sh, { x:-620 }, { x:0, duration:.18, ease:'power2.out', immediateRender:false }, 25.03); tl.to(sh, { x:-620, duration:.18, ease:'power2.in' }, 25.42);
+  bl.forEach(([a, d]) => { tl.to(a, { rotation:0, duration:.06, ease:'power2.in' }, 25.22); tl.to(a, { rotation:d*16, duration:.08, ease:'power1.out' }, 25.32); }); sfx(25.24, 'scissors_snip', 1);
+  const RY = text(S, [['ريال']], { size:88, right:600 - NUM.w/2 - 22, cy:PY + 36, z:7 }); show(RY.d, 25.74); tl.fromTo(RY.d, { scale:.3 }, { scale:1, duration:.22, ease:'back.out(2)', immediateRender:false }, 25.74);
+  [[600 - NUM.w/2 + 6, -1], [600 + NUM.w/2 - 6, 1]].forEach(([x, d]) => { grow(leaf(S, x, PY - 96, 52, d, -1, C.teal, 6), 25.76); grow(leaf(S, x, PY - 88, 34, d, 1, C.teal, 6), 25.82); });
+  sfx(25.72, 'soft_boom', .8); sfx(25.74, 'glass_bell', .7);
+  /* duration line: words switch on, one per beat */
+  const TD = text(S, [['لمدة'],['يومين', C.purple],['فقط']], { size:88, cx:540, cy:918, max:800, z:7 }); [26.19, 26.42, 26.65].forEach((t, i) => { show(TD.ws[i], t); sfx(t, 'typewriter_key', .6); });
+  /* CTA: an arrow signpost grows off its stake */
+  const pw = mw('سجل الآن', 100) + 170, plate = el(S,'box',{ left:830 - pw, top:1016, width:pw, height:140, background:C.teal, zIndex:7 }); plate.style.clipPath = 'polygon(0 50%,70px 0,100% 0,100% 100%,70px 100%)';
+  sy(R(S, 778, 1000, 16, 660, C.ink, { zIndex:1, borderRadius:8 }), 27.0, .14);
+  show(plate, 27.1); tl.fromTo(plate, { scaleX:0 }, { scaleX:1, duration:.2, ease:'back.out(1.5)', transformOrigin:'100% 50%', immediateRender:false }, 27.1);
+  const CT = text(S, [['سجل'],['الآن']], { size:100, cx:830 - pw/2 + 28, cy:1086, color:C.white, z:8 }); pop(CT.d, 27.22, .5); sfx(27.1, 'paper_slap', .8); sfx(27.24, 'glass_bell', .6);
+  [27.58, 28.05, 28.51, 28.97].forEach(t => { pulse(plate, t, 1.05); pulse(CT.d, t, 1.05); });
+}
+
+function render(t){ K.forEach((c,i) => { c.style.display = (t >= SW[i][0] && t < SW[i][1]) ? 'block' : 'none'; }); for (const v of vis) v.node.style.visibility = (t >= v.t0 && t < v.t1) ? 'visible' : 'hidden'; for (const h of hooks) h(t); }
+window.__seek = t => { const u = Math.min(Math.max(t, 0), DUR - .001); tl.time(u + PRE, false); render(u); };
+await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+tl.time(DUR + PRE + .9, false); tl.time(0, false);
+window.__used = used; window.__ban = BAN; window.__seek(0); window.__ready = true;
+})();
+</script></body></html>
