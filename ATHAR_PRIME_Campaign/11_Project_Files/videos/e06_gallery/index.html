@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ATHAR PRIME — e06 «المعرض» (female voice, script 2)</title>
+<link rel="stylesheet" href="../../shared/base.css"><style>
+  html,body,#stage{background:#3D1A6E}
+  .box{position:absolute;left:0;top:0;box-sizing:border-box}
+  .room{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+  .fr{position:absolute;left:0;top:0;background:#fff;overflow:hidden;box-shadow:0 0 0 3px #3D1A6E,9px 11px 0 0 rgba(61,26,110,.13)}
+  .fr img,.wn img{position:absolute;max-width:none}
+  .tx{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;font-weight:900;color:#3D1A6E}
+  .tx .w{display:inline-block}
+  .fx{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;box-sizing:border-box;line-height:1.3;font-weight:900}
+</style></head><body><div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script><script src="../../shared/vendor/CustomEase.min.js"></script>
+<script src="../../shared/dense_works.js"></script>
+<script>
+/* ATHAR PRIME — e06 «المعرض»: second script, female voice, 26.5 s. The film is an exhibition: every sentence is a room with its own wall,
+   the work hangs still in white-matted frames at its true proportions, and each room is entered a different way.
+   No layout, text entrance or transition from e01–e05 is reused. All text stays 96 px clear of the frame. */
+(async function(){
+gsap.registerPlugin(CustomEase);
+await Promise.all([200,400,500,600,700,800,900].map(w => document.fonts.load(`${w} 40px Cairo`, 'أثر 123')));
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', white:'#FFFFFF', lav:'#EDE7F6', mint:'#E0F7F5', track:'#D6CCE9', dim:'#B9AED3' };
+window.DURATION = 26.5; window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
+const stage = document.querySelector('#stage'), DW = window.DW, N = DW.length, FL = 1790;   // FL = the floor line of every room
+const tl = gsap.timeline({ paused:true }), hooks = [], vis = [];
+const px = o => { const r = {}; for (const k in o) r[k] = (typeof o[k] === 'number' && !/^(zIndex|opacity|fontWeight|lineHeight|flex)$/.test(k)) ? o[k] + 'px' : o[k]; return r; };
+const el = (parent, cls, css) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) Object.assign(d.style, px(css)); parent.appendChild(d); return d; };
+const mkImg = i => { const im = new Image(); im.src = `../../shared/works_s/${DW[i][0]}.jpg`; return im; };
+const AR = i => DW[i][1];
+const show = (node, t0, t1=99) => { vis.push({ node, t0, t1 }); return node; };
+const ORDER = [...Array(N)].map((_,k) => (13 + 23*k) % N), used = new Array(N).fill(0);
+function take(n){ const out = []; for (let k = 0; k < n; k++) { let best = -1; for (const strict of [1,0]) { if (best >= 0) break; for (const i of ORDER) { if (strict && out.includes(i)) continue; if (best < 0 || used[i] < used[best]) best = i; } } used[best]++; out.push(best); } return out; }
+/* a work hung whole (never cropped) in a white-matted frame, centred in its cell */
+function frame(parent, wi, x, y, cw, ch, m=8, bare){ const w = Math.min(cw - 2*m, (ch - 2*m)*AR(wi)), h = w/AR(wi), fw = w + 2*m, fh = h + 2*m, fx = x + (cw - fw)/2, fy = y + (ch - fh)/2,
+  n = el(parent, bare ? 'wn box' : 'fr', { left:fx, top:fy, width:fw, height:fh }), im = mkImg(wi); Object.assign(im.style, px({ left:m, top:m, width:w, height:h })); n.appendChild(im); n._r = { x:fx, y:fy, w:fw, h:fh }; return n; }
+function text(parent, words, o){ const d = el(parent,'tx',{ fontSize:o.size, fontWeight:o.weight || 900, color:o.color || C.ink });
+  const ws = words.map((w,i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w[0]; if (w[1]) s.style.color = w[1]; d.appendChild(s); if (i < words.length-1) d.appendChild(document.createTextNode(' ')); return s; });
+  if (o.max && d.offsetWidth > o.max) d.style.fontSize = Math.floor(o.size*o.max/d.offsetWidth) + 'px';
+  const pb = document.createElement('span'); pb.style.cssText = 'display:inline-block;width:0;height:0'; d.appendChild(pb); const base = pb.offsetTop; d.removeChild(pb);
+  const W = d.offsetWidth, H = d.offsetHeight, x = o.cx != null ? o.cx - W/2 : (o.right != null ? o.right - W : o.left), y = o.cy - H/2;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; return { d, ws, x, y, w:W, h:H, base:y + base }; }
+
+/* ---------- the building: ten rooms, one lighting track ---------- */
+const RT = [0, 1.96, 4.70, 6.95, 9.44, 11.70, 13.96, 16.95, 19.20, 21.70];
+const PAL = { w:[C.white, C.lav, C.track], l:[C.lav, C.track, C.dim], m:[C.mint, '#C4ECE8', '#9ADBD5'] };
+const rooms = ['w','l','w','m','l','w','l','m','w','l'].map((k,i) => { const p = PAL[k], r = el(stage,'room',{ zIndex:10 + 2*i, background:p[0] });
+  el(r,'box',{ width:1080, height:130, top:FL, background:p[1] }); el(r,'box',{ width:1080, height:6, top:FL, background:p[2] }); return r; });
+const RW = [[0,1.97],[1.97,4.82],[4.58,6.97],[6.96,9.70],[9.26,11.90],[11.52,13.98],[13.97,17.0],[16.8,19.70],[19.66,21.70],[21.70,99]];   // rooms are switched with display, so nothing shown inside a closed room can leak through
+el(stage,'box',{ width:1080, height:6, top:56, background:C.ink, zIndex:120 });
+[204, 540, 876].forEach(x => { el(stage,'box',{ width:44, height:26, left:x - 22, top:62, background:C.ink, borderRadius:'0 0 6px 6px', zIndex:120 }); el(stage,'box',{ width:28, height:5, left:x - 14, top:86, background:C.teal, borderRadius:3, zIndex:120 }); });
+
+/* =====================================================================================================
+   room 1 — opening night: sixteen frames, the lower two rows still under dust sheets that drop away.
+        the line is printed on a banner that unrolls from the lighting track in two pulls
+   ===================================================================================================== */
+{ const r = rooms[0], ws = take(16), U = { h:46 };
+  [262, 815].forEach(x => el(r,'box',{ width:3, height:40, left:x, top:60, background:C.ink }));
+  const bn = el(r,'box',{ width:660, height:46, left:210, top:96, background:C.ink, overflow:'hidden' }), rod = el(r,'box',{ width:692, height:16, left:194, top:136, background:C.teal, borderRadius:8 });
+  text(bn, [['لو'],['بدأت'],['معنا']], { size:58, weight:700, color:C.track, cx:330, cy:76 });
+  text(bn, [['قبل'],['أسبوعين']], { size:112, color:C.white, cx:330, cy:226, max:572 });
+  tl.to(U, { h:140, duration:.3, ease:'power2.out' }, 0).to(U, { h:330, duration:.32, ease:'back.out(1.5)' }, .86);
+  hooks.push(() => { bn.style.height = U.h + 'px'; rod.style.top = (90 + U.h) + 'px'; });
+  sfx(.02,'soft_swish',.35); sfx(.86,'paper_slide',.45); sfx(1.08,'soft_thump',.4);
+  ws.forEach((w,i) => { const c = i % 4, rw = i >> 2, f = frame(r, w, 56 + (3 - c)*247, 470 + rw*330, 227, 310);
+    if (rw >= 2) { const cv = el(f,'box',{ width:f._r.w, height:f._r.h, background:C.lav }); el(cv,'box',{ width:f._r.w, height:4, top:f._r.h*.34, background:C.track });
+      tl.to(cv, { y:f._r.h + 4, duration:.24, ease:'power2.in' }, .1 + (rw - 2)*.3 + c*.06); } });
+  sfx(.1,'paper_slide',.3); sfx(.4,'paper_slide',.3); }
+
+/* =====================================================================================================
+   room 2 — three columns of light from the track, three frames in each.
+        the words are lowered from the track on cords · the key phrase is a sign that is switched on
+   ===================================================================================================== */
+{ const r = rooms[1], ws = take(9), CXS = [876, 540, 204];
+  CXS.forEach((x,k) => { show(el(r,'box',{ width:1080, height:1920, background:C.white, clipPath:`polygon(${x-30}px 86px, ${x+30}px 86px, ${x+158}px 132px, ${x+158}px ${FL}px, ${x-158}px ${FL}px, ${x-158}px 132px)` }), 2.0 + k*.1); sfx(2.0 + k*.1,'ui_tick',.25); });
+  const L = text(r, [['كان'],['ممكن'],['تكون'],['هالتصاميم']], { size:60, weight:800, cx:540, cy:186 }), WT = [2.0, 2.2, 2.64, 2.84];
+  L.ws.forEach((s,i) => { const xc = L.x + s.offsetLeft + s.offsetWidth/2, cord = el(r,'box',{ width:3, height:0, left:xc - 1.5, top:62, background:C.ink }); show(s, WT[i]); show(cord, WT[i]);
+    tl.fromTo(s, { y:-150 }, { y:0, duration:.32, ease:'power3.out', immediateRender:false }, WT[i]);
+    hooks.push(() => { cord.style.height = Math.max(0, L.y + 16 - 62 + gsap.getProperty(s,'y')) + 'px'; }); });
+  ws.forEach((w,i) => frame(r, w, CXS[i % 3] - 150, [245, 845, 1260][Math.floor(i/3)], 300, 400));
+  el(r,'box',{ width:180, height:8, left:450, top:640, background:C.ink, borderRadius:4 }); el(r,'box',{ width:8, height:14, left:536, top:646, background:C.ink });
+  const sg = el(r,'fx',{ width:620, height:170, left:230, top:660, border:'5px solid #CFC4E6', color:'#CFC4E6', fontSize:104, borderRadius:10, background:C.lav }); sg.textContent = 'من تنفيذك';
+  const lit = el(r,'fx',{ width:620, height:170, left:230, top:660, background:C.teal, color:C.white, fontSize:104, borderRadius:10 }); lit.textContent = 'من تنفيذك';
+  hooks.push(t => { lit.style.visibility = ((t >= 3.48 && t < 3.54) || t >= 3.6) ? 'visible' : 'hidden'; });
+  tl.fromTo(lit, { scale:1.1 }, { scale:1, duration:.22, ease:'back.out(2)', immediateRender:false }, 3.6); sfx(3.48,'ui_tick',.4); sfx(3.6,'glass_bell',.4); }
+
+/* =====================================================================================================
+   room 3 — the title wall: ten frames above the lettering, ten below.
+        the headline is set stretched with kashidas and tightens, step by step, to its natural width
+   ===================================================================================================== */
+{ const r = rooms[2], ws = take(20);
+  ws.forEach((w,i) => frame(r, w, 48 + (4 - i % 5)*199.75, [112, 412, 1124, 1424][Math.floor(i/5)], 185, 288));
+  text(r, [['كل'],['اللي'],['تشوفه']], { size:54, weight:700, color:C.mute, cx:540, cy:752 });
+  const KS = { f:1 }, lines = [['تطبيق','ات',C.ink,876],['متدربي','ن',C.teal,1026]].map(([a,b,col,cy]) => { const d = el(r,'tx',{ fontSize:124, color:col }), tab = [];
+    for (let n = 0; n <= 12; n++) { d.textContent = a + 'ـ'.repeat(n) + b; if (n && d.offsetWidth > 888) break; tab.push({ s:d.textContent, w:d.offsetWidth, h:d.offsetHeight }); } show(d, 5.12); return { d, tab, cy, cur:-1 }; });
+  tl.to(KS, { f:0, duration:.56, ease:'steps(7)' }, 5.68); sfx(5.68,'soft_swish',.35);
+  hooks.push(() => { for (const L of lines) { const n = Math.round(KS.f*(L.tab.length - 1)); if (n !== L.cur) { L.cur = n; L.d.textContent = L.tab[n].s; L.d.style.left = (540 - L.tab[n].w/2) + 'px'; L.d.style.top = (L.cy - L.tab[n].h/2) + 'px'; } } }); }
+
+/* =====================================================================================================
+   room 4 — the camp's name on a dark header sign; four free-standing partitions of two heights carry the work.
+        a beam of light crosses the sign and each word stays lit behind it
+   ===================================================================================================== */
+{ const r = rooms[3], ws = take(14); let wi = 0;
+  const pq = el(r,'box',{ width:888, height:270, left:96, top:116, background:C.ink, borderRadius:10, overflow:'hidden' }), beam = el(pq,'box',{ width:200, height:200, borderRadius:'50%', background:'#5B3391' });
+  const W1 = [['معسكر'],['المصمم'],['المحترف']], d1 = text(pq, W1, { size:62, weight:800, color:'#8E76B8', cx:444, cy:84 }), l1 = text(pq, W1, { size:62, weight:800, color:C.white, cx:444, cy:84 });
+  const LW = 176, LH = LW*525/1200, t2 = text(pq, [['برايم']], { size:108, color:'#8E76B8', left:0, cy:186 }), gl = 444 - (t2.w + 36 + LW)/2, x2 = gl + LW + 36, l2 = text(pq, [['برايم']], { size:108, color:C.teal, left:x2, cy:186 }); t2.d.style.left = x2 + 'px';
+  const lg = new Image(); lg.src = '../../shared/brand/logo-white.png'; Object.assign(lg.style, px({ position:'absolute', left:gl, top:186 - LH/2, width:LW })); pq.appendChild(lg);
+  const edge = i => d1.x + d1.ws[i].offsetLeft - 8, S = { x1:d1.x + d1.w + 8, x2:x2 + t2.w + 8, bx:d1.x + d1.w + 60, by:84 };
+  tl.to(S, { x1:edge(0), bx:edge(0), duration:.48, ease:'power1.inOut' }, 7.02).to(S, { x1:edge(1), bx:edge(1), duration:.4, ease:'power1.inOut' }, 7.62).to(S, { x1:edge(2), bx:edge(2), duration:.5, ease:'power1.inOut' }, 8.06)
+    .to(S, { bx:x2 + t2.w + 8, by:186, duration:.12, ease:'power2.inOut' }, 8.58).to(S, { x2:x2 - 8, bx:x2 - 8, duration:.28, ease:'power1.inOut' }, 8.72);
+  show(beam, 6.9, 9.02); sfx(7.02,'soft_swish',.3); sfx(8.74,'glass_bell',.35);
+  hooks.push(() => { l1.d.style.clipPath = `inset(0px 0px 0px ${Math.max(0, S.x1 - l1.x).toFixed(1)}px)`; l2.d.style.clipPath = `inset(0px 0px 0px ${Math.max(0, S.x2 - x2).toFixed(1)}px)`; beam.style.transform = `translate(${(S.bx - 100).toFixed(1)}px,${(S.by - 100).toFixed(1)}px)`; });
+  [798, 546, 294, 42].forEach((x,k) => { const n = k % 2 ? 3 : 4, top = k % 2 ? 740 : 430, pad = k % 2 ? 21 : 14;
+    el(r,'box',{ width:240, height:1740 - top, left:x, top, background:C.white, borderRadius:6, boxShadow:'0 0 0 3px #9ADBD5' }); [30, 196].forEach(dx => el(r,'box',{ width:14, height:FL - 1740, left:x + dx, top:1740, background:C.ink }));
+    for (let j = 0; j < n; j++) frame(r, ws[wi++], x + 12, top + pad + j*324, 216, 310); }); }
+
+/* =====================================================================================================
+   room 5 — a doorway: eight frames beside the sign, six beside the door, and a further room through it.
+        the line opens outwards from a wayfinding arrow · the door slides back and the phrase is on the far wall
+   ===================================================================================================== */
+{ const r = rooms[4], ws = take(14), mini = take(6), DH = FL - 906; let wi = 0; r.style.transformOrigin = '540px 1340px';
+  const T = text(r, [['لسّا'],['عندك'],['فرصة', C.teal]], { size:98, cx:540, cy:226 }), CP = { p:0 };
+  tl.to(CP, { p:1, duration:.34, ease:'power2.out' }, 9.78); hooks.push(() => { const c = (1 - CP.p)*T.w/2; T.d.style.clipPath = CP.p >= 1 ? 'none' : `inset(0px ${c.toFixed(1)}px 0px ${c.toFixed(1)}px)`; });
+  show(el(r,'box',{ width:24, height:24, left:528, top:306, borderRadius:'50%', background:C.teal }), 9.78);
+  const shaft = el(r,'box',{ width:10, height:520, left:535, top:320, background:C.teal, transformOrigin:'50% 0%' }), head = el(r,'box',{ width:64, height:50, left:508, top:834, background:C.teal, clipPath:'polygon(0 0, 100% 0, 50% 100%)' });
+  tl.fromTo(shaft, { scaleY:0 }, { scaleY:1, duration:.28, ease:'power2.inOut' }, 10.04); show(head, 10.3); tl.fromTo(head, { scale:1.7 }, { scale:1, duration:.16, ease:'power2.out', immediateRender:false }, 10.3); sfx(10.04,'soft_swish',.3); sfx(10.3,'ui_tick',.35);
+  [828, 614, 262, 48].forEach(x => [330, 606].forEach(y => frame(r, ws[wi++], x, y, 204, 262)));
+  [780, 48].forEach(x => [906, 1196, 1486].forEach(y => frame(r, ws[wi++], x, y, 252, 280)));
+  const dw = el(r,'box',{ width:420, height:DH, left:330, top:906, background:C.white, borderRadius:'210px 210px 0 0', overflow:'hidden', boxShadow:`0 0 0 9px ${C.ink}` });
+  el(dw,'box',{ width:420, height:96, top:DH - 96, background:C.lav }); el(dw,'box',{ width:420, height:5, top:DH - 96, background:C.track });
+  text(dw, [['تكمّل'],['معاهم']], { size:66, color:C.teal, cx:210, cy:262, max:344 });
+  mini.forEach((w,i) => frame(dw, w, 40 + (2 - i % 3)*116, 350 + Math.floor(i/3)*200, 108, 186, 5));
+  const leaf = el(dw,'box',{ width:420, height:DH, background:C.purple }); el(leaf,'box',{ width:16, height:90, left:46, top:400, borderRadius:8, background:C.teal });
+  tl.to(leaf, { x:-430, duration:.4, ease:'power2.inOut' }, 10.34); sfx(10.34,'paper_slide',.5); }
+
+/* =====================================================================================================
+   room 6 — two and a half plinths stand for the two and a half months; three different hangs above them.
+        the figure draws itself in outline, then fills · the caption is a plaque fastened with four screws
+   ===================================================================================================== */
+{ const r = rooms[5], ws = take(14); let wi = 0;
+  const sv = el(r,'box',{ width:1080, height:330, top:96 }); sv.innerHTML = `<svg width="1080" height="330" style="overflow:visible"><text x="540" y="196" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="132" fill="${C.teal}" fill-opacity="0" stroke="${C.teal}" stroke-width="4" stroke-linejoin="round" stroke-dasharray="1500 1500" stroke-dashoffset="1500">بشهرين ونص</text></svg>`;
+  const st = sv.querySelector('text'); tl.to(st, { attr:{ 'stroke-dashoffset':0 }, duration:.62, ease:'power1.inOut' }, 11.72).to(st, { attr:{ 'fill-opacity':1 }, duration:.1 }, 12.26); sfx(11.74,'pen_stroke',.35);
+  const cp = el(r,'fx',{ height:104, top:352, padding:'0 46px', background:C.ink, color:C.white, fontSize:54, fontWeight:800, borderRadius:8 }); cp.textContent = 'من التدريب المكثّف'; const cw = cp.offsetWidth; cp.style.left = (540 - cw/2) + 'px'; show(cp, 12.52);
+  tl.fromTo(cp, { scale:1.08 }, { scale:1, duration:.16, ease:'power2.out', immediateRender:false }, 12.52);
+  [[14,14],[cw - 28,14],[14,76],[cw - 28,76]].forEach(([x,y],i) => { const s = el(cp,'box',{ width:14, height:14, left:x, top:y, borderRadius:'50%', background:C.teal }); show(s, 12.62 + i*.08); tl.fromTo(s, { scale:2.2 }, { scale:1, duration:.1, immediateRender:false }, 12.62 + i*.08); }); sfx(12.62,'ui_tick',.3); sfx(12.78,'ui_tick',.3);
+  [[712,330],[384,330],[56,165]].forEach(([x,h],k) => { const p = el(r,'box',{ width:312, height:h, left:x, top:FL - h, background:C.teal, transformOrigin:'50% 100%' }); tl.fromTo(p, { scaleY:0 }, { scaleY:1, duration:.4, ease:'power3.out' }, 11.8 + k*.14); sfx(11.8 + k*.14,'soft_thump',.3); });
+  for (let j = 0; j < 3; j++) frame(r, ws[wi++], 712, 480 + j*324, 312, 312);
+  for (let j = 0; j < 4; j++) for (let c = 0; c < 2; c++) frame(r, ws[wi++], 546 - c*162, 480 + j*243, 150, 231);
+  for (let j = 0; j < 3; j++) frame(r, ws[wi++], 56, 480 + j*379, 312, 367); }
+
+/* =====================================================================================================
+   room 7 — the screening room: three strips of film drift slowly past, a frame of work in every cell.
+        the key word is on the film itself: the gate advances a frame on each beat until the word lands
+   ===================================================================================================== */
+const WINS = [];
+{ const r = rooms[6], ws = take(21); let wi = 0;
+  text(r, [['وكل'],['المحتوى'],['السابق'],['تقدر'],['تشوفه']], { size:54, weight:800, cx:540, cy:168, max:880 });
+  const gate = el(r,'box',{ width:480, height:196, left:300, top:240, background:C.white, borderRadius:10, overflow:'hidden', boxShadow:`0 0 0 6px ${C.ink}` }), strip = el(gate,'box'), GS = { k:0 };
+  for (let k = 0; k < 5; k++) { const f = el(strip,'fx',{ width:480, height:196, top:-k*202, fontSize:112, color:C.teal }); el(strip,'box',{ width:480, height:6, top:-k*202 - 6, background:C.ink });
+    if (k < 4) f.innerHTML = `<svg width="150" height="150" viewBox="0 0 150 150" fill="none" stroke="${k % 2 ? C.teal : C.track}" stroke-width="6"><circle cx="75" cy="75" r="50"/><path d="M75 5V145M5 75H145"/></svg>`; else f.textContent = 'مسجّل';
+    for (let j = 0; j < 3; j++) [14, 444].forEach(x => el(strip,'box',{ width:22, height:32, left:x, top:-k*202 + 22 + j*60, borderRadius:5, background:C.lav })); }
+  [14.45, 14.95, 15.45, 16.12].forEach((t,i) => { tl.to(GS, { k:i + 1, duration:.09, ease:'power2.inOut' }, t); sfx(t, i < 3 ? 'typewriter_key' : 'ruler_tick', i < 3 ? .3 : .45); });
+  hooks.push(() => { strip.style.transform = `translateY(${(GS.k*202).toFixed(1)}px)`; });
+  [500, 922, 1344].forEach((y,s) => { const band = el(r,'box',{ width:1080, height:400, top:y, background:C.ink, overflow:'hidden' }), mv = el(band,'box'), dir = s % 2 ? 1 : -1;
+    for (let k = 0; k < 7; k++) { const x = -208 + k*216; el(mv,'box',{ width:200, height:312, left:x, top:44, background:C.white, borderRadius:4 }); frame(mv, ws[wi++], x, 44, 200, 312, 6, true); if (k >= 1 && k <= 4) WINS.push({ x:x + dir*16*2.84, y:y + 44, w:200, h:312 }); }
+    for (let h = 0; h < 36; h++) [12, 372].forEach(ty => el(mv,'box',{ width:24, height:16, left:-216 + h*43.2 + 10, top:ty, borderRadius:4, background:C.lav }));
+    hooks.push(t => { mv.style.transform = `translateX(${(dir*16*Math.max(0, t - RT[6])).toFixed(2)}px)`; }); }); }
+
+/* =====================================================================================================
+   room 8 — ten frames in a staggered hang; a focus bracket visits each one and leaves a tick on its corner.
+        the words arrive out of line, a guide is drawn, and they snap onto it
+   ===================================================================================================== */
+const R7F = [];
+{ const r = rooms[7], ws = take(10), F7 = el(r,'box'); let wi = 0;
+  [[876,540,204],[708,372],[876,540,204],[708,372]].forEach((row,j) => row.forEach(cx => R7F.push(frame(F7, ws[wi++], cx - 150, 430 + j*336, 300, 322)._r)));
+  tl.fromTo(r, { opacity:0 }, { opacity:1, duration:.16 }, 16.8).fromTo(F7, { opacity:0 }, { opacity:1, duration:.14 }, 17.04);
+  const L1 = text(r, [['مع'],['متابعة'],['دقيقة', C.teal]], { size:96, cx:540, cy:200 }), L2 = text(r, [['من'],['المدرّب']], { size:62, weight:800, cx:540, cy:332 });
+  L1.ws.forEach((s,i) => { gsap.set(s, { y:[18,-16,13][i] }); show(s, [17.0, 17.28, 17.64][i]); tl.to(s, { y:0, duration:.07, ease:'power2.out' }, 17.92); });
+  const g1 = el(r,'box',{ width:888, height:3, left:96, top:L1.base + 2, background:C.teal, transformOrigin:'100% 50%' }); show(g1, 17.76, 18.9); tl.fromTo(g1, { scaleX:0 }, { scaleX:1, duration:.14, ease:'power2.out' }, 17.76); sfx(17.92,'ruler_tick',.45);
+  gsap.set(L2.d, { x:36, y:11 }); show(L2.d, 18.14); tl.to(L2.d, { x:0, y:0, duration:.07, ease:'power2.out' }, 18.4);
+  const g2 = el(r,'box',{ width:L2.w + 150, height:3, left:540 - L2.w/2 - 75, top:L2.base + 2, background:C.teal, transformOrigin:'100% 50%' }); show(g2, 18.26, 18.9); tl.fromTo(g2, { scaleX:0 }, { scaleX:1, duration:.12, ease:'power2.out' }, 18.26); sfx(18.4,'ruler_tick',.4);
+  const bk = el(r,'box'), cs = [0,1,2,3].map(k => el(bk,'box',{ width:36, height:36, [k & 2 ? 'borderBottom' : 'borderTop']:`7px solid ${C.teal}`, [k & 1 ? 'borderRight' : 'borderLeft']:`7px solid ${C.teal}` })), g = 13, B = { x:R7F[0].x - g, y:R7F[0].y - g, w:R7F[0].w + 2*g, h:R7F[0].h + 2*g }; show(bk, 17.12, 19.16);
+  R7F.forEach((f,i) => { const t = 17.14 + i*.2; if (i) tl.to(B, { x:f.x - g, y:f.y - g, w:f.w + 2*g, h:f.h + 2*g, duration:.13, ease:'power3.inOut' }, t - .13);
+    const bd = el(r,'fx',{ width:38, height:38, left:f.x + f.w - 11, top:f.y - 27, borderRadius:'50%', background:C.teal }); bd.innerHTML = `<svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 12 L9 17 L18 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    show(bd, t + .12); tl.fromTo(bd, { scale:0 }, { scale:1, duration:.18, ease:'back.out(2.5)', immediateRender:false }, t + .12); if (!(i % 3)) sfx(t + .12,'ui_tick',.2); });
+  hooks.push(() => { bk.style.transform = `translate(${B.x.toFixed(1)}px,${B.y.toFixed(1)}px)`; cs.forEach((c,k) => { c.style.left = (k & 1 ? B.w - 36 : 0) + 'px'; c.style.top = (k & 2 ? B.h - 36 : 0) + 'px'; }); }); }
+
+/* =====================================================================================================
+   room 9 — twelve frames travel slowly round an oval rail; the statement stands inside it.
+        the statement is uncovered by the sheet that brings the room in · the tag lifts off the wall on a hard shadow
+   ===================================================================================================== */
+{ const r = rooms[8], ws = take(12), EX = 540, EY = 950, A = 396, Bv = 690, NS = 720, pts = []; let acc = 0, qx, qy;
+  for (let i = 0; i <= NS; i++) { const a = i/NS*2*Math.PI, x = EX + A*Math.cos(a), y = EY + Bv*Math.sin(a); if (i) acc += Math.hypot(x - qx, y - qy); pts.push([acc, x, y]); qx = x; qy = y; }
+  const PER = acc, at = s => { s = ((s % PER) + PER) % PER; let lo = 0, hi = NS; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m][0] <= s) lo = m; else hi = m; } const f = (s - pts[lo][0])/(pts[hi][0] - pts[lo][0]); return [pts[lo][1] + (pts[hi][1] - pts[lo][1])*f, pts[lo][2] + (pts[hi][2] - pts[lo][2])*f]; };
+  el(r,'box',{ left:EX - A, top:EY - Bv }).innerHTML = `<svg width="${2*A}" height="${2*Bv}" style="overflow:visible"><ellipse cx="${A}" cy="${Bv}" rx="${A}" ry="${Bv}" fill="none" stroke="${C.track}" stroke-width="4"/></svg>`;
+  const fs = ws.map(w => frame(r, w, 0, 0, 184, 226));
+  hooks.push(t => { if (t < 19.6 || t > 21.8) return; fs.forEach((f,i) => { const [x,y] = at(i*PER/12 + (t - 19.6)*24); f.style.transform = `translate(${(x - 92).toFixed(2)}px,${(y - 113).toFixed(2)}px)`; }); });
+  text(r, [['استثمر']], { size:150, cx:540, cy:790, max:520 }); text(r, [['بنفسك']], { size:150, color:C.teal, cx:540, cy:962, max:520 });
+  show(text(r, [['ولا'],['تفوّت']], { size:52, weight:800, cx:540, cy:1108 }).d, 20.42);
+  const tag = el(r,'fx',{ height:98, top:1166, padding:'0 34px', background:C.ink, color:C.white, fontSize:50, fontWeight:800, borderRadius:8 }), SH = { d:0 }; tag.textContent = 'خصم البلاك فرايدي'; tag.style.left = (540 - tag.offsetWidth/2) + 'px'; show(tag, 20.72);
+  tl.to(SH, { d:12, duration:.22, ease:'power2.out' }, 20.74); sfx(20.72,'paper_slap',.4);
+  hooks.push(() => { tag.style.boxShadow = `${(SH.d*.8).toFixed(1)}px ${SH.d.toFixed(1)}px 0 0 ${C.teal}`; tag.style.transform = `translate(${(-SH.d*.4).toFixed(1)}px,${(-SH.d*.5).toFixed(1)}px)`; }); }
+
+/* =====================================================================================================
+   room 10 — the offer: the old price is a tall grey plinth, the new price rises beside it on a shorter one.
+        the two days are printed on the plinth · the button is led in by chevrons that keep running on the beat
+   ===================================================================================================== */
+{ const r = rooms[9], ws = take(12), alt = take(12), BASE = 1240;
+  ws.forEach((w,i) => { const x = 48 + (3 - i % 4)*249.33, y = i < 8 ? 110 + (i >> 2)*276 : 1488, h = i < 8 ? 262 : 280, a = frame(r, w, x, y, 236, h), b = frame(r, alt[i], x, y, 236, h), t = 23.9 + i*.2;
+    tl.fromTo(b, { opacity:0 }, { opacity:1, duration:.4, ease:'power1.inOut' }, t).to(a, { opacity:0, duration:.4, ease:'power1.inOut' }, t); });
+  el(r,'box',{ width:344, height:330, left:640, top:BASE - 330, background:C.track });
+  const old = el(r,'fx',{ width:344, height:120, left:640, top:788, gap:16, alignItems:'baseline', color:C.mute }); old.innerHTML = `<span style="font-size:46px;font-weight:800">من</span><span style="font-size:88px;direction:ltr">2660</span>`;
+  show(text(r, [['إلى']], { size:46, weight:800, color:C.mute, cx:348, cy:836 }).d, 21.94);
+  const clip = el(r,'box',{ width:504, height:580, left:96, top:BASE - 580, overflow:'hidden' }), mv = el(clip,'box'); el(mv,'box',{ width:504, height:420, top:407, background:C.teal });
+  const pr = el(mv,'fx',{ width:504, height:196, top:211, gap:18, alignItems:'baseline', color:C.ink }); pr.innerHTML = `<span style="font-size:150px;direction:ltr;line-height:1.15">1396</span><span style="font-size:54px">ريال</span>`;
+  const days = el(mv,'fx',{ width:504, height:173, top:407, color:C.white, fontSize:56 }); days.textContent = 'لمدة يومين فقط';
+  tl.fromTo(mv, { y:400 }, { y:0, duration:.44, ease:'back.out(1.15)' }, 22.0); sfx(22.02,'soft_thump',.35); sfx(22.38,'glass_bell',.45);
+  tl.to(days, { scale:1.14, duration:.12, ease:'power2.out' }, 22.95).to(days, { scale:1, duration:.16, ease:'power2.inOut' }, 23.07); sfx(22.95,'ui_tick',.35);
+  el(r,'box',{ width:888, height:6, left:96, top:BASE, background:C.ink });
+  const cta = el(r,'fx',{ width:560, height:128, left:260, top:1300, background:C.ink, color:C.white, fontSize:66, borderRadius:14 }); cta.textContent = 'سجل الآن'; show(cta, 23.48);
+  tl.fromTo(cta, { scale:1.14 }, { scale:1, duration:.2, ease:'back.out(2)', immediateRender:false }, 23.48); sfx(23.48,'mouse_click',.5);
+  const RUN = [23.27, 23.95, 24.45, 24.95, 25.45, 25.95], chev = [];
+  [[944,902,860],[108,150,192]].forEach((xs,side) => xs.forEach((x,k) => { const c = el(r,'box',{ left:x, top:1332 }); c.innerHTML = `<svg width="28" height="64" viewBox="0 0 28 64"><path d="${side ? 'M6 6 L22 32 L6 58' : 'M22 6 L6 32 L22 58'}" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`; show(c, 23.27 + k*.07); chev.push({ p:c.querySelector('path'), k }); }));
+  hooks.push(t => { for (const c of chev) c.p.setAttribute('stroke', RUN.some(T => t - T - c.k*.07 >= 0 && t - T - c.k*.07 < .17) ? C.teal : C.dim); });
+  RUN.slice(1).forEach(T => tl.to(cta, { scale:1.035, duration:.09, ease:'power2.out' }, T + .2).to(cta, { scale:1, duration:.16, ease:'power2.inOut' }, T + .29));
+  tl.fromTo(r, { scale:1.05 }, { scale:1, duration:.3, ease:'power3.out', immediateRender:false }, RT[9]); sfx(RT[9],'soft_boom',.4); }
+
+/* ---------- nine ways into the next room ---------- */
+const full = (bg, z) => el(stage,'box',{ width:1080, height:1920, background:bg, zIndex:z });
+{ const dip = full(C.ink, 200); gsap.set(dip, { opacity:0 }); tl.to(dip, { opacity:1, duration:.11, ease:'power1.in' }, 1.85).to(dip, { opacity:0, duration:.2, ease:'power1.out' }, 1.98); sfx(1.86,'ui_tick',.5); sfx(1.97,'soft_boom',.3); }                                  // 1 · the lights dip
+{ show(full(C.lav, 11), 4.4, 4.96); const BL = { a:0, b:26 }; tl.to(BL, { a:26, duration:.3, ease:'power1.in' }, 4.5).to(BL, { b:0, duration:.32, ease:'power2.out' }, 4.58).fromTo(rooms[2], { opacity:0 }, { opacity:1, duration:.24, ease:'power1.inOut' }, 4.58); sfx(4.52,'air_whoosh',.35);
+  hooks.push(() => { rooms[1].style.filter = BL.a > .3 ? `blur(${BL.a.toFixed(1)}px)` : 'none'; rooms[2].style.filter = BL.b > .3 ? `blur(${BL.b.toFixed(1)}px)` : 'none'; }); }                                                                                              // 2 · focus is pulled
+{ tl.to(rooms[2], { scaleX:0, duration:.14, ease:'power2.in' }, 6.82).fromTo(rooms[3], { scaleX:0 }, { scaleX:1, duration:.17, ease:'power2.out' }, 6.96); sfx(6.82,'heavy_whoosh',.4); }                                                                                       // 3 · the wall revolves
+{ const edge = show(full(C.ink, 17), 9.26, 9.68), AP = { p:0 }; tl.to(AP, { p:1, duration:.42, ease:'power2.inOut' }, 9.26); sfx(9.26,'air_whoosh',.4);
+  const arch = (p,g) => { const hw = p*760 + g, ht = p*2700 + g; return `inset(${(1920 - ht).toFixed(1)}px ${(540 - hw).toFixed(1)}px 0px ${(540 - hw).toFixed(1)}px round ${hw.toFixed(1)}px ${hw.toFixed(1)}px 0px 0px)`; };
+  hooks.push(() => { rooms[4].style.clipPath = AP.p >= 1 ? 'none' : arch(AP.p, 0); edge.style.clipPath = arch(AP.p, 14); }); }                                                                                                                                              // 4 · an arch opens
+{ tl.to(rooms[4], { scale:1.12, duration:.38, ease:'power2.in' }, 11.5).fromTo(rooms[5], { opacity:0 }, { opacity:1, duration:.3, ease:'power1.inOut' }, 11.55).fromTo(rooms[5], { scale:.93 }, { scale:1, duration:.37, ease:'power2.out' }, 11.55); sfx(11.5,'air_whoosh',.3); }   // 5 · walking through
+{ const wo = full(C.white, 200); gsap.set(wo, { opacity:0 }); tl.to(wo, { opacity:1, duration:.13, ease:'power2.in' }, 13.83).to(wo, { opacity:0, duration:.26, ease:'power2.out' }, 13.98); sfx(13.88,'soft_boom',.3); }                                                    // 6 · the lamp comes on
+{ R7F.forEach((b,i) => { const a = WINS[i], o = show(el(stage,'box',{ border:`4px solid ${C.ink}`, zIndex:150 }), 16.78, 17.16); tl.fromTo(o, { left:a.x, top:a.y, width:a.w, height:a.h }, { left:b.x, top:b.y, width:b.w, height:b.h, duration:.3, ease:'power3.inOut' }, 16.79 + i*.006); }); sfx(16.8,'soft_swish',.4); }   // 7 · the frames are rehung
+{ const pl = el(stage,'fx',{ width:560, height:210, left:260, top:795, background:C.teal, color:C.white, fontSize:128, borderRadius:12, zIndex:160 }), sp = document.createElement('span'); sp.textContent = 'استثمر'; pl.appendChild(sp); show(pl, 19.2, 19.7);
+  tl.fromTo(pl, { scale:.4 }, { scale:1, duration:.12, ease:'back.out(2)', immediateRender:false }, 19.2).to(pl, { scale:12, duration:.3, ease:'power3.in' }, 19.38).to(sp, { opacity:0, duration:.1 }, 19.5);
+  const sheet = show(full(C.teal, 159), 19.66, 20.06); tl.to(sheet, { y:-1960, duration:.3, ease:'power3.inOut' }, 19.72); sfx(19.2,'soft_thump',.45); sfx(19.38,'heavy_whoosh',.4); sfx(19.72,'soft_swish',.35); }                                                          // 8 · a word fills the frame
+                                                                                                                                                                                                                                                                             // 9 · a cut on the beat (room 10 settles from 1.05)
+/* ---------- run ---------- */
+function render(t){ rooms.forEach((r,i) => { r.style.display = (t >= RW[i][0] && t < RW[i][1]) ? 'block' : 'none'; }); for (const v of vis) v.node.style.visibility = (t >= v.t0 && t < v.t1) ? 'visible' : 'hidden'; for (const h of hooks) h(t); }
+window.__seek = t => { tl.time(Math.min(Math.max(t,0), 26.499), false); render(t); };
+await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+window.__used = used; window.__seek(0); window.__ready = true;
+})();
+</script></body></html>
