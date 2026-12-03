@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ATHAR PRIME — E11 Arena</title>
+<link rel="stylesheet" href="../../shared/base.css"><style>
+  html,body,#stage{background:#FFFFFF}
+  .box{position:absolute;left:0;top:0;box-sizing:border-box}
+  .cd{position:absolute;left:0;top:0;background:#fff;overflow:hidden;border-radius:12px;box-shadow:0 0 0 3px #6B3FA0}
+  .cd img{position:absolute;max-width:none}
+  .tx{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;font-weight:900;color:#3D1A6E}
+  .tx .w{display:inline-block}
+</style></head><body><div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script><script src="../../shared/vendor/CustomEase.min.js"></script>
+<script src="../../shared/dense_works.js"></script>
+<script>
+(async function(){
+gsap.registerPlugin(CustomEase);
+await Promise.all([200,400,500,600,700,800,900].map(w => document.fonts.load(`${w} 40px Cairo`, 'أثر 123 PRIME')));
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', white:'#FFFFFF', lav:'#EDE7F6', track:'#D6CCE9', dim:'#B9AED3' }, SF = C.lav;
+const DUR = 28.2, PRE = .3;
+window.DURATION = DUR; window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t:Math.max(0,t), name, gain });
+const stage = document.querySelector('#stage'), DW = window.DW, N = DW.length;
+const tl = gsap.timeline({ paused:true }), hooks = [], vis = [];
+['to','fromTo','set'].forEach(m => { const f = tl[m].bind(tl); tl[m] = (...a) => { const i = a.length - 1; if (typeof a[i] === 'number') a[i] += PRE; return f(...a); }; });
+tl.set({}, {}, DUR + 1);
+
+/* ───────── helpers ───────── */
+const px = o => { const r = {}; for (const k in o) r[k] = (typeof o[k] === 'number' && !/^(zIndex|opacity|fontWeight|lineHeight|flex)$/.test(k)) ? o[k] + 'px' : o[k]; return r; };
+const el = (parent, cls, css) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) Object.assign(d.style, px(css)); parent.appendChild(d); return d; };
+const R = (p, x, y, w, h, bg, o) => el(p, 'box', Object.assign({ left:x, top:y, width:w, height:h, background:bg }, o || {}));
+const grp = (p, o) => el(p, 'box', Object.assign({ width:1080, height:1920 }, o || {}));
+const clipG = (p, x, y, w, h, z) => { const cb = el(p, 'box', { left:x, top:y, width:w, height:h, overflow:'hidden', zIndex:z || 5 }), g = el(cb, 'box', { left:-x, top:-y, width:1080, height:1920 }); g.cb = cb; return g; };
+const mkImg = i => { const im = new Image(); im.src = `../../shared/works_s/${DW[i][0]}.jpg`; return im; };
+const AR = i => DW[i][1];
+const show = (node, t0, t1=99) => { const v = { node, t0, t1 }; vis.push(v); node._v = v; return node; };
+const BAN = DW.findIndex(w => w[0] === 'HA_PS05');
+const ORDER = [...Array(N)].map((_,k) => (11 + 43*k) % N).filter(i => i !== BAN), used = new Array(N).fill(0);
+const MU = [37, 17, 59, 23, 7], rk = i => ((i + 3)*MU[used[i] % 5] + 13*used[i]) % N;
+let prevTake = [];
+function take(n, f, cap=0){ const out = []; let wide = 0;   // least-used first; never repeats a work from the scene just before
+  for (let k = 0; k < n; k++) { let best = -1;
+    for (const ok of [i => !out.includes(i) && !prevTake.includes(i) && (f(i) || wide < cap), i => !out.includes(i) && (f(i) || wide < cap), i => !out.includes(i), () => true]) { if (best >= 0) break;
+      for (const i of ORDER) { if (!ok(i)) continue; if (best < 0 || used[i] < used[best] || (used[i] === used[best] && rk(i) < rk(best))) best = i; } }
+    if (!f(best)) wide++; used[best]++; out.push(best); }
+  prevTake = out; return out; }
+const tall = i => AR(i) < .9;
+/* work card: white frame, artwork kept whole (never cropped), aligned inside its box (b|t|c) */
+function card(parent, wi, x, y, cw, ch, al='b', m=6){ const w = Math.min(cw - 2*m, (ch - 2*m)*AR(wi)), h = w/AR(wi), fw = w + 2*m, fh = h + 2*m, fx = x + (cw - fw)/2, fy = al === 'b' ? y + ch - fh : al === 't' ? y : y + (ch - fh)/2,
+  n = el(parent,'cd',{ left:fx, top:fy, width:fw, height:fh, zIndex:3 }), im = mkImg(wi); Object.assign(im.style, px({ left:m, top:m, width:w, height:h })); n.appendChild(im);
+  n._r = { x:fx, y:fy, w:fw, h:fh }; return n; }
+function text(parent, words, o){ const d = el(parent,'tx',{ fontSize:o.size, fontWeight:o.weight || 900, color:o.color || C.ink, zIndex:o.z || 5 });
+  const ws = words.map((w,i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w[0]; if (w[1]) s.style.color = w[1]; if (w[2]) s.style.fontSize = w[2] + 'px'; d.appendChild(s); if (i < words.length-1) d.appendChild(document.createTextNode(' ')); return s; });
+  if (o.max && d.offsetWidth > o.max) d.style.fontSize = Math.floor(o.size*o.max/d.offsetWidth) + 'px';
+  const W = d.offsetWidth, H = d.offsetHeight, x = o.cx != null ? o.cx - W/2 : (o.right != null ? o.right - W : o.left), y = o.cy - H/2;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; return { d, ws, x, y, w:W, h:H }; }
+const wordsX = T => T.ws.map(w => T.x + w.offsetLeft + w.offsetWidth/2);
+const pop = (n, t, s=.78, e='back.out(1.7)', o='50% 50%') => { show(n, t); tl.fromTo(n, { scale:s }, { scale:1, duration:.24, ease:e, transformOrigin:o, immediateRender:false }, t); return n; };
+const sx = (n, t, d=.16, o='0% 50%') => { show(n, t); tl.fromTo(n, { scaleX:0 }, { scaleX:1, duration:d, ease:'power2.out', transformOrigin:o, immediateRender:false }, t); return n; };
+const sy = (n, t, d=.2, o='50% 100%') => { show(n, t); tl.fromTo(n, { scaleY:0 }, { scaleY:1, duration:d, ease:'power2.out', transformOrigin:o, immediateRender:false }, t); return n; };
+const pulse = (n, t, s=1.16) => tl.fromTo(n, { scale:s }, { scale:1, duration:.26, ease:'power2.out', immediateRender:false }, t);
+const logo = (parent, x, y, w) => { const im = new Image(); im.src = '../../shared/brand/logo-white.png'; Object.assign(im.style, px({ position:'absolute', left:x, top:y, width:w, height:w*525/1200 })); parent.appendChild(im); return im; };
+/* arena vocabulary */
+const ring = (p, cx, cy, r, bw=6, c=C.teal, z=1, fill='transparent') => R(p, cx - r, cy - r, 2*r, 2*r, fill, { border:`${bw}px solid ${c}`, borderRadius:'50%', zIndex:z });
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (p, z=2) => { const s = document.createElementNS(NS,'svg'); s.setAttribute('viewBox','0 0 1080 1920'); s.setAttribute('width',1080); s.setAttribute('height',1920); Object.assign(s.style, { position:'absolute', left:'0', top:'0', overflow:'visible', zIndex:z }); p.appendChild(s); return s; };
+const pth = (s, stroke, w, d) => { const e = document.createElementNS(NS,'path'); e.setAttribute('fill','none'); e.setAttribute('stroke',stroke); e.setAttribute('stroke-width',w); e.setAttribute('stroke-linecap','round'); if (d) e.setAttribute('d', d); s.appendChild(e); return e; };
+const mkBall = (p, r=28, z=5) => { const g = el(p,'box',{ width:0, height:0, zIndex:z }); R(g, -r, -r, 2*r, 2*r, C.teal, { borderRadius:'50%', border:`${Math.max(4, Math.round(r*.22))}px solid ${C.ink}` }); return g; };
+const hop = (b, t0, t1, x1, y1, ap) => { const d = t1 - t0; tl.to(b, { x:x1, duration:d, ease:'none' }, t0); tl.to(b, { y:ap, duration:d*.5, ease:'power2.out' }, t0); tl.to(b, { y:y1, duration:d*.5, ease:'power2.in' }, t0 + d*.5); };
+
+const SW = [[0,3.13],[3.12,5.46],[5.16,7.0],[6.86,8.4],[8.2,9.72],[9.66,12.04],[11.94,13.78],[13.6,16.66],[16.36,18.68],[18.62,20.8],[20.8,22.32],[22.02,99]];
+const K = SW.map((_,i) => el(stage,'box',{ width:1080, height:1920, zIndex:30 - i }));
+const OV = el(stage,'box',{ width:1080, height:1920, zIndex:60 });   // transition props above every scene
+
+/* ───────── S1 0–3.13 · running track, runners in staggered lanes · «بعد شهرين ونص / ممكن بيكون عندك / ملف أعمال» ───────── */
+{ const S = K[0];
+  R(S, 56, 720, 968, 1240, SF, { zIndex:0 }); R(S, 53, 717, 974, 6, C.teal, { zIndex:1 });
+  for (let k = 0; k <= 4; k++) R(S, 53 + 242*k, 717, 6, 1240, C.teal, { zIndex:1 });
+  [2, 3].forEach(k => { const x = 56 + 242*k, y = 752 + 46*k + 820; R(S, x + 24, y, 194, 10, C.ink, { borderRadius:5, zIndex:1 }); R(S, x + 44, y + 46, 64, 22, C.ink, { borderRadius:6, zIndex:1 }); R(S, x + 134, y + 92, 64, 22, C.ink, { borderRadius:6, zIndex:1 }); });
+  const W = take(14, tall, 1); let n = 0;
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { if (r === 3 && k > 1) continue; const y = 752 + 46*k + 272*r, c = card(S, W[n], 70 + 242*k, y, 214, 255, 'c'), t = n < 6 ? -.3 + n*.03 : .04 + (n - 6)*.13;
+    show(c, t); tl.fromTo(c, { y:1950 - y }, { y:0, duration:.34, ease:'power3.out', immediateRender:false }, t); n++; }
+  /* text A: the words sprint in along a lane and brake, speed streaks behind them */
+  R(S, -20, 106, 1120, 4, C.teal, { zIndex:1 }); R(S, -20, 280, 1120, 4, C.teal, { zIndex:1 });
+  const TA = text(S, [['بعد'],['شهرين', C.purple],['ونص', C.purple]], { size:120, cx:540, cy:193, max:850, z:6 });
+  [-.06, .27, .66].forEach((t, i) => { const w = TA.ws[i], wl = TA.x + w.offsetLeft; show(w, t); tl.fromTo(w, { x:-(wl + w.offsetWidth + 60) }, { x:0, duration:.26, ease:'power4.out', immediateRender:false }, t);
+    [[150, -34], [90, 0], [120, 34]].forEach(([len, dy]) => { const s = R(S, wl - 26 - len, 193 + dy - 4, len, 8, C.teal, { borderRadius:4, zIndex:5 }); show(s, t + .08, t + .3); tl.fromTo(s, { scaleX:1 }, { scaleX:0, duration:.2, ease:'power2.in', transformOrigin:'100% 50%', immediateRender:false }, t + .1); });
+    sfx(t, 'soft_swish', .6); });
+  /* text B: each word drops onto a springy high-jump bar */
+  const GB = clipG(S, 0, 300, 1080, 152, 6), TB = text(GB, [['ممكن'],['بيكون'],['عندك']], { size:82, cx:540, cy:380, max:700 });
+  const bx0 = TB.x - 60, bx1 = TB.x + TB.w + 60, by = 440, sv = svgEl(S, 5), bar = pth(sv, C.ink, 8), bp = { x:540, a:0 }; show(sv, 1.26);
+  [bx0, bx1].forEach((x, i) => { sy(R(S, x - 6, 322, 12, 150, C.ink, { borderRadius:6, zIndex:5 }), 1.14 + i*.05, .16); show(R(S, x - 26, 466, 52, 10, C.ink, { borderRadius:5, zIndex:5 }), 1.14 + i*.05); });
+  hooks.push(() => bar.setAttribute('d', `M${bx0} ${by} Q${bp.x} ${by + 2*bp.a} ${bx1} ${by}`));
+  [1.34, 1.74, 2.02].forEach((t, i) => { const w = TB.ws[i], cx = TB.x + w.offsetLeft + w.offsetWidth/2; show(w, t - .12);
+    tl.fromTo(w, { y:-150 }, { y:0, duration:.12, ease:'power2.in', immediateRender:false }, t - .12); tl.to(w, { y:13, duration:.06, ease:'power1.out' }, t); tl.to(w, { y:0, duration:.36, ease:'elastic.out(1.1,.3)' }, t + .06);
+    tl.set(bp, { x:cx }, t - .01); tl.to(bp, { a:14, duration:.06, ease:'power1.out' }, t); tl.to(bp, { a:0, duration:.36, ease:'elastic.out(1.1,.3)' }, t + .06); sfx(t, 'rubber_boing', .38); });
+  /* text C: the big word bursts through the finish tape */
+  const tY = 578; [R(S, -20, tY - 5, 562, 10, C.teal, { zIndex:5 }), R(S, 538, tY - 5, 562, 10, C.teal, { zIndex:5 })].forEach((p, i) => { show(p, 2.06, 2.62);
+    tl.fromTo(p, { scaleX:0 }, { scaleX:1, duration:.2, ease:'power2.out', transformOrigin:i ? '100% 50%' : '0% 50%', immediateRender:false }, 2.06); tl.to(p, { scaleX:0, duration:.14, ease:'power3.in' }, 2.44); });
+  const TC = text(S, [['ملف'],['أعمال']], { size:186, cx:540, cy:tY, max:840, color:C.purple, z:7 });
+  [2.4, 2.66].forEach((t, i) => { const w = TC.ws[i]; show(w, t); tl.fromTo(w, { scale:.12 }, { scale:1, duration:.2, ease:'power3.out', immediateRender:false }, t); sfx(t + .04, i ? 'soft_thump' : 'soft_boom', .8); });
+  sfx(2.44, 'scissors_snip', .7);
+  /* T1: the whole stand flips over like a scoreboard panel */
+  tl.to(S, { scaleY:0, duration:.13, ease:'power2.in' }, 3.0); sfx(3.0, 'heavy_whoosh', .7);
+}
+
+/* ───────── S2 3.12–5.46 · football pitch, a full eleven · «تستعرض فيه مهاراتك كمصمم» ───────── */
+{ const S = K[1]; tl.fromTo(S, { scaleY:0 }, { scaleY:1, duration:.15, ease:'power2.out', immediateRender:false }, 3.12);
+  R(S, 56, -40, 968, 1897, SF, { zIndex:0 }); [53, 1021].forEach(x => R(S, x, -40, 6, 1900, C.teal, { zIndex:1 })); R(S, 53, 1854, 974, 6, C.teal, { zIndex:1 });
+  R(S, 56, 397, 968, 6, C.teal, { zIndex:1 }); ring(S, 540, 400, 300, 6, C.teal, 2, C.white);
+  [[250, 1560, 580, 6], [250, 1560, 6, 297], [824, 1560, 6, 297], [400, 1740, 280, 6], [400, 1740, 6, 117], [674, 1740, 6, 117]].forEach(a => R(S, ...a, C.teal, { zIndex:1 }));
+  const W = take(11, tall, 1), sp = [[540, 1585, 220, 235]]; [177, 419, 661, 903].forEach(x => sp.push([x, 1280, 222, 240])); [290, 540, 790].forEach(x => sp.push([x, 1010, 230, 250])); [200, 540, 880].forEach(x => sp.push([x, 740, 230, 250]));
+  sp.forEach(([cx, y, cw, ch], n) => { pop(card(S, W[n], cx - cw/2, y, cw, ch, 'c'), 3.2 + n*.04, .4); if (n % 4 === 0) sfx(3.22 + n*.04, 'liquid_bloop', .4); });
+  /* text: keepy-uppy — the ball juggles from word to word, each one springs up under it */
+  const T1 = text(S, [['تستعرض'],['فيه']], { size:100, cx:540, cy:288, max:460, z:6 }), T2 = text(S, [['مهاراتك', C.purple],['كمصمم', C.purple]], { size:104, cx:540, cy:506, max:510, z:6 });
+  const tp = [[T1, 0], [T1, 1], [T2, 0], [T2, 1]].map(([T, i]) => { const w = T.ws[i]; return [T.x + w.offsetLeft + w.offsetWidth/2, T.y + T.h*.2 - 22, w]; });
+  const b = mkBall(S, 20, 5); gsap.set(b, { x:tp[0][0] + 50, y:130 }); show(b, 3.14);
+  tl.to(b, { x:tp[0][0], y:tp[0][1], duration:.14, ease:'power2.in' }, 3.14);
+  const L = [3.28, 3.68, 3.88, 4.2, 4.52, 4.84], P = [tp[0], tp[1], tp[2], tp[2], tp[3], tp[3]], AP = [0, 80, 24, 52, 56, 52];   // line-2 bounces stay inside the gap between the lines
+  for (let i = 1; i < 6; i++) hop(b, L[i - 1], L[i], P[i][0], P[i][1], Math.min(P[i - 1][1], P[i][1]) - AP[i]);
+  [0, 1, 2, 4].forEach(li => { const w = P[li][2], t = L[li]; show(w, t); tl.fromTo(w, { scaleY:.4 }, { scaleY:1, duration:.26, ease:'back.out(2.6)', transformOrigin:'50% 100%', immediateRender:false }, t); sfx(t, 'soft_thump', .55); });
+  [3, 5].forEach(li => { tl.fromTo(P[li][2], { scaleY:.86 }, { scaleY:1, duration:.2, ease:'back.out(2.4)', transformOrigin:'50% 100%', immediateRender:false }, L[li]); sfx(L[li], 'ui_tick', .4); });
+  tl.to(b, { x:-120, y:250, duration:.2, ease:'power1.in' }, 4.92);
+  /* T2: long ball — the camera follows it upfield (push down) */
+  tl.to(S, { y:1920, duration:.28, ease:'power3.inOut' }, 5.16); sfx(5.16, 'air_whoosh', .7);
+}
+
+/* ───────── S3 5.16–7.0 · the stands: three tiers doing the wave · «مثل اللي تشوفه الآن» ───────── */
+{ const S = K[2]; tl.fromTo(S, { y:-1920 }, { y:0, duration:.28, ease:'power3.inOut', immediateRender:false }, 5.16);
+  const W = take(19, tall, 1), rows = []; let n = 0;
+  [5, 5, 4, 5].forEach((cnt, r) => { const g = grp(S, { zIndex:2 }), by = r < 3 ? 88 + r*306 : 1560; rows.push(g); R(g, 0, by, 1080, 294, SF);
+    for (let c = 0; c < cnt; c++) { const col = cnt === 5 ? c : c + .5, cd = card(g, W[n++], 63 + 194*col, by + 22 + Math.round(13*Math.sin(col*1.25 + r*2.1)), 178, 250, 'c'), tw = 5.5 + col*.065 + r*.02;
+      tl.to(cd, { y:-24, duration:.11, ease:'power2.out' }, tw); tl.to(cd, { y:0, duration:.17, ease:'power2.in' }, tw + .11); } });
+  sfx(5.52, 'soft_swish', .45);
+  /* text: the words stand up one after another, like a crowd wave */
+  const TL = text(S, [['مثل'],['اللي'],['تشوفه']], { size:108, cx:540, cy:1140, max:800, z:6 });
+  [5.44, 5.6, 5.78].forEach((t, i) => { const w = TL.ws[i]; show(w, t); tl.fromTo(w, { scaleY:0 }, { scaleY:1, duration:.24, ease:'back.out(3)', transformOrigin:'50% 100%', immediateRender:false }, t); sfx(t, 'ui_tick', .45); });
+  const TN = text(S, [['الآن', C.purple]], { size:240, cx:540, cy:1372, z:6 }), arms = []; show(TN.d, 6.09); tl.fromTo(TN.d, { scaleY:0 }, { scaleY:1, duration:.28, ease:'back.out(3.2)', transformOrigin:'50% 100%', immediateRender:false }, 6.09);
+  [[TN.x - 36, -1, 96, 0], [TN.x - 88, -1, 60, 74], [TN.x + TN.w + 36, 1, 96, 0], [TN.x + TN.w + 88, 1, 60, 74]].forEach(([x, d, h, dy]) => { const a = R(S, x - 7, 1296 + dy - h/2, 14, h, C.teal, { borderRadius:7, zIndex:5 }); gsap.set(a, { rotation:d*24 }); arms.push(a);
+    show(a, 6.2); tl.fromTo(a, { scaleY:0 }, { scaleY:1, duration:.2, ease:'back.out(2.4)', transformOrigin:'50% 100%', immediateRender:false }, 6.2); });
+  sfx(6.1, 'soft_boom', .7); sfx(6.2, 'glass_bell', .5);
+  /* T3: the tiers slide out, alternating sides; the words sit back down */
+  rows.forEach((g, r) => tl.to(g, { x:r % 2 ? 1300 : -1300, duration:.17, ease:'power2.in' }, 6.78 + r*.025));
+  tl.to([TL.d, TN.d, ...arms], { scaleY:0, duration:.1, ease:'power2.in', transformOrigin:'50% 100%' }, 6.82); sfx(6.78, 'soft_swish', .6);
+}
+
+/* ───────── S4 6.86–8.4 · starting grid under the lights · «وهذي مجرد بداية» ───────── */
+{ const S = K[3];
+  const road = R(S, 56, 836, 968, 1100, SF, { zIndex:0 }), sl = R(S, 53, 833, 974, 6, C.teal, { zIndex:1 });
+  show(road, 6.88); tl.fromTo(road, { scaleY:0 }, { scaleY:1, duration:.16, ease:'power2.out', transformOrigin:'50% 100%', immediateRender:false }, 6.88); sx(sl, 6.98, .14, '50% 50%');
+  const W = take(8, tall, 1), sp = []; [216, 864].forEach(cx => [872, 1192, 1512].forEach(y => sp.push([cx, y]))); [1032, 1352].forEach(y => sp.push([540, y])); sp.sort((a, b) => a[1] - b[1]);
+  sp.forEach(([cx, y], n) => { const g = grp(S, { zIndex:3 }), t = 6.94 + n*.04; [[cx - 138, y - 16, 276, 6], [cx - 138, y - 16, 6, 50], [cx + 132, y - 16, 6, 50]].forEach(a => R(g, ...a, C.teal)); card(g, W[n], cx - 130, y, 260, 296, 'c');
+    show(g, t); tl.fromTo(g, { scale:.5 }, { scale:1, duration:.22, ease:'back.out(1.8)', transformOrigin:`${cx}px ${y + 148}px`, immediateRender:false }, t);
+    tl.to(g, { y:-2100, duration:.18, ease:'power3.in' }, 8.16 + n*.012); });
+  const G = grp(S, { zIndex:6 }); R(G, 170, 104, 740, 30, C.ink, { borderRadius:15 });
+  const lamps = [0, 1, 2, 3, 4].map(i => { const cx = 820 - 140*i, t = 6.94 + i*.12; R(G, cx - 4, 132, 8, 44, C.ink); R(G, cx - 46, 174, 92, 92, C.white, { border:`8px solid ${C.ink}`, borderRadius:'50%' });
+    const on = R(G, cx - 30, 190, 60, 60, C.teal, { borderRadius:'50%' }); show(on, t, 7.84); tl.fromTo(on, { scale:0 }, { scale:1, duration:.1, ease:'back.out(2)', immediateRender:false }, t); if (i % 2 === 0) sfx(t, 'ui_tick', .5); return cx; });
+  show(G, 6.86); tl.fromTo(G, { y:-320 }, { y:0, duration:.2, ease:'back.out(1.4)', immediateRender:false }, 6.86);
+  /* text: each word flies out of the lamp that just lit; at lights-out the five lamps drop into the big word */
+  const TF = text(S, [['وهذي'],['مجرد']], { size:104, cx:540, cy:384, max:700, z:6 });
+  [[0, 0, 6.94], [1, 3, 7.3]].forEach(([i, li, t]) => { const w = TF.ws[i], wx = TF.x + w.offsetLeft + w.offsetWidth/2; show(w, t); tl.fromTo(w, { x:lamps[li] - wx, y:220 - 384, scale:.08 }, { x:0, y:0, scale:1, duration:.24, ease:'power3.out', immediateRender:false }, t); });
+  const TG = text(S, [['بداية', C.purple]], { size:250, cx:540, cy:640, z:6 }); show(TG.d, 7.92); tl.fromTo(TG.d, { scale:.45 }, { scale:1, duration:.22, ease:'back.out(2.6)', immediateRender:false }, 7.92);
+  lamps.forEach(cx => { const d = R(S, cx - 16, 204, 32, 32, C.teal, { borderRadius:'50%', zIndex:7 }); show(d, 7.84, 7.95); tl.fromTo(d, { x:0, y:0 }, { x:(540 - cx)*.7, y:400, duration:.11, ease:'power2.in', immediateRender:false }, 7.84); });
+  sfx(7.92, 'soft_boom', .9); sfx(7.94, 'glass_bell', .5);
+  /* T4: lights out — the grid launches off the top */
+  tl.to([G, TF.d, TG.d], { y:-1000, duration:.12, ease:'power2.in' }, 8.2); tl.to(road, { scaleY:0, duration:.14, ease:'power2.in', transformOrigin:'50% 0%' }, 8.22); tl.to(sl, { scaleX:0, duration:.1, ease:'power2.in' }, 8.22); sfx(8.18, 'heavy_whoosh', .7);
+}
+
+/* ───────── S5 8.2–9.72 · a trophy built of works · «لنتائج متدربينا» ───────── */
+{ const S = K[4];
+  sy(R(S, 270, 1664, 540, 84, C.ink, { borderRadius:14, zIndex:2 }), 8.22, .14); sy(R(S, 196, 1744, 688, 44, C.ink, { borderRadius:12, zIndex:2 }), 8.22, .12);
+  [100, 980].forEach(x => pop(ring(S, x, 734, 86, 18, C.teal, 1), 8.62, .2)); sfx(8.62, 'liquid_bloop', .5);
+  const W = take(11, tall, 1), sp = []; [322, 540, 758].forEach(x => sp.push([x, 1408, 204, 240])); sp.push([540, 1150, 220, 244]); [298, 540, 782].forEach(x => sp.push([x, 870, 226, 264])); [177, 419, 661, 903].forEach(x => sp.push([x, 574, 214, 282]));
+  sp.forEach(([cx, y, cw, ch], n) => pop(card(S, W[n], cx - cw/2, y, cw, ch, 'c'), 8.24 + n*.036, .4, undefined, '50% 100%')); sfx(8.26, 'soft_thump', .6);
+  /* text: each word arrives as two halves from opposite sides and locks together */
+  const halves = (words, o, t) => { const a = text(S, words, o), b = text(S, words, o); a.d.style.clipPath = 'inset(-20% -20% 50% -20%)'; b.d.style.clipPath = 'inset(50% -20% -20% -20%)';
+    [[a, 780], [b, -780]].forEach(([T, dx]) => { show(T.d, t); tl.fromTo(T.d, { x:dx }, { x:0, duration:.24, ease:'power3.out', immediateRender:false }, t); });
+    const s = R(S, a.x - 34, a.y + a.h/2 - 3, a.w + 68, 6, C.teal, { borderRadius:3, zIndex:7 }); show(s, t, t + .3); tl.fromTo(s, { scaleX:1 }, { scaleX:0, duration:.26, ease:'power2.in', immediateRender:false }, t + .02); sfx(t, 'paper_slide', .6); };
+  halves([['لنتائج']], { size:132, cx:540, cy:200, z:6 }, 8.32); halves([['متدربينا', C.purple]], { size:158, cx:540, cy:372, max:860, z:6 }, 8.8); sfx(9.04, 'glass_bell', .45);
+  /* T5: six bars drop like a shutter of lanes */
+  for (let i = 0; i < 6; i++) { const bnd = R(OV, i*180, 0, 181, 1920, C.white); show(bnd, 9.46, 9.72); tl.fromTo(bnd, { y:-1920 }, { y:0, duration:.15, ease:'power2.in', immediateRender:false }, 9.46 + i*.02); } sfx(9.46, 'air_whoosh', .6);
+}
+
+/* ───────── S6 9.66–12.04 · table-football rods · «في معسكر المصمم المحترف PRIME» ───────── */
+{ const S = K[5];
+  const TBL = grp(S, { zIndex:0 }); R(TBL, 0, 834, 1080, 1086, SF); R(TBL, 0, 831, 1080, 6, C.teal); R(TBL, 0, 1327, 1080, 6, C.teal); ring(TBL, 540, 1330, 130, 6, C.teal, 1);
+  const W = take(11, tall, 1); let n = 0;
+  [[1000, 3], [1330, 5], [1660, 3]].forEach(([y, cnt], r) => { const g = grp(S, { zIndex:3 }), d = r % 2 ? 1 : -1; R(g, -60, y - 6, 1200, 12, C.ink); R(g, d > 0 ? 1030 : -54, y - 27, 104, 54, C.ink, { borderRadius:14 });
+    for (let c = 0; c < cnt; c++) { if (cnt === 3) card(g, W[n++], 95 + 320*c, y - 150, 250, 300, 'c'); else card(g, W[n++], 63 + 194*c, y - 122, 178, 244, 'c'); }
+    tl.fromTo(g, { x:d*1300 }, { x:0, duration:.3, ease:'power3.out', immediateRender:false }, 9.72 + r*.07);
+    tl.to(g, { x:-d*18, duration:.07, ease:'power2.out' }, 11.2); tl.to(g, { x:0, duration:.3, ease:'elastic.out(1,.4)' }, 11.27);
+    tl.to(g, { x:d*1300, duration:.16, ease:'power2.in' }, 11.86 + r*.02); });
+  sfx(9.74, 'soft_swish', .6); sfx(11.86, 'soft_swish', .6);
+  /* text: two bars clap each line into shape */
+  const G = grp(S, { zIndex:6 });
+  const clap = (T, t, c=C.ink, bw=14, keep=0) => { const y0 = T.y + T.h*.16, h = T.h*.7; [[T.x - 22 - bw, -1], [T.x + T.w + 22, 1]].forEach(([x, d]) => { const bb = R(G, x, y0, bw, h, c, { borderRadius:bw/2 }); show(bb, t - .1, keep ? 99 : t + .34);
+      tl.fromTo(bb, { x:d*440 }, { x:0, duration:.1, ease:'power3.in', immediateRender:false }, t - .1); tl.to(bb, { x:d*(keep || 64), duration:.2, ease:'power2.out' }, t); if (!keep) tl.to(bb, { scaleY:0, duration:.12, ease:'power2.in' }, t + .2); });
+    show(T.d, t); tl.fromTo(T.d, { scaleX:1.34 }, { scaleX:1, duration:.18, ease:'back.out(2)', immediateRender:false }, t); sfx(t, 'paper_slap', .6); };
+  clap(text(G, [['في'],['معسكر']], { size:92, cx:540, cy:168 }), 9.78);
+  clap(text(G, [['المصمم', C.purple]], { size:128, cx:540, cy:312 }), 10.2);
+  clap(text(G, [['المحترف']], { size:128, cx:540, cy:466 }), 10.64);
+  const TP = text(G, [['PRIME']], { size:214, cx:540, cy:664, max:700 }); TP.d.style.direction = 'ltr'; clap(TP, 11.2, C.teal, 24, 26); sfx(11.2, 'soft_boom', .8); sfx(11.24, 'glass_bell', .5);
+  /* T6: the rods are pulled back out; the table folds away */
+  tl.to(G, { scaleX:0, duration:.1, ease:'power2.in' }, 11.9); tl.to(TBL, { scaleY:0, duration:.12, ease:'power2.in', transformOrigin:'50% 100%' }, 11.9);
+}
+
+/* ───────── S7 11.94–13.78 · hurdles on the training lanes, a skipping rope · «بعد أسبوعين من التدريب» ───────── */
+{ const S = K[6];
+  const F = grp(S, { zIndex:0 }); R(F, 0, 790, 1080, 1130, SF); [787, 1112, 1442, 1772].forEach(y => R(F, 0, y, 1080, 6, C.teal));
+  show(F, 11.96); tl.fromTo(F, { scaleY:0 }, { scaleY:1, duration:.16, ease:'power2.out', transformOrigin:'50% 100%', immediateRender:false }, 11.96);
+  const W = take(12, tall, 1); let n = 0;
+  [812, 1142, 1472].forEach((y, r) => [170, 410, 650, 890].forEach((bx, k) => { const cx = bx + (r % 2 ? 18 : 0), g = grp(S, { zIndex:3 }), t = 12.0 + r*.13 + k*.04;
+    [cx - 92, cx + 84].forEach(x => { R(g, x, y + 246, 8, 40, C.ink); R(g, x, y + 282, 44, 8, C.ink, { borderRadius:4 }); }); card(g, W[n++], cx - 102, y, 204, 250, 'b');
+    show(g, t); tl.fromTo(g, { scaleY:0 }, { scaleY:1, duration:.22, ease:'back.out(2)', transformOrigin:`${cx}px ${y + 290}px`, immediateRender:false }, t); if (k === 0) sfx(t, 'paper_slap', .35); }));
+  /* text: a skipping rope swings round the lines; the words jump it */
+  const sv = svgEl(S, 7), rope = pth(sv, C.teal, 8), rp = { s:-1 }; hooks.push(() => rope.setAttribute('d', `M72 392 Q540 ${392 + 600*rp.s} 1008 392`));
+  [58, 992].forEach(x => R(S, x, 338, 30, 108, C.ink, { borderRadius:12, zIndex:8 }));
+  const SWG = [[11.96, 12.14, 1], [12.14, 12.42, -1], [12.42, 12.7, 1], [12.7, 12.94, -1], [12.94, 13.16, 1], [13.16, 13.42, -1], [13.42, 13.6, 1]];
+  SWG.forEach(([a, b2, v]) => tl.to(rp, { s:v, duration:b2 - a, ease:'sine.inOut' }, a));
+  hooks.push(t => { const g = SWG.find(([a, b2]) => t >= a && t < b2); sv.style.zIndex = g && g[2] < 0 ? 4 : 7; });   // comes down in front of the words, goes back up behind them
+  const T1 = text(S, [['بعد'],['أسبوعين', C.purple]], { size:128, cx:540, cy:300, max:740, z:6 }), T2 = text(S, [['من'],['التدريب']], { size:104, cx:540, cy:470, max:700, z:6 });
+  const jump = (w, t, h=30) => { tl.to(w, { y:-h, duration:.1, ease:'power2.out' }, t); tl.to(w, { y:0, duration:.13, ease:'power2.in' }, t + .1); };
+  [[T1.ws[0], 11.98], [T1.ws[1], 12.12], [T2.ws[0], 12.66], [T2.ws[1], 12.8]].forEach(([w, t]) => { show(w, t); tl.fromTo(w, { y:46, scaleY:.6 }, { y:-30, scaleY:1, duration:.11, ease:'power2.out', transformOrigin:'50% 100%', immediateRender:false }, t); tl.to(w, { y:0, duration:.13, ease:'power2.in' }, t + .11); sfx(t, 'ui_tick', .45); });
+  T1.ws.forEach(w => jump(w, 12.7)); [...T1.ws, ...T2.ws].forEach(w => jump(w, 13.16)); [12.14, 12.7, 13.16].forEach(t => sfx(t, 'soft_swish', .4));
+  /* T7: the music stops — everything drops out of frame */
+  tl.to(S, { y:2000, duration:.2, ease:'power2.in' }, 13.56);
+}
+
+/* ───────── S8 13.6–16.66 · the hoop · «الحق وسجل بالمتبقي من المعسكر الآن» ───────── */
+{ const S = K[7];
+  R(S, 0, 1333, 1080, 587, SF, { zIndex:0 }); R(S, 0, 1330, 1080, 6, C.teal, { zIndex:1 });
+  const W = take(10, tall, 1), cs = []; [1352, 1596].forEach((y, r) => { for (let c = 0; c < 5; c++) { const cd = card(S, W[r*5 + c], 63 + 194*c, y, 178, 232, 'c'); cs.push(cd); pop(cd, 13.62 + (r*5 + c)*.026, .5); } });
+  cs.forEach(cd => { tl.to(cd, { y:-30, duration:.1, ease:'power2.out' }, 15.24); tl.to(cd, { y:0, duration:.2, ease:'bounce.out' }, 15.34); }); sfx(15.24, 'soft_boom', .9);
+  const bb = R(S, 320, 316, 440, 240, C.white, { border:`8px solid ${C.ink}`, borderRadius:14, zIndex:2 }); R(S, 460, 414, 160, 116, 'transparent', { border:`6px solid ${C.teal}`, zIndex:3 });
+  R(S, 420, 544, 240, 44, 'transparent', { border:`10px solid ${C.ink}`, borderRadius:'50%', zIndex:6 });
+  const sv = svgEl(S, 6), ng = document.createElementNS(NS,'g'); sv.appendChild(ng);
+  for (let k = 0; k < 6; k++) pth(ng, C.mute, 4, `M${428 + 44.8*k} 570 L${464 + 30.4*k} 676`); [[606, 440, 640], [644, 453, 627]].forEach(([y, a, b2]) => pth(ng, C.mute, 4, `M${a} ${y} L${b2} ${y}`));
+  gsap.set(ng, { svgOrigin:'540 570' });
+  /* «الحق» blinks on like a shot clock, in the silence */
+  const TH = text(S, [['الحق']], { size:170, cx:540, cy:210, z:6 }); hooks.push(t => { TH.d.style.visibility = ((t >= 13.68 && t < 13.74) || (t >= 13.8 && t < 13.86) || t >= 13.92) ? 'visible' : 'hidden'; });
+  [13.68, 13.8, 13.92].forEach(t => sfx(t, 'ui_tick', .6)); pulse(TH.d, 13.92, 1.1);
+  /* the ball drops in — «وسجل» drops out of the net */
+  const b = mkBall(S, 34, 4); gsap.set(b, { x:1150, y:700 }); show(b, 13.74, 14.1);
+  tl.to(b, { x:540, duration:.34, ease:'none' }, 13.74); tl.to(b, { y:290, duration:.18, ease:'power2.out' }, 13.74); tl.to(b, { y:610, duration:.16, ease:'power2.in' }, 13.92);
+  const GW = clipG(S, 0, 692, 1080, 250, 6), TW = text(GW, [['وسجل', C.purple]], { size:190, cx:540, cy:808 }); show(TW.d, 14.06);
+  tl.fromTo(TW.d, { y:-300 }, { y:0, duration:.14, ease:'power2.in', immediateRender:false }, 14.06); tl.fromTo(TW.d, { scaleY:.8 }, { scaleY:1, duration:.36, ease:'elastic.out(1.2,.35)', transformOrigin:'50% 100%', immediateRender:false }, 14.2);
+  tl.to(ng, { scaleY:1.32, duration:.08, ease:'power2.out' }, 14.06); tl.to(ng, { scaleY:1, duration:.4, ease:'elastic.out(1.2,.3)' }, 14.14); sfx(14.08, 'soft_swish', .8); sfx(14.2, 'soft_thump', .7);
+  /* the remaining words curl in like a bending shot */
+  const TM = text(S, [['بالمتبقي'],['من'],['المعسكر']], { size:76, cx:540, cy:992, max:760, z:6 });
+  [14.46, 15.04, 15.18].forEach((t, i) => { const w = TM.ws[i]; show(w, t); tl.fromTo(w, { x:-560 }, { x:0, duration:.34, ease:'power3.out', immediateRender:false }, t); tl.fromTo(w, { y:150 }, { y:0, duration:.34, ease:'back.out(2.6)', immediateRender:false }, t); if (i !== 1) sfx(t, 'soft_swish', .5); });
+  /* «الآن» crashes in from the camera; the board flashes, the frame shakes */
+  const TN = text(S, [['الآن', C.purple]], { size:180, cx:540, cy:1162, z:8 }); show(TN.d, 15.72); tl.fromTo(TN.d, { scale:1.9 }, { scale:1, duration:.14, ease:'power3.in', immediateRender:false }, 15.72);
+  [[12, .03], [-9, .03], [5, .03], [0, .04]].reduce((t, [x, d]) => { tl.to(S, { x, duration:d, ease:'none' }, t); return t + d; }, 15.86);
+  tl.set(bb, { background:C.teal }, 15.86); tl.set(bb, { background:C.white }, 15.98); sfx(15.86, 'soft_boom', 1); sfx(15.88, 'glass_bell', .6);
+  /* T8: rewind pan to the right */
+  tl.to(S, { x:1080, duration:.28, ease:'power3.inOut' }, 16.36); sfx(16.36, 'air_whoosh', .7);
+}
+
+/* ───────── S9 16.36–18.76 · the back catalogue: columns growing toward today · «وكل المحتوى السابق متاح لك» ───────── */
+{ const S = K[8]; tl.fromTo(S, { x:-1080 }, { x:0, duration:.28, ease:'power3.inOut', immediateRender:false }, 16.36);
+  const W = take(14, tall, 2).sort((a, b) => AR(a) - AR(b)), cs = []; let n = 0, x = 1024;
+  [[150, 5], [180, 4], [236, 3], [330, 2]].forEach(([w, cnt]) => { x -= w; const ch = 1080/cnt; for (let r = 0; r < cnt; r++) cs.push(card(S, W[n++], x, 100 + r*ch + 6, w, ch - 12, 'c')); x -= 24; });
+  const FL = grp(S, { zIndex:0 }); R(FL, 0, 1703, 1080, 217, SF); R(FL, 0, 1700, 1080, 6, C.teal); ring(FL, 540, 1930, 160, 6, C.teal, 1);
+  /* text: each word slides in trailing two echoes that catch up */
+  const o = { size:92, cx:540, cy:1310, max:800 }, wd = [['وكل'],['المحتوى'],['السابق']];
+  const g2 = text(S, wd, { ...o, color:C.track, z:4 }), g1 = text(S, wd, { ...o, color:C.dim, z:5 }), TK = text(S, wd, { ...o, z:6 });
+  [16.62, 16.96, 17.4].forEach((t, i) => { [[TK, -110, 0, 99], [g1, -230, .05, 0], [g2, -350, .1, 0]].forEach(([T, dx, dl, keep]) => { const w = T.ws[i]; show(w, t, keep || t + .26 + dl); tl.fromTo(w, { x:dx }, { x:0, duration:.24 + dl, ease:'power3.out', immediateRender:false }, t); }); sfx(t, 'soft_swish', .5); });
+  /* «متاح لك»: a bounce pass — each word springs up from where the ball lands */
+  const TV = text(S, [['متاح', C.purple],['لك', C.purple]], { size:196, cx:540, cy:1560, max:780, z:6 }), vx = wordsX(TV);
+  const b = mkBall(S, 26, 7); gsap.set(b, { x:1150, y:1598 }); show(b, 17.6);
+  tl.to(b, { x:vx[0], duration:.26, ease:'none' }, 17.6); tl.to(b, { y:1674, duration:.26, ease:'power2.in' }, 17.6);
+  hop(b, 17.86, 18.28, vx[1], 1674, 1620); hop(b, 18.28, 18.6, -80, 1674, 1628);
+  [17.86, 18.28].forEach((t, i) => { const w = TV.ws[i]; show(w, t); tl.fromTo(w, { scale:0 }, { scale:1, duration:.26, ease:'back.out(2.2)', transformOrigin:'50% 100%', immediateRender:false }, t);
+    const e = R(S, vx[i] - 150, 1700 - 22, 300, 44, 'transparent', { border:`6px solid ${C.teal}`, borderRadius:'50%', zIndex:2 }); show(e, t, t + .3); tl.fromTo(e, { scale:0 }, { scale:1, duration:.26, ease:'power2.out', immediateRender:false }, t); sfx(t, 'soft_thump', .8); });
+  /* T9: the cards pop off one by one */
+  cs.forEach((c, i) => tl.to(c, { scale:0, duration:.1, ease:'power2.in' }, 18.44 + ((i*5) % 14)*.009));
+  tl.to([TK.d, TV.d], { scale:0, duration:.1, ease:'power2.in' }, 18.56); tl.to(FL, { scaleY:0, duration:.1, ease:'power2.in', transformOrigin:'50% 100%' }, 18.56); sfx(18.46, 'liquid_bloop', .5);
+}
+
+/* ───────── S10 18.56–20.8 · the target · «بمتابعة دقيقة مع المدرب» ───────── */
+{ const S = K[9];
+  [250, 430].forEach((r, i) => pop(ring(S, 540, 1282, r, 6, C.teal, 1), 18.64 + i*.06, .3));
+  const W = take(9, tall, 1).sort((a, b) => AR(b) - AR(a)), cells = [[1,1],[0,0],[0,2],[2,0],[2,2],[0,1],[1,0],[1,2],[2,1]];
+  cells.forEach(([r, c], n) => { const big = n < 5, bw = big ? 300 : 178, bh = big ? 352 : 226, cx = 56 + 322.7*(c + .5), cy = 722 + 373*(r + .5);
+    pop(card(S, W[n], cx - bw/2, cy - bh/2, bw, bh, 'c'), 18.66 + (n === 0 ? 0 : n < 5 ? .2 + n*.04 : .06 + (n - 5)*.04), .4); });
+  sfx(18.68, 'liquid_bloop', .45);
+  /* text: an arrow thuds into the board under each line; the line quivers */
+  sy(R(S, 984, 104, 16, 580, C.ink, { borderRadius:8, zIndex:7 }), 18.62, .14, '50% 0%');
+  [[[['بمتابعة']], 118, 196, 18.74, C.ink], [[['دقيقة']], 176, 376, 19.24, C.purple], [[['مع'],['المدرب']], 104, 556, 19.72, C.ink]].forEach(([wd, size, cy, t, col]) => { const T = text(S, wd, { size, right:940, cy, color:col, z:6, max:800 }), ay = cy + size*.6, xl = T.x - 76, a = grp(S, { zIndex:5 });
+    R(a, xl, ay - 4, 984 - xl, 8, C.ink, { borderRadius:4 }); R(a, 952, ay - 15, 34, 30, C.ink).style.clipPath = 'polygon(0 0,100% 50%,0 100%)'; [-17, 7].forEach(dy => R(a, xl - 8, ay + dy, 46, 10, C.teal, { borderRadius:3 }));
+    show(a, t - .14); tl.fromTo(a, { x:-1150 }, { x:0, duration:.14, ease:'power1.in', immediateRender:false }, t - .14);
+    [2.4, -1.6, 1, -.5, 0].forEach((r, i) => tl.to(a, { rotation:r, duration:.05, ease:'sine.inOut', transformOrigin:`984px ${ay}px` }, t + i*.05));
+    show(T.d, t); [16, -11, 7, -3, 0].forEach((x, i) => tl.to(T.d, { x, duration:.05, ease:'sine.inOut' }, t + i*.05)); sfx(t, 'paper_slap', .7); });
+  /* T10: zoom through the bullseye */
+  tl.to(S, { scale:6, duration:.16, ease:'power3.in', transformOrigin:'540px 1282px' }, 20.64); sfx(20.64, 'heavy_whoosh', .8);
+}
+
+/* ───────── S11 20.8–22.32 · three loaded barbells on the platform · «استثمر في مستقبلك» ───────── */
+{ const S = K[10];
+  R(S, 30, 660, 1020, 1150, SF, { border:`6px solid ${C.teal}`, zIndex:0 });
+  const W = take(12, tall, 1); let n = 0;
+  [860, 1230, 1600].forEach((y, r) => { const g = grp(S, { zIndex:3 }), tb = 20.82 + r*.09; sx(R(g, 44, y - 8, 992, 16, C.ink, { borderRadius:8 }), tb, .14, '50% 50%'); [44, 1014].forEach(x => show(R(g, x, y - 32, 22, 64, C.ink, { borderRadius:6 }), tb + .12));
+    [[257, 230, 310, -1, .05], [593, 230, 310, 1, .05], [70, 175, 236, -1, .13], [835, 175, 236, 1, .13]].forEach(([x, w, h, d, dl]) => { const c = card(g, W[n++], x, y - h/2, w, h, 'c'); show(c, tb + dl); tl.fromTo(c, { x:d*460 }, { x:0, duration:.22, ease:'power3.out', immediateRender:false }, tb + dl); });
+    sfx(tb + .2, 'soft_thump', .5); tl.to(g, { y:-24, duration:.1, ease:'power2.out' }, 21.76); tl.to(g, { y:0, duration:.24, ease:'bounce.out' }, 21.86); });
+  /* text: the big word levels up in three steps, a chevron stacking with each one */
+  const T1 = text(S, [['استثمر'],['في']], { size:108, cx:540, cy:196, max:700, z:6 }); [20.84, 21.14].forEach((t, i) => { const w = T1.ws[i]; show(w, t); tl.fromTo(w, { scale:.4 }, { scale:1, duration:.18, ease:'back.out(2.6)', transformOrigin:'50% 100%', immediateRender:false }, t); });
+  const T2 = text(S, [['مستقبلك', C.purple]], { size:196, cx:540, cy:414, max:690, z:6 }); show(T2.d, 21.26);
+  [[21.26, .3, .5], [21.5, .5, .74], [21.74, .74, 1]].forEach(([t, a, b2], i) => { tl.fromTo(T2.d, { scale:a }, { scale:b2, duration:.14, ease:'back.out(3)', transformOrigin:'50% 100%', immediateRender:false }, t);
+    [120, 960].forEach(cx => { const ch = el(S,'box',{ left:cx, top:500 - i*62, width:0, height:0, zIndex:5 }); [-1, 1].forEach(d => gsap.set(R(ch, -7 + d*17, -26, 14, 52, C.teal, { borderRadius:7 }), { rotation:-d*42 })); pop(ch, t + .02, .2); }); sfx(t, i === 2 ? 'glass_bell' : 'ui_tick', .55); });
+  sfx(21.76, 'soft_boom', .8);
+  /* T11: the lift goes overhead — push up */
+  tl.to(S, { y:-1920, duration:.28, ease:'power3.inOut' }, 22.02); sfx(22.02, 'air_whoosh', .7);
+}
+
+/* ───────── S12 22.02–28.2 · the goal · «بخصم البلاك فرايدي» · من 2660 → 1396 ريال · لمدة يومين فقط · سجل الآن ───────── */
+{ const S = K[11]; tl.fromTo(S, { y:1920 }, { y:0, duration:.28, ease:'power3.inOut', immediateRender:false }, 22.02);
+  R(S, 0, 1483, 1080, 437, SF, { zIndex:0 }); R(S, 0, 1480, 1080, 6, C.teal, { zIndex:1 });
+  [150, 916].forEach(x => R(S, x, 1030, 14, 452, C.ink, { zIndex:3, borderRadius:4 })); R(S, 150, 1030, 780, 14, C.ink, { zIndex:3, borderRadius:4 });
+  const sv = svgEl(S, 2), ng = document.createElementNS(NS,'g'); sv.appendChild(ng); for (let x = 226; x < 916; x += 62) pth(ng, C.dim, 3, `M${x} 1044 L${x} 1480`); for (let y = 1106; y < 1480; y += 62) pth(ng, C.dim, 3, `M164 ${y} L916 ${y}`);
+  gsap.set(ng, { svgOrigin:'540 1262' });
+  /* headline: each line is fired across and ricochets off the far post */
+  const pL = R(S, 96, 104, 12, 300, C.ink, { borderRadius:6, zIndex:4 }), pR = R(S, 972, 104, 12, 300, C.ink, { borderRadius:6, zIndex:4 });
+  const TA = text(S, [['بخصم']], { size:108, cx:540, cy:178, z:6 }), dA = 972 - (TA.x + TA.w) - 8; show(TA.d, 22.2);
+  tl.fromTo(TA.d, { x:-(TA.x + TA.w + 60) }, { x:dA, duration:.15, ease:'power1.in', immediateRender:false }, 22.2); tl.to(TA.d, { x:0, duration:.3, ease:'back.out(1.5)' }, 22.35);
+  tl.to(pR, { x:14, duration:.04, ease:'power2.out' }, 22.35); tl.to(pR, { x:0, duration:.3, ease:'elastic.out(1.2,.3)' }, 22.39); sfx(22.35, 'soft_thump', .8);
+  const TB = text(S, [['البلاك'],['فرايدي']], { size:132, cx:540, cy:332, max:760, color:C.purple, z:6 }), dB = TB.x - 108 - 8; show(TB.d, 22.56);
+  tl.fromTo(TB.d, { x:1080 - TB.x + 60 }, { x:-dB, duration:.15, ease:'power1.in', immediateRender:false }, 22.56); tl.to(TB.d, { x:0, duration:.3, ease:'back.out(1.5)' }, 22.71);
+  tl.to(pL, { x:-14, duration:.04, ease:'power2.out' }, 22.71); tl.to(pL, { x:0, duration:.3, ease:'elastic.out(1.2,.3)' }, 22.75); sfx(22.71, 'soft_thump', .8);
+  /* price: a substitution board — the old number goes off, the new one comes on */
+  const BD = grp(S, { zIndex:5 }); R(BD, 190, 550, 700, 290, C.ink, { borderRadius:30 }); R(BD, 505, 830, 70, 54, C.ink, { borderRadius:'0 0 16px 16px' });
+  const fa = grp(BD), fb = grp(BD), tri = (p, up, c) => { R(p, 246, 664, 64, 56, c).style.clipPath = up ? 'polygon(50% 0,100% 100%,0 100%)' : 'polygon(0 0,100% 0,50% 100%)'; };
+  text(fa, [['من', C.dim, 64], ['2660', C.dim]], { size:150, cx:540, cy:692 });
+  text(fb, [['1396', C.white], ['ريال', C.teal, 66]], { size:160, cx:600, cy:692 }); tri(fb, 0, C.teal);
+  show(BD, 22.86); show(fa, 22.86, 24.33); show(fb, 24.33);
+  tl.fromTo(BD, { scale:0 }, { scale:1, duration:.26, ease:'back.out(1.8)', transformOrigin:'540px 884px', immediateRender:false }, 22.86); sfx(22.88, 'paper_slap', .6);
+  tl.to(BD, { scaleX:0, duration:.09, ease:'power2.in' }, 24.24); tl.to(BD, { scaleX:1, duration:.16, ease:'back.out(2.2)' }, 24.33); sfx(24.24, 'heavy_whoosh', .7); sfx(24.34, 'glass_bell', .8); sfx(24.34, 'soft_boom', .8);
+  /* duration: the words weave in, alternately from above and below */
+  const GZ = clipG(S, 0, 904, 1080, 116, 6), TZ = text(GZ, [['لمدة'],['يومين', C.purple],['فقط']], { size:84, cx:540, cy:962, max:720 });
+  [24.76, 25.24, 25.71].forEach((t, i) => { const w = TZ.ws[i]; show(w, t); tl.fromTo(w, { y:i % 2 ? 118 : -118 }, { y:0, duration:.2, ease:'back.out(1.7)', immediateRender:false }, t); sfx(t, 'ui_tick', .6); });
+  /* CTA: the words hit the back of the net; then the ball follows them in */
+  const TC = text(S, [['سجل'],['الآن']], { size:176, cx:540, cy:1262, max:600, color:C.purple, z:6 }); show(TC.d, 26.07);
+  tl.fromTo(TC.d, { scale:1.5 }, { scale:1, duration:.14, ease:'power3.in', immediateRender:false }, 26.07);
+  tl.fromTo(ng, { scale:1.08 }, { scale:1, duration:.5, ease:'elastic.out(1.2,.3)', immediateRender:false }, 26.21); sfx(26.21, 'soft_boom', 1);
+  const b = mkBall(S, 28, 7); gsap.set(b, { x:540, y:1522 }); pop(b, 22.4, .2);
+  tl.to(b, { x:852, y:1104, duration:.09, ease:'power1.in' }, 26.58); tl.fromTo(ng, { scale:1.06 }, { scale:1, duration:.5, ease:'elastic.out(1.2,.3)', immediateRender:false }, 26.67); pulse(TC.d, 26.67, 1.07); sfx(26.67, 'soft_thump', .9); sfx(26.69, 'glass_bell', .6);
+  tl.to(b, { y:1452, duration:.44, ease:'power2.in' }, 26.7); hop(b, 27.14, 27.62, 852, 1452, 1396); hop(b, 27.62, 28.09, 852, 1452, 1418); hop(b, 28.09, 28.4, 852, 1452, 1432);
+  [27.14, 27.62, 28.09].forEach(t => { pulse(TC.d, t, 1.05); sfx(t, 'soft_thump', .5); });
+  [[22.3, 24.3], [24.3, 26.0]].forEach(([t0, t1], s) => { const Wg = take(3, tall, 0); [170, 422, 674].forEach((x, k) => { const c = card(S, Wg[k], x, 1064, 236, 410, 'b'), ti = t0 + k*.04; show(c, ti, t1 + k*.02);
+      tl.fromTo(c, { scaleY:0 }, { scaleY:1, duration:.18, ease:'back.out(1.8)', transformOrigin:'50% 100%', immediateRender:false }, ti); tl.to(c, { scaleY:0, duration:.09, ease:'power2.in', transformOrigin:'50% 100%' }, t1 + k*.02 - .09); }); sfx(t0, s ? 'page_turn' : 'liquid_bloop', .5); });
+  /* pitch-side: the club crest with the logo, and boards of works that flip to a new set on the bar */
+  const cr = R(S, 444, 1566, 192, 236, C.ink, { zIndex:4 }); cr.style.clipPath = 'polygon(0 0,100% 0,100% 66%,50% 100%,0 66%)'; logo(S, 465, 1612, 150).style.zIndex = 5;
+  [[22.02, 24.78], [24.78, 26.68], [26.68, 99]].forEach(([t0, t1], s) => { const Wk = take(4, tall, 1); [70, 257, 648, 835].forEach((x, k) => { const c = card(S, Wk[k], x, 1566, 175, 236, 'c'), ti = t0 + k*.03; show(c, s ? ti : t0, t1 < 99 ? t1 + k*.03 : 99);
+      if (s) tl.fromTo(c, { scaleY:0 }, { scaleY:1, duration:.14, ease:'back.out(2)', immediateRender:false }, ti); if (t1 < 99) tl.to(c, { scaleY:0, duration:.08, ease:'power2.in' }, t1 + k*.03 - .08); }); if (s) sfx(t0, 'page_turn', .5); });
+}
+
+function render(t){ K.forEach((c,i) => { c.style.display = (t >= SW[i][0] && t < SW[i][1]) ? 'block' : 'none'; }); for (const v of vis) v.node.style.visibility = (t >= v.t0 && t < v.t1) ? 'visible' : 'hidden'; for (const h of hooks) h(t); }
+window.__seek = t => { const u = Math.min(Math.max(t, 0), DUR - .001); tl.time(u + PRE, false); render(u); };
+await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+tl.time(DUR + PRE + .9, false); tl.time(0, false);
+window.__used = used; window.__ban = BAN; window.__seek(0); window.__ready = true;
+})();
+</script></body></html>
