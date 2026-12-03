@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ATHAR PRIME — e05 «التقويم» (Fahad, script 2)</title>
+<link rel="stylesheet" href="../../shared/base.css"><style>
+  html,body,#stage{background:#EDE7F6}
+  .box{position:absolute;left:0;top:0;box-sizing:border-box}
+  .pg{position:absolute;left:56px;top:140px;width:968px;height:1716px;background:#fff;border-radius:10px;overflow:hidden;transform-origin:50% 0%}
+  .tl{position:absolute;left:0;top:0;overflow:hidden;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #E1DAF0}
+  .tl img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;max-width:none}
+  .tx{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;font-weight:900;color:#3D1A6E}
+  .tx .w,.ib{display:inline-block}
+  .fx{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;box-sizing:border-box;line-height:1.3;font-weight:900}
+</style></head><body><div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script><script src="../../shared/vendor/CustomEase.min.js"></script>
+<script src="../../shared/dense_works.js"></script>
+<script>
+/* ATHAR PRIME — e05 «التقويم»: second script, Fahad's voice, 26 s. The film is a spiral-bound planner: every sentence gets its own page template,
+   the work sits still on the page (true proportions, nothing cropped), and the only large movement is the page turning.
+   Nothing here repeats a layout, a text entrance or a transition from e01–e04. All text stays 96 px clear of the frame. */
+(async function(){
+gsap.registerPlugin(CustomEase);
+await Promise.all([200,400,500,600,700,800,900].map(w => document.fonts.load(`${w} 40px Cairo`, 'أثر 123')));
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', white:'#FFFFFF', lav:'#EDE7F6', track:'#D6CCE9', soft:'#E1DAF0', dim:'#B9AED3' };
+window.DURATION = 26; window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t, name, gain });
+const stage = document.querySelector('#stage'), DW = window.DW, N = DW.length, PW = 968, PH = 1716, IR = 928, IL = 40, CXp = 484;   // page inner edges: 40 px in = 96 px from the frame
+const tl = gsap.timeline({ paused:true }), hooks = [], vis = [];
+const px = o => { const r = {}; for (const k in o) r[k] = (typeof o[k] === 'number' && !/^(zIndex|opacity|fontWeight|lineHeight|flex)$/.test(k)) ? o[k] + 'px' : o[k]; return r; };
+const el = (parent, cls, css) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) Object.assign(d.style, px(css)); parent.appendChild(d); return d; };
+const mkImg = (i,hi) => { const im = new Image(); im.src = `../../shared/${hi ? 'works' : 'works_s'}/${DW[i][0]}.jpg`; return im; };
+const AR = i => DW[i][1], hash = n => { const s = Math.sin(n*127.1 + 311.7)*43758.5453; return s - Math.floor(s); };
+const show = (node, t0, t1=99) => { vis.push({ node, t0, t1 }); return node; };
+const ORDER = [...Array(N)].map((_,k) => (11 + 19*k) % N), used = new Array(N).fill(0);
+function take(n){ const out = []; for (let k = 0; k < n; k++) { let best = -1; for (const strict of [1,0]) { if (best >= 0) break; for (const i of ORDER) { if (strict && out.includes(i)) continue; if (best < 0 || used[i] < used[best]) best = i; } } used[best]++; out.push(best); } return out; }
+/* a work placed whole inside a cell (never cropped) */
+function cell(parent, wi, x, y, cw, ch, hi){ const w = Math.min(cw, ch*AR(wi)), h = w/AR(wi), n = el(parent,'tl',{ left:x + (cw-w)/2, top:y + (ch-h)/2, width:w, height:h }); n.appendChild(mkImg(wi,hi)); return n; }
+function text(parent, words, o){ const d = el(parent,'tx',{ fontSize:o.size, fontWeight:o.weight || 900, color:o.color || C.ink });
+  const ws = words.map((w,i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w[0]; if (w[1]) s.style.color = w[1]; d.appendChild(s); if (i < words.length-1) d.appendChild(document.createTextNode(' ')); return s; });
+  const W = d.offsetWidth, H = d.offsetHeight, x = o.cx != null ? o.cx - W/2 : (o.right != null ? o.right - W : o.left), y = o.cy - H/2;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; return { d, ws, x, y, w:W, h:H }; }
+
+/* ---------- the planner ---------- */
+el(stage,'box',{ width:PW, height:PH, left:56, top:160, background:'#F4F0FA', borderRadius:10, boxShadow:`0 0 0 2px ${C.track}` });
+el(stage,'box',{ width:PW, height:PH, left:56, top:150, background:'#F9F7FD', borderRadius:10, boxShadow:`0 0 0 2px ${C.track}` });
+const stack = el(stage,'box');
+const bind = el(stage,'box',{ width:920, height:70, left:80, top:98, background:C.ink, borderRadius:12, zIndex:90 });
+for (let i = 0; i < 9; i++) el(stage,'box',{ width:24, height:66, left:128 + i*100, top:70, background:C.white, borderRadius:12, boxShadow:`0 0 0 4px ${C.ink}`, zIndex:91 });
+const T0 = [0, 1.93, 4.5, 9.14, 11.34, 13.64, 16.34, 18.74, 21.14], KIND = ['flip','tear','slide','flip','tear','slide','flip','tear'];
+const pages = T0.map((t,k) => { const p = el(stack,'pg',{ zIndex:60 - k }); show(p, k ? T0[k] - .04 : 0, k < 8 ? T0[k+1] + .5 : 99); return p; });
+KIND.forEach((kind,k) => { const p = pages[k], t = T0[k+1];
+  if (kind === 'flip') { tl.to(p, { scaleY:0, duration:.28, ease:'power2.in' }, t); sfx(t,'page_turn',.5); }
+  else if (kind === 'tear') { tl.to(p, { y:1960, duration:.42, ease:'power2.in' }, t); sfx(t,'paper_slide',.5); }
+  else { tl.to(p, { x:-1120, duration:.38, ease:'power3.in' }, t); sfx(t,'paper_slide',.45); } });
+
+/* =====================================================================================================
+   page 1 — two weeks: fourteen day cards in two week blocks (4+3, 4+3); each week's spare cell counts its seven days.
+        key phrase is peeled on like a sticker, then ringed with a marker
+   ===================================================================================================== */
+{ const p = pages[0], ws = take(14), HR = 880;
+  text(p, [['لو'],['بدأت'],['معنا']], { size:62, weight:800, right:HR, cy:112 });
+  const key = text(p, [['قبل'],['أسبوعين']], { size:92, color:C.teal, right:HR, cy:224 }), wrap = el(p,'box',{ left:key.x - 10, top:key.y, width:key.w + 20, height:key.h, overflow:'hidden' }); key.d.style.left = '10px'; key.d.style.top = '0px'; wrap.appendChild(key.d);
+  const cover = el(wrap,'box',{ width:1400, height:1400, left:(key.w + 20)/2 - 700, top:key.h/2 - 700, background:C.white, transform:'rotate(45deg)' }), fold = el(cover,'box',{ width:1400, height:14, top:0, background:C.track }), PL = { d:0 }; show(fold, .84, 1.26);
+  tl.to(PL, { d:1, duration:.4, ease:'power2.inOut' }, .84); sfx(.86,'paper_slide',.35);
+  hooks.push(() => { cover.style.transform = `rotate(45deg) translateY(${ 440 + PL.d*1150 }px)`; });
+  const rx = key.w/2 + 38, ry = 80, per = Math.PI*(3*(rx+ry) - Math.sqrt((3*rx+ry)*(rx+3*ry))), ring = el(p,'box',{ left:key.x + key.w/2 - rx - 6, top:224 - ry - 6 });
+  ring.innerHTML = `<svg width="${2*rx + 12}" height="${2*ry + 12}"><ellipse cx="${rx + 6}" cy="${ry + 6}" rx="${rx}" ry="${ry}" fill="none" stroke="${C.teal}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${per}" stroke-dashoffset="${per}"/></svg>`;
+  tl.to(ring.querySelector('ellipse'), { attr:{ 'stroke-dashoffset':0 }, duration:.42, ease:'power2.inOut' }, 1.28); sfx(1.3,'pen_stroke',.4);
+  const CW = 213, IMH = 250, HD = 34, RY = [330,636,942,1248], colX = j => IR - CW - j*225; let i = 0;
+  RY.forEach((y,r) => { const n = r % 2 ? 3 : 4, week = r >> 1;
+    for (let j = 0; j < n; j++, i++) { const x = colX(j), hd = el(p,'box',{ width:CW, height:HD, left:x, top:y, background:C.lav, borderRadius:'4px 4px 0 0' }), dot = el(hd,'box',{ width:16, height:16, left:CW - 28, top:9, borderRadius:'50%', background:C.track });
+      cell(p, ws[i], x, y + HD, CW, IMH); const t = .16 + i*.115; tl.set(dot, { background:C.teal }, t).fromTo(dot, { scale:1.8 }, { scale:1, duration:.2, ease:'power2.out', immediateRender:false }, t); if (!(i % 3)) sfx(t,'ui_tick',.22); }
+    if (n === 3) { const x = colX(3), bx = el(p,'box',{ width:CW, height:HD + IMH, left:x, top:y, borderRadius:4, boxShadow:`0 0 0 2px ${C.soft}` });
+      for (let d = 0; d < 7; d++) { const dd = el(bx,'box',{ width:30, height:30, left:CW - 46 - (d % 4)*46 - (d >= 4 ? 23 : 0), top:d < 4 ? 92 : 152, borderRadius:'50%', background:C.track }); tl.set(dd, { background:C.teal }, .16 + (week*7 + d)*.115); } } }); }
+
+/* =====================================================================================================
+   page 2 — nine large prints, each with an empty signature line; the message is at the foot of the page.
+        line prints in stepped scan-lines · key phrase is a sticky note taped on · the nine lines get signed
+   ===================================================================================================== */
+{ const p = pages[1], ws = take(9), lines = [];
+  ws.forEach((w,i) => { const c = i % 3, r = Math.floor(i/3), x = IR - 284 - c*302, y = 56 + r*404; cell(p, w, x, y, 284, 340); lines.push(el(p,'box',{ width:150, height:5, left:x + 67, top:y + 358, borderRadius:3, background:C.track })); });
+  const L = text(p, [['كان'],['ممكن'],['تكون'],['هالتصاميم']], { size:60, weight:800, cx:CXp, cy:1322 }), ST = { k:0 };
+  for (let k = 1; k <= 6; k++) tl.set(ST, { k }, 2.0 + k*.06); sfx(2.02,'typewriter_key',.4);
+  hooks.push(() => { L.d.style.clipPath = ST.k >= 6 ? 'none' : `inset(0px 0px ${(1 - ST.k/6)*100}% 0px)`; });
+  const note = el(p,'fx',{ width:540, height:196, left:CXp - 270, top:1410, background:C.teal, color:C.white, fontSize:96 }); note.textContent = 'من تنفيذك'; show(note, 3.74);
+  tl.fromTo(note, { scale:1.07 }, { scale:1, duration:.14, ease:'power2.out', immediateRender:false }, 3.74); sfx(3.74,'paper_slap',.45);
+  [[CXp - 270 - 30, -14, 3.8],[CXp + 270 - 62, 16, 3.86]].forEach(([x,r,t]) => show(el(p,'box',{ width:92, height:30, left:x, top:1396, background:'#CFC6E3', transform:`rotate(${r}deg)` }), t));
+  lines.forEach((ln,i) => tl.set(ln, { background:C.teal }, 3.9 + i*.055)); }
+
+/* =====================================================================================================
+   page 3 — a full month: forty-two day cells, every one a piece of trainee work.
+        the title is printed on the page · the camp name is stamped on (the page takes the hit)
+   ===================================================================================================== */
+{ const p = pages[2], ws = take(42);
+  text(p, [['كل'],['اللي'],['تشوفه']], { size:50, weight:700, color:C.mute, cx:CXp, cy:92 }); text(p, [['تطبيقات'],['متدربين']], { size:96, cx:CXp, cy:200 });
+  const st = el(p,'fx',{ height:124, top:306, padding:'0 30px', gap:20, color:C.purple, fontSize:50, border:`5px solid ${C.purple}`, borderRadius:8, boxShadow:`inset 0 0 0 5px #fff, inset 0 0 0 8px ${C.purple}` });
+  st.innerHTML = `<span>معسكر المصمم المحترف برايم</span><span class="fx" style="position:static;width:118px;height:56px;background:${C.ink};border-radius:6px"><img src="../../shared/brand/logo-white.png" style="width:86px;display:block"></span>`;
+  st.style.left = (CXp - st.offsetWidth/2) + 'px'; show(st, 6.84);
+  tl.fromTo(st, { scale:1.5 }, { scale:1, duration:.13, ease:'power2.in', immediateRender:false }, 6.84).to(p, { y:9, duration:.05 }, 6.97).to(p, { y:0, duration:.14, ease:'power2.out' }, 7.02); sfx(6.96,'ink_stamp',.5);
+  ws.forEach((w,i) => cell(p, w, IL + (6 - i % 7)*128, 474 + Math.floor(i/7)*160, 120, 150)); }
+
+/* =====================================================================================================
+   page 4 — a to-do line at the top and a wall of eighteen prints; a card is pinned in among them.
+        the box is ticked and the line is slipped in from the edge · the pinned card arrives, then its pin drops
+   ===================================================================================================== */
+{ const p = pages[3], ws = take(18); let wi = 0;
+  const bx = el(p,'box',{ width:74, height:74, left:IR - 74, top:83, border:`6px solid ${C.teal}`, borderRadius:10 }); bx.innerHTML = `<svg width="62" height="62" viewBox="0 0 62 62"><path d="M12 32 L26 46 L50 16" fill="none" stroke="${C.teal}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="64" stroke-dashoffset="64"/></svg>`;
+  tl.to(bx.querySelector('path'), { attr:{ 'stroke-dashoffset':0 }, duration:.2, ease:'power2.out' }, 9.5); sfx(9.52,'pen_stroke',.35);
+  const L = text(p, [['لسّا'],['عندك'],['فرصة']], { size:80, right:IR - 104, cy:120 }); tl.fromTo(L.d, { x:170, opacity:0 }, { x:0, opacity:1, duration:.34, ease:'power3.out' }, 9.44);
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) { if (r === 1 && (c === 1 || c === 2)) continue; cell(p, ws[wi++], IL + c*225, 250 + r*284, 213, 266); }
+  const card = el(p,'fx',{ width:438, height:266, left:IL + 225, top:534, background:C.teal, color:C.white, fontSize:64, borderRadius:6 }); card.textContent = 'تكمّل معاهم'; show(card, 10.36); sfx(10.36,'paper_slap',.4);
+  show(el(p,'box',{ width:438, height:266, left:IL + 225, top:534, border:`4px dashed ${C.track}`, borderRadius:6 }), 0, 10.36);
+  const pin = el(p,'box',{ width:46, height:46, left:IL + 225 + 219 - 23, top:534 - 16, borderRadius:'50%', background:C.ink, boxShadow:'inset -8px -8px 0 rgba(255,255,255,.18)' }); show(pin, 10.4);
+  tl.fromTo(pin, { y:-190 }, { y:0, duration:.34, ease:'bounce.out', immediateRender:false }, 10.4); sfx(10.52,'ui_tick',.45); }
+
+/* =====================================================================================================
+   page 5 — three small month sheets made of day dots: fourteen days gone, the rest light up.
+        the figure is set under a drawn bracket · the caption follows a dotted leader
+   ===================================================================================================== */
+{ const p = pages[4], ws = take(16), dots = [];
+  for (let m = 0; m < 3; m++) { const x = IR - 264 - m*312, sh = el(p,'box',{ width:264, height:230, left:x, top:50, background:C.white, borderRadius:10, boxShadow:`0 0 0 3px ${C.track}`, overflow:'hidden' }); el(sh,'box',{ width:264, height:30, background:C.ink });
+    for (let d = 0; d < 28; d++) { const dd = el(sh,'box',{ width:20, height:20, left:264 - 40 - (d % 7)*32, top:60 + Math.floor(d/7)*38, borderRadius:'50%', background:m === 0 && d < 14 ? C.ink : C.track }); if (!(m === 0 && d < 14)) dots.push(dd); } }
+  dots.forEach((dd,i) => tl.set(dd, { background:C.teal }, 11.4 + i*.017));
+  const brR = IR - 132, brL = IL, br = el(p,'box',{ width:brR - brL, height:6, left:brL, top:304, background:C.teal, transformOrigin:'100% 50%' }); [0, brR - brL - 6].forEach(x => el(br,'box',{ width:6, height:24, left:x, top:-18, background:C.teal }));
+  tl.fromTo(br, { scaleX:0 }, { scaleX:1, duration:.3, ease:'power2.out' }, 11.38); sfx(11.4,'ruler_tick',.4);
+  show(text(p, [['بشهرين'],['ونص']], { size:104, color:C.teal, cx:(brL + brR)/2, cy:392 }).d, 11.52);
+  const sub = text(p, [['من'],['التدريب'],['المكثّف']], { size:54, weight:800, cx:CXp, cy:508 }); show(sub.d, 12.38);
+  for (let i = 0; i < 14; i++) show(el(p,'box',{ width:10, height:10, left:sub.x + sub.w - 12 - i*(sub.w - 12)/13, top:503, borderRadius:'50%', background:C.dim }), 12.2 + i*.012, 12.38);
+  ws.forEach((w,i) => cell(p, w, IL + (i % 4)*225, 596 + Math.floor(i/4)*270, 213, 252)); }
+
+/* =====================================================================================================
+   page 6 — a list of recordings: four rows, each a play button, four prints and a running progress line.
+        the heading pulls back from a macro close-up · a REC badge appears and pulses
+   ===================================================================================================== */
+{ const p = pages[5], ws = take(16); let wi = 0;
+  const H = text(p, [['وكل'],['المحتوى'],['السابق'],['تقدر'],['تشوفه']], { size:54, weight:800, cx:CXp, cy:100 }); tl.fromTo(H.d, { scale:7 }, { scale:1, duration:.46, ease:'power3.out' }, 13.74);
+  const rec = el(p,'fx',{ height:112, top:176, padding:'0 40px', gap:20, background:C.ink, color:C.white, fontSize:64, borderRadius:56 }); rec.innerHTML = `<span>مسجّل</span><i style="width:30px;height:30px;border-radius:50%;background:${C.teal};display:block"></i>`;
+  rec.style.left = (CXp - rec.offsetWidth/2) + 'px'; show(rec, 15.72); const pr = el(p,'box',{ width:rec.offsetWidth, height:112, left:CXp - rec.offsetWidth/2, top:176, borderRadius:56, border:`5px solid ${C.teal}`, opacity:0 });
+  [15.72,16.0].forEach(t => tl.fromTo(pr, { scaleX:1, scaleY:1, opacity:.9 }, { scaleX:1.14, scaleY:1.5, opacity:0, duration:.5, ease:'power2.out', immediateRender:false }, t)); sfx(15.72,'ui_tick',.45);
+  for (let r = 0; r < 4; r++) { const y = 340 + r*330, b = el(p,'fx',{ width:96, height:96, left:IR - 96, top:y + 72, borderRadius:'50%', background:C.teal }); b.innerHTML = `<svg width="44" height="44" viewBox="0 0 44 44"><path d="M13 7 L37 22 L13 37 Z" fill="#fff"/></svg>`;
+    for (let c = 0; c < 4; c++) cell(p, ws[wi++], IL + c*190, y, 180, 240);
+    el(p,'box',{ width:750, height:6, left:IL, top:y + 256, borderRadius:3, background:C.soft }); const f = el(p,'box',{ width:750, height:6, left:IL, top:y + 256, borderRadius:3, background:C.teal, transformOrigin:'100% 50%' });
+    tl.fromTo(f, { scaleX:.08 + r*.05 }, { scaleX:.42 + ((r*37) % 40)/100, duration:2.9, ease:'none' }, 13.6); } }
+
+/* =====================================================================================================
+   page 7 — review sheet: sixteen prints, each with a note strip that gets a tick and two lines of notes.
+        the heading is laid down phrase by phrase, each on an underline drawn first
+   ===================================================================================================== */
+{ const p = pages[6], ws = take(16);
+  const H = text(p, [['مع'],['متابعة'],['دقيقة'],['من'],['المدرّب']], { size:62, cx:CXp, cy:112 });
+  [[0,1,16.4],[2,2,17.12],[3,4,17.56]].forEach(([a,b,t]) => { const x1 = H.ws[b].offsetLeft, x2 = H.ws[a].offsetLeft + H.ws[a].offsetWidth, u = el(p,'box',{ width:x2 - x1, height:6, left:H.x + x1, top:H.y + H.h - 6, background:C.teal, borderRadius:3, transformOrigin:'100% 50%' });
+    tl.fromTo(u, { scaleX:0 }, { scaleX:1, duration:.14, ease:'power2.out' }, t); for (let k = a; k <= b; k++) { H.ws[k].style.visibility = 'hidden'; tl.set(H.ws[k], { visibility:'visible' }, t + .14); } sfx(t,'pen_stroke',.3); });
+  ws.forEach((w,i) => { const x = IL + (i % 4)*225, y = 226 + Math.floor(i/4)*352; cell(p, w, x, y, 213, 250);
+    const t = 16.62 + i*.105, ck = el(p,'fx',{ width:32, height:32, left:x + 213 - 34, top:y + 264, borderRadius:'50%', background:C.teal }); ck.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18"><path d="M4 9 L8 13 L14 5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`; show(ck, t);
+    show(el(p,'box',{ width:120, height:9, left:x + 213 - 46 - 120, top:y + 268, borderRadius:5, background:C.track }), t + .05); show(el(p,'box',{ width:78, height:9, left:x + 213 - 46 - 78, top:y + 286, borderRadius:5, background:C.track }), t + .09); if (!(i % 4)) sfx(t,'ui_tick',.25); }); }
+
+/* =====================================================================================================
+   page 8 — invest in yourself: headline over a wall of twenty prints.
+        headline registers from two colour plates · the black-friday tag is an empty box that inverts
+   page 9 — the offer: the old price is a slip that tears off · two day boxes · the button is ringed by marching dashes
+   ===================================================================================================== */
+{ const p = pages[7], ws = take(20);
+  const reg = (words, o, t) => { const M = text(p, words, o); show(M.d, t + .3); [[C.teal,-16],[C.purple,16]].forEach(([c,dx]) => { const g = M.d.cloneNode(true); g.style.color = c; g.style.opacity = .85; [...g.children].forEach(s => s.style.color = c); p.appendChild(g); show(g, t, t + .3); tl.fromTo(g, { x:dx }, { x:0, duration:.3, ease:'power2.out', immediateRender:false }, t); }); return M; };
+  reg([['استثمر'],['بنفسك']], { size:92, cx:CXp, cy:108 }, 18.86);
+  const h2 = el(p,'fx',{ width:PW, height:96, top:186, gap:20, color:C.purple, fontSize:54, fontWeight:800 }); h2.innerHTML = `<span class="ib a">ولا تفوّت خصم</span><span class="ib b" style="height:92px;line-height:84px;padding:0 24px;border:4px solid ${C.ink};box-sizing:border-box;color:transparent;font-weight:900">البلاك فرايدي</span>`;
+  const ha = h2.querySelector('.a'), hb = h2.querySelector('.b'); show(ha, 19.86); show(hb, 20.5); tl.set(hb, { background:C.ink, color:C.white }, 20.8).fromTo(hb, { scale:1.1 }, { scale:1, duration:.16, ease:'power2.out', immediateRender:false }, 20.8); sfx(20.8,'ui_tick',.45);
+  ws.forEach((w,i) => cell(p, w, IL + (i % 4)*225, 330 + Math.floor(i/4)*268, 213, 250)); }
+{ const p = pages[8], ws = take(15);
+  const chip = el(p,'fx',{ width:200, height:90, left:CXp - 100, top:56, background:C.ink, borderRadius:8 }); chip.innerHTML = `<img src="../../shared/brand/logo-white.png" style="width:146px;display:block">`;
+  const pan = el(p,'box',{ width:IR - IL, height:476, left:IL, top:190, background:C.lav, borderRadius:14 });
+  const pre = el(pan,'tx',{ fontSize:46, fontWeight:800, color:C.mute, width:IR - IL, textAlign:'center', top:26 }); pre.textContent = 'من 2660 إلى';
+  const big = el(pan,'fx',{ width:IR - IL, height:210, top:104, gap:22, alignItems:'baseline', color:C.ink }); big.innerHTML = `<span style="font-size:176px;direction:ltr;line-height:1.15">1396</span><span style="font-size:60px">ريال</span>`; show(big, 21.9);
+  const slip = el(pan,'fx',{ width:560, height:214, left:(IR - IL)/2 - 280, top:102, background:C.white, color:C.dim, fontSize:150, borderRadius:6, boxShadow:`0 0 0 3px ${C.track}`, direction:'ltr' }); slip.textContent = '2660'; el(slip,'box',{ width:560, height:0, top:14, borderTop:`4px dashed ${C.track}` }); show(slip, 0, 22.4);
+  tl.to(slip, { x:-980, rotation:-4, duration:.42, ease:'power2.in' }, 21.9); sfx(21.9,'scissors_snip',.45); sfx(22.1,'glass_bell',.35);
+  const days = text(pan, [['لمدة'],['يومين'],['فقط']], { size:56, color:C.teal, cx:(IR - IL)/2 - 62, cy:392 }); show(days.d, 22.86);
+  [0,1].forEach(k => { const b = el(pan,'box',{ width:46, height:46, left:days.x + days.w + 22 + k*56, top:369, border:`5px solid ${C.teal}`, borderRadius:6, background:C.white }); show(b, 22.6 + k*.12); tl.fromTo(b, { scale:1.5 }, { scale:1, duration:.14, ease:'power2.out', immediateRender:false }, 22.6 + k*.12); }); sfx(22.6,'ui_tick',.4); sfx(22.72,'ui_tick',.4);
+  const BWd = 620, BX = CXp - BWd/2, cta = el(p,'fx',{ width:BWd, height:130, left:BX, top:722, background:C.ink, color:C.white, fontSize:64, borderRadius:14 }); cta.textContent = 'سجل الآن'; show(cta, 23.4);
+  tl.fromTo(cta, { scale:.93 }, { scale:1, duration:.14, ease:'power2.out', immediateRender:false }, 23.4); sfx(23.4,'mouse_click',.5);
+  const dash = el(p,'box',{ left:BX - 16, top:706 }); dash.innerHTML = `<svg width="${BWd + 32}" height="162"><rect x="3" y="3" width="${BWd + 26}" height="156" rx="22" fill="none" stroke="${C.teal}" stroke-width="5" stroke-dasharray="22 14"/></svg>`; show(dash, 23.52); const dr = dash.querySelector('rect');
+  hooks.push(t => { if (t > 23.5) dr.setAttribute('stroke-dashoffset', (-(t - 23.5)*46).toFixed(1)); });
+  ws.forEach((w,i) => cell(p, w, IL + (i % 5)*180, 920 + Math.floor(i/5)*232, 168, 216)); }
+
+/* ---------- run ---------- */
+function render(t){ for (const v of vis) v.node.style.visibility = (t >= v.t0 && t < v.t1) ? 'visible' : 'hidden'; for (const h of hooks) h(t); }
+window.__seek = t => { tl.time(Math.min(Math.max(t,0), 25.999), false); render(t); };
+await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+window.__used = used; window.__seek(0); window.__ready = true;
+})();
+</script></body></html>
