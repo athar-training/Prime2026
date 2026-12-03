@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ATHAR PRIME — E12 Rail</title>
+<link rel="stylesheet" href="../../shared/base.css"><style>
+  html,body,#stage{background:#FFFFFF}
+  .box{position:absolute;left:0;top:0;box-sizing:border-box}
+  .cd{position:absolute;left:0;top:0;background:#fff;overflow:hidden;border-radius:18px;box-shadow:0 0 0 4px #3D1A6E}
+  .cd img{position:absolute;max-width:none}
+  .tx{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;font-weight:900;color:#3D1A6E}
+  .tx .w{display:inline-block}
+</style></head><body><div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script><script src="../../shared/vendor/CustomEase.min.js"></script>
+<script src="../../shared/dense_works.js"></script>
+<script>
+(async function(){
+gsap.registerPlugin(CustomEase);
+await Promise.all([200,400,500,600,700,800,900].map(w => document.fonts.load(`${w} 40px Cairo`, 'أثر 123 PRIME')));
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', white:'#FFFFFF', lav:'#EDE7F6', track:'#D6CCE9', dim:'#B9AED3' }, SF = C.lav;
+const DUR = 28.2, PRE = .3;
+window.DURATION = DUR; window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t:Math.max(0,t), name, gain });
+const stage = document.querySelector('#stage'), DW = window.DW, N = DW.length;
+const tl = gsap.timeline({ paused:true }), hooks = [], vis = [];
+['to','fromTo','set'].forEach(m => { const f = tl[m].bind(tl); tl[m] = (...a) => { const i = a.length - 1; if (typeof a[i] === 'number') a[i] += PRE; return f(...a); }; });
+tl.set({}, {}, DUR + 1);
+const px = o => { const r = {}; for (const k in o) r[k] = (typeof o[k] === 'number' && !/^(zIndex|opacity|fontWeight|lineHeight|flex)$/.test(k)) ? o[k] + 'px' : o[k]; return r; };
+const el = (parent, cls, css) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) Object.assign(d.style, px(css)); parent.appendChild(d); return d; };
+const R = (p, x, y, w, h, bg, o) => el(p, 'box', Object.assign({ left:x, top:y, width:w, height:h, background:bg }, o || {}));
+const grp = (p, o) => el(p, 'box', Object.assign({ width:1080, height:1920 }, o || {}));
+const clipG = (p, x, y, w, h, z) => { const cb = el(p, 'box', { left:x, top:y, width:w, height:h, overflow:'hidden', zIndex:z || 5 }), g = el(cb, 'box', { left:-x, top:-y, width:1080, height:1920 }); g.cb = cb; return g; };
+const mkImg = i => { const im = new Image(); im.src = `../../shared/works_s/${DW[i][0]}.jpg`; return im; };
+const AR = i => DW[i][1];
+const show = (node, t0, t1=99) => { const v = { node, t0, t1 }; vis.push(v); node._v = v; return node; };
+const BAN = DW.findIndex(w => w[0] === 'HA_PS05');
+const ORDER = [...Array(N)].map((_,k) => (7 + 29*k) % N).filter(i => i !== BAN), used = new Array(N).fill(0);
+const MU = [41, 13, 53, 19, 3], rk = i => ((i + 5)*MU[used[i] % 5] + 17*used[i]) % N;
+let prevTake = [];
+function take(n, f, cap=0){ const out = []; let wide = 0;
+  for (let k = 0; k < n; k++) { let best = -1;
+    for (const ok of [i => !out.includes(i) && !prevTake.includes(i) && (f(i) || wide < cap), i => !out.includes(i) && (f(i) || wide < cap), i => !out.includes(i), () => true]) { if (best >= 0) break;
+      for (const i of ORDER) { if (!ok(i)) continue; if (best < 0 || used[i] < used[best] || (used[i] === used[best] && rk(i) < rk(best))) best = i; } }
+    if (!f(best)) wide++; used[best]++; out.push(best); }
+  prevTake = out; return out; }
+const tall = i => AR(i) < .9;
+const tallH = (cw, m=8) => (cw - 2*m)/.7 + 2*m;
+function card(parent, wi, x, y, cw, ch, al='b', m=8){ const w = Math.min(cw - 2*m, (ch - 2*m)*AR(wi)), h = w/AR(wi), fw = w + 2*m, fh = h + 2*m, fx = x + (cw - fw)/2, fy = al === 'b' ? y + ch - fh : al === 't' ? y : y + (ch - fh)/2,
+  n = el(parent,'cd',{ left:fx, top:fy, width:fw, height:fh, zIndex:3, borderRadius:Math.round(Math.min(18, fw*.085)) }), im = mkImg(wi); Object.assign(im.style, px({ left:m, top:m, width:w, height:h })); n.appendChild(im);
+  n._r = { x:fx, y:fy, w:fw, h:fh }; return n; }
+function text(parent, words, o){ const d = el(parent,'tx',{ fontSize:o.size, fontWeight:o.weight || 900, color:o.color || C.ink, zIndex:o.z || 5 });
+  const ws = words.map((w,i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w[0]; if (w[1]) s.style.color = w[1]; if (w[2]) s.style.fontSize = w[2] + 'px'; d.appendChild(s); if (i < words.length-1) d.appendChild(document.createTextNode(' ')); return s; });
+  if (o.max && d.offsetWidth > o.max) d.style.fontSize = Math.floor(o.size*o.max/d.offsetWidth) + 'px';
+  const W = d.offsetWidth, H = d.offsetHeight, x = o.cx != null ? o.cx - W/2 : (o.right != null ? o.right - W : o.left), y = o.cy - H/2;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; return { d, ws, x, y, w:W, h:H }; }
+const pop = (n, t, s=.78, e='back.out(1.7)', o='50% 50%') => { show(n, t); tl.fromTo(n, { scale:s }, { scale:1, duration:.24, ease:e, transformOrigin:o, immediateRender:false }, t); return n; };
+const sx = (n, t, d=.16, o='0% 50%') => { show(n, t); tl.fromTo(n, { scaleX:0 }, { scaleX:1, duration:d, ease:'power2.out', transformOrigin:o, immediateRender:false }, t); return n; };
+const sy = (n, t, d=.2, o='50% 100%') => { show(n, t); tl.fromTo(n, { scaleY:0 }, { scaleY:1, duration:d, ease:'power2.out', transformOrigin:o, immediateRender:false }, t); return n; };
+const pulse = (n, t, s=1.16) => tl.fromTo(n, { scale:s }, { scale:1, duration:.26, ease:'power2.out', immediateRender:false }, t);
+const logo = (parent, x, y, w) => { const im = new Image(); im.src = '../../shared/brand/logo-white.png'; Object.assign(im.style, px({ position:'absolute', left:x, top:y, width:w, height:w*525/1200 })); parent.appendChild(im); return im; };
+const ring = (p, cx, cy, r, bw=6, c=C.teal, z=1, fill='transparent') => R(p, cx - r, cy - r, 2*r, 2*r, fill, { border:`${bw}px solid ${c}`, borderRadius:'50%', zIndex:z });
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (p, z=2) => { const s = document.createElementNS(NS,'svg'); s.setAttribute('viewBox','0 0 1080 1920'); s.setAttribute('width',1080); s.setAttribute('height',1920); Object.assign(s.style, { position:'absolute', left:'0', top:'0', overflow:'visible', zIndex:z }); p.appendChild(s); return s; };
+const pth = (s, stroke, w, d) => { const e = document.createElementNS(NS,'path'); e.setAttribute('fill','none'); e.setAttribute('stroke',stroke); e.setAttribute('stroke-width',w); e.setAttribute('stroke-linecap','round'); e.setAttribute('stroke-linejoin','round'); if (d) e.setAttribute('d', d); s.appendChild(e); return e; };
+const rad = a => a*Math.PI/180;
+
+/* ── rail kit ── */
+const wheel = (p, cx, cy, r, z=4) => { ring(p, cx, cy, r, Math.max(4, Math.round(r*.3)), C.ink, z, C.white); R(p, cx - r*.22, cy - r*.22, r*.44, r*.44, C.teal, { borderRadius:'50%', zIndex:z + 1 }); };
+const rail = (p, x0, x1, ry, z=1) => { R(p, x0, ry, x1 - x0, 6, C.ink, { zIndex:z, borderRadius:3 }); for (let x = x0 + 14; x < x1 - 18; x += 44) R(p, x, ry + 9, 18, 7, C.dim, { zIndex:z, borderRadius:2 }); };
+function wagon(g, wi, x, ry, cw, m=8){ const ch = tallH(cw, m), n = card(g, wi, x, ry - 52 - ch, cw, ch, 'b', m);
+  R(g, x - 6, ry - 48, cw + 12, 12, C.ink, { borderRadius:4, zIndex:2 }); wheel(g, x + cw*.24, ry - 18, 18); wheel(g, x + cw*.76, ry - 18, 18); return n; }
+function loco(g, x, ry, s=1){ const u = v => v*s;                                   // side view, facing left
+  R(g, x + u(8), ry - u(154), u(150), u(118), C.purple, { borderRadius:`${u(26)}px ${u(10)}px ${u(6)}px ${u(6)}px`, zIndex:3 });
+  R(g, x + u(150), ry - u(212), u(82), u(176), C.ink, { borderRadius:`${u(14)}px ${u(14)}px ${u(4)}px ${u(4)}px`, zIndex:3 });
+  R(g, x + u(168), ry - u(186), u(44), u(46), C.white, { borderRadius:u(8), zIndex:4 });
+  R(g, x + u(34), ry - u(194), u(34), u(44), C.ink, { borderRadius:`${u(6)}px ${u(6)}px 0 0`, zIndex:3 });
+  R(g, x + u(26), ry - u(206), u(50), u(14), C.ink, { borderRadius:u(5), zIndex:3 });
+  R(g, x + u(92), ry - u(172), u(30), u(22), C.teal, { borderRadius:`${u(10)}px ${u(10)}px 0 0`, zIndex:3 });
+  R(g, x, ry - u(48), u(236), u(12), C.ink, { borderRadius:4, zIndex:3 });
+  R(g, x - u(8), ry - u(66), u(14), u(30), C.teal, { borderRadius:3, zIndex:3 });
+  wheel(g, x + u(40), ry - u(22), u(22)); wheel(g, x + u(104), ry - u(22), u(22)); wheel(g, x + u(190), ry - u(26), u(26));
+  return { cx:x + u(51), cy:ry - u(206) }; }
+
+const SW = [[0,3.10],[3.10,5.32],[5.30,6.86],[6.56,8.19],[8.19,9.81],[9.50,12.36],[11.86,13.50],[13.50,16.54],[16.22,18.74],[18.42,20.74],[20.45,99]];
+const K = SW.map((_,i) => el(stage,'box',{ width:1080, height:1920, zIndex:30 - i, background:C.white }));
+const OV = el(stage,'box',{ width:1080, height:1920, zIndex:60 });
+
+/* ───── S1  0–3.10  viaduct · «بعد شهرين ونص ممكن بيكون عندك ملف أعمال» · steam-puff words ───── */
+{ const k = K[0], RY = 910, ids = take(11, tall, 1);
+  R(k, 0, RY, 1080, 24, C.ink, { zIndex:2 }); R(k, 0, RY + 24, 1080, 412, SF, { zIndex:1 }); R(k, 0, 1346, 1080, 20, C.ink, { zIndex:2 });
+  R(k, 0, 1366, 1080, 412, SF, { zIndex:1 }); R(k, 0, 1778, 1080, 18, C.ink, { zIndex:2 });
+  for (let x = 20; x < 1080; x += 46) R(k, x, 1808, 20, 8, C.dim, { borderRadius:3 });
+  const ow = 232, pw = (1080 - 4*ow)/5;
+  [1346, 1778].forEach((floor, r) => { for (let c = 0; c < 4; c++) { const x = pw + c*(ow + pw);
+    R(k, x, floor - 372, ow, 372, C.white, { border:`6px solid ${C.ink}`, borderBottom:'none', borderRadius:'116px 116px 0 0', zIndex:2 });
+    pop(card(k, ids[3 + r*4 + c], x + 18, floor - 283, 196, 273, 'b'), -.28 + (r*4 + c)*.03, .7); } });
+  const tr = grp(k, { zIndex:5 }), CH = loco(tr, 24, RY);
+  [276, 518, 760].forEach((x, i) => { wagon(tr, ids[i], x, RY, 224); R(tr, x - 18, RY - 46, 18, 8, C.ink, { zIndex:2 }); });
+  tl.fromTo(tr, { x:1150 }, { x:0, duration:.62, ease:'power3.out' }, -.3);
+  const A = text(k, [['بعد'],['شهرين', C.teal],['ونص', C.teal]], { size:112, cx:540, cy:250, max:860 });
+  const Bq = text(k, [['ممكن'],['بيكون'],['عندك'],['ملف', C.purple],['أعمال', C.purple]], { size:66, cx:540, cy:412, max:880 });
+  const puff = (T, wi, t, ox=0) => { const w = T.ws[wi], X = T.x + w.offsetLeft + w.offsetWidth/2, Y = T.y + T.h/2, r0 = 15,
+      p = R(k, CH.cx + ox - r0, CH.cy - r0, 2*r0, 2*r0, C.white, { border:`4px solid ${C.dim}`, borderRadius:'50%', zIndex:7 });
+    show(p, t - .2, t + .1); tl.fromTo(p, { x:0, y:0, scale:1, opacity:1 }, { x:X - CH.cx - ox, y:Y - CH.cy, scale:Math.max(2, w.offsetWidth/2/r0*.8), duration:.24, ease:'power2.out', immediateRender:false }, t - .2);
+    tl.to(p, { opacity:0, duration:.1, ease:'none' }, t - .02);
+    show(w, t - .04); tl.fromTo(w, { scale:.3 }, { scale:1, duration:.22, ease:'back.out(2.2)', immediateRender:false }, t - .04); };
+  puff(A, 0, .08, 292); puff(A, 1, .32, 12); puff(A, 2, .72);
+  [1.36, 1.76, 2.04, 2.44, 2.68].forEach((t, i) => puff(Bq, i, t));
+  sfx(0, 'heavy_whoosh', .8); sfx(.3, 'soft_thump', .7); [.08, .32, .72].forEach(t => sfx(t, 'liquid_bloop', .7)); [1.36, 1.76, 2.04].forEach(t => sfx(t, 'ui_tick', .5)); sfx(2.44, 'glass_bell', .7); sfx(2.68, 'liquid_bloop', .5);
+}
+/* T1  express coach close-up crosses the frame */
+{ const co = grp(OV, {}); show(co, 2.84, 3.36);
+  R(co, 0, 0, 1700, 250, C.ink); R(co, 0, 250, 1700, 1260, C.purple); R(co, 0, 1180, 1700, 46, C.teal);
+  [130, 660, 1190].forEach(x => R(co, x, 440, 380, 560, C.white, { border:`16px solid ${C.ink}`, borderRadius:60 }));
+  R(co, 0, 1510, 1700, 410, C.ink);
+  [330, 1370].forEach(x => { ring(co, x, 1790, 250, 70, C.white, 2, C.ink); R(co, x - 50, 1740, 100, 100, C.teal, { borderRadius:'50%', zIndex:3 }); });
+  tl.fromTo(co, { x:1090 }, { x:-1710, duration:.48, ease:'none', immediateRender:false }, 2.86);
+  sfx(2.84, 'heavy_whoosh', 1);
+}
+/* ───── S2  3.10–5.32  portfolio case · «تستعرض فيه مهاراتك كمصمم» · uncovered by the parting halves ───── */
+{ const k = K[1], ids = take(11, tall, 0), lid = grp(k, { zIndex:6 }), base = grp(k, { zIndex:6 });
+  R(lid, 40, 200, 1000, 463, SF, { border:`8px solid ${C.ink}`, borderRadius:'44px 44px 14px 14px', zIndex:1 });
+  R(lid, 430, 150, 220, 58, 'transparent', { border:`12px solid ${C.ink}`, borderBottom:'none', borderRadius:'44px 44px 0 0', zIndex:1 });
+  for (let i = 0; i < 3; i++) card(lid, ids[i], 72.5 + i*322.5, 228, 290, tallH(290), 'c');
+  const la = [230, 760].map(x => R(lid, x, 640, 90, 34, C.teal, { borderRadius:8, zIndex:4, border:`5px solid ${C.ink}` }));
+  R(base, 40, 1043, 1000, 690, SF, { border:`8px solid ${C.ink}`, borderRadius:'14px 14px 44px 44px', zIndex:1 });
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) card(base, ids[3 + r*4 + c], 60 + c*245, 1067 + r*331, 225, tallH(225), 'c');
+  [150, 810].forEach(x => R(base, x, 1733, 120, 18, C.ink, { borderRadius:'0 0 8px 8px' }));
+  text(k, [['تستعرض'],['فيه']], { size:108, cx:540, cy:765, max:860, z:3 });
+  const L2 = text(k, [['مهاراتك'],['كمصمم', C.teal]], { size:108, cx:540, cy:925, max:860, z:3 });
+  tl.fromTo(lid, { y:190 }, { y:0, duration:.36, ease:'back.out(1.3)' }, 3.16);
+  tl.fromTo(base, { y:-190 }, { y:0, duration:.36, ease:'back.out(1.3)' }, 3.80);
+  pulse(L2.ws[1], 4.52, 1.22); la.forEach(n => pulse(n, 4.52, 1.5));
+  sfx(3.16, 'mouse_click', .8); sfx(3.18, 'air_whoosh', .5); sfx(3.80, 'mouse_click', .8); sfx(3.82, 'air_whoosh', .5); sfx(4.52, 'glass_bell', .7);
+}
+/* T2  steam burst */
+{ const cols = [C.lav, C.white, C.track];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) { const cx = 150 + c*390 + (r % 2 ? 40 : -40), cy = 1760 - r*380, rd = 340 + ((r*3 + c)*37 % 50),
+      n = R(OV, cx - rd, cy - rd, 2*rd, 2*rd, cols[(r + c) % 3], { borderRadius:'50%', zIndex:(r*7 + c*3) % 5 }), t0 = 5.07 + r*.012 + c*.008;
+    show(n, t0, 5.62); tl.fromTo(n, { scale:0 }, { scale:1, duration:.2, ease:'power2.out', immediateRender:false }, t0);
+    tl.to(n, { scale:0, duration:.2, ease:'power2.out' }, 5.325 + (4 - r)*.012 + c*.008); }
+  sfx(5.07, 'air_whoosh', .9); sfx(5.31, 'soft_boom', .6);
+}
+/* ───── S3  5.30–6.86  oval loop · «مثل اللي تشوفه الآن» · destination-blind roll ───── */
+{ const k = K[2], ids = take(10, tall, 2);
+  R(k, 147, 289, 786, 1341, 'transparent', { border:`6px solid ${C.dim}`, borderRadius:170, zIndex:1 });
+  R(k, 173, 315, 734, 1289, 'transparent', { border:`6px solid ${C.dim}`, borderRadius:146, zIndex:1 });
+  [[75,120,260],[410,120,260],[745,120,260],[820,616,200],[820,1025,200],[745,1435,260],[410,1435,260],[75,1435,260],[60,1025,200],[60,616,200]]
+    .forEach(([x, y, w], i) => pop(card(k, ids[i], x, y, w, tallH(w), 'c'), 5.2 + i*.03, .8));
+  [[[['مثل'],['اللي']], 104, 790, 5.40], [[['تشوفه']], 124, 950, 5.72], [[['الآن', C.teal]], 150, 1140, 6.08]].forEach(([words, size, cy, t]) => {
+    const pb = text(k, words, { size, cx:540, cy, max:460 }), { x, y, w, h } = pb, fs = parseFloat(pb.d.style.fontSize); pb.d.remove();
+    const g = clipG(k, x - 14, y - 2, w + 28, h + 4, 5), T = text(g, words, { size:fs, cx:540, cy }), bar = R(g, 540 - w*.36, cy - 9, w*.72, 18, C.track, { borderRadius:9 });
+    R(k, x - 14, y - 7, w + 28, 4, C.track, { zIndex:4 }); R(k, x - 14, y + h + 3, w + 28, 4, C.track, { zIndex:4 });
+    tl.fromTo(T.d, { y:h + 10 }, { y:0, duration:.26, ease:'back.out(1.5)' }, t); tl.fromTo(bar, { y:0 }, { y:-(h + 10), duration:.2, ease:'power2.in' }, t);
+    sfx(t, 'ruler_tick', .7); });
+  [0, .16].forEach(d => { const rg = ring(k, 540, 1140, 110, 8, C.teal, 2); show(rg, 6.1 + d, 6.74 + d); tl.fromTo(rg, { scale:.5, opacity:1 }, { scale:2.1, opacity:0, duration:.6, ease:'power2.out', immediateRender:false }, 6.1 + d); });
+  sfx(6.1, 'glass_bell', .6);
+}
+/* T3  the rails part from the middle */
+{ const pr = { h:0 }; tl.fromTo(pr, { h:0 }, { h:975, duration:.28, ease:'power2.inOut' }, 6.56);
+  const r1 = R(OV, 0, 952, 1080, 16, C.ink), r2 = R(OV, 0, 952, 1080, 16, C.ink); show(r1, 6.56, 6.85); show(r2, 6.56, 6.85);
+  hooks.push(t => { const on = t >= 6.56 && t < 6.87; K[2].style.clipPath = on ? `path('M0 0H1080V${(960 - pr.h).toFixed(1)}H0Z M0 ${(960 + pr.h).toFixed(1)}H1080V1920H0Z')` : 'none';
+    if (on) { r1.style.transform = `translateY(${(-pr.h).toFixed(1)}px)`; r2.style.transform = `translateY(${pr.h.toFixed(1)}px)`; } });
+  sfx(6.56, 'soft_swish', .9);
+}
+/* ───── S4  6.56–8.19  track to the horizon · «وهذي مجرد بداية» · words approach from the vanishing point ───── */
+{ const k = K[3], ids = take(8, tall, 0), VX = 540, VY = 520;
+  R(k, 0, VY - 2, 1080, 4, C.track, { zIndex:1 });
+  const s = svgEl(k, 1); [-1, 1].forEach(d => { const p = document.createElementNS(NS, 'polygon'); p.setAttribute('points', `${VX},${VY} ${VX + d*188},1920 ${VX + d*212},1920`); p.setAttribute('fill', C.ink); s.appendChild(p); });
+  [562, 600, 648, 712, 798, 912, 1062, 1262, 1525, 1870].forEach(y => { const f = (y - VY)/1400, hw = 244*f, th = 4 + 40*f; R(k, VX - hw, y - th/2, 2*hw, th, C.dim, { zIndex:0, borderRadius:th*.2 }); });
+  [[360,560,130,6],[270,752,170,7],[150,1012,220,8],[40,1400,280,8]].forEach(([x, y, w, m], j) => [0, 1].forEach(sd => { const xx = sd ? 1080 - x - w : x, n = card(k, ids[j*2 + sd], xx, y, w, tallH(w, m), 'c', m), r = n._r, t0 = 6.56 + j*.04;
+    show(n, t0); tl.fromTo(n, { x:VX - (r.x + r.w/2), y:VY - (r.y + r.h/2), scale:.06 }, { x:0, y:0, scale:1, duration:.36, ease:'power3.out', immediateRender:false }, t0); }));
+  const A = text(k, [['وهذي'],['مجرد']], { size:92, cx:540, cy:205, max:860 }), Bq = text(k, [['بداية', C.teal]], { size:172, cx:540, cy:372, max:860 });
+  [[A,0,6.88],[A,1,7.28],[Bq,0,7.92]].forEach(([T, i, t]) => { const w = T.ws[i], X = T.x + w.offsetLeft + w.offsetWidth/2, Y = T.y + T.h/2; show(w, t - .14);
+    tl.fromTo(w, { x:VX - X, y:VY - Y, scale:.05 }, { x:0, y:0, scale:1, duration:.3, ease:'power3.out', immediateRender:false }, t - .14); sfx(t - .12, i || T === Bq ? 'air_whoosh' : 'soft_swish', .5); });
+  sfx(7.94, 'soft_boom', .6);
+}
+/* T4  whistle cut */
+{ for (let i = 0; i < 10; i++) { const a = i*36 + 10, n = R(OV, 495, 953, 90, 14, i % 2 ? C.teal : C.ink, { borderRadius:7 }); show(n, 8.19, 8.45);
+    tl.fromTo(n, { rotation:a, x:Math.cos(rad(a))*150, y:Math.sin(rad(a))*150, scaleX:1 }, { x:Math.cos(rad(a))*780, y:Math.sin(rad(a))*780, scaleX:.2, duration:.26, ease:'power2.out', immediateRender:false }, 8.19); }
+  sfx(8.19, 'soft_boom', .9);
+}
+/* ───── S5  8.19–9.81  crossbuck · «لنتائج متدربينا» · revealed behind a passing engine ───── */
+{ const k = K[4], ids = take(5, tall, 1);
+  [52.9, -52.9].forEach(a => gsap.set(R(k, -180, 1079, 1440, 124, SF, { border:`8px solid ${C.ink}`, borderRadius:30, zIndex:1 }), { rotation:a }));
+  [[80,520],[700,520],[390,930],[80,1350],[700,1350]].forEach(([x, y], i) => { const n = card(k, ids[i], x, y, 300, tallH(300), 'c'), t = 8.19 + i*.06; show(n, t);
+    tl.fromTo(n, { scale:1.3 }, { scale:1, duration:.16, ease:'power3.out', immediateRender:false }, t); if (i % 2 === 0) sfx(t, 'paper_slap', .6); });
+  const T = text(k, [['لنتائج'],['متدربينا', C.purple]], { size:108, cx:540, cy:290, max:860, z:5 });
+  rail(k, 0, 1080, 364, 2);
+  const eg = grp(k, { zIndex:6 }); loco(eg, 0, 364, .6);
+  const xa = T.x + T.ws[0].offsetLeft - 160, xb = T.x - 164;
+  tl.fromTo(eg, { x:1010 }, { x:xa, duration:.27, ease:'power1.out' }, 8.19); tl.to(eg, { x:xa - 26, duration:.28, ease:'none' }, 8.46); tl.to(eg, { x:xb, duration:.34, ease:'power1.inOut' }, 8.74); tl.to(eg, { x:-270, duration:.24, ease:'power1.in' }, 9.08);
+  hooks.push(t => { if (t < 8.1 || t > 9.9) return; T.d.style.clipPath = `inset(0 0 0 ${Math.max(0, gsap.getProperty(eg, 'x') + 152 - T.x).toFixed(1)}px)`; });
+  sfx(8.22, 'soft_swish', .7); sfx(8.78, 'soft_swish', .6);
+}
+/* T5  crossbuck-shaped opening */
+{ const pr = { s:0 }; tl.fromTo(pr, { s:0 }, { s:1000, duration:.3, ease:'power2.in' }, 9.50);
+  hooks.push(t => { if (t < 9.5 || t >= 9.82) { K[4].style.clipPath = 'none'; return; } const s = pr.s, q = Math.max(0, 960 - s), r = Math.max(0, 540 - s);
+    K[4].style.clipPath = `path('M540 ${960 - s}L${540 - q} 0L${540 + q} 0Z M540 ${960 + s}L${540 - q} 1920L${540 + q} 1920Z` + (r > 0 ? ` M${540 - s} 960L0 ${960 - r}L0 ${960 + r}Z M${540 + s} 960L1080 ${960 - r}L1080 ${960 + r}Z` : '') + `')`; });
+  sfx(9.5, 'air_whoosh', .9);
+}
+/* ───── S6  9.50–12.36  departure board + five platforms · «في معسكر المصمم المحترف PRIME» · dot-matrix resolve ───── */
+{ const k = K[5], ids = take(20, tall, 0), dots = [];
+  R(k, 60, 110, 960, 530, C.ink, { borderRadius:30, zIndex:8 });
+  const T = text(k, [['في'],['معسكر'],['المصمم'],['المحترف']], { size:62, cx:540, cy:212, max:800, color:C.white, z:9 });
+  const sw = 20, x0 = T.x - 12, n = Math.ceil((T.w + 24)/sw), tw = [9.56, 9.68, 10.20, 10.64];
+  for (let i = 0; i < n; i++) { const sx0 = x0 + i*sw, xc = sx0 + sw/2; let wi = 0, best = 1e9;
+    T.ws.forEach((w, j) => { const a = T.x + w.offsetLeft, b = a + w.offsetWidth, d = xc < a ? a - xc : xc > b ? xc - b : 0; if (d < best) { best = d; wi = j; } });
+    const w = T.ws[wi], a = T.x + w.offsetLeft, b = a + w.offsetWidth, f = Math.min(1, Math.max(0, (b - xc)/(b - a))), t1 = tw[wi] - .03 + f*.2;
+    const c = R(k, sx0, T.y - 2, sw + .5, T.h + 4, C.ink, { zIndex:10 }); show(c, 0, t1);
+    for (let j = 0; j < 4; j++) dots.push([R(c, sw/2 - 4, 10 + j*((T.h - 24)/3), 8, 8, C.teal, { borderRadius:'50%' }), i*7 + j*13]); }
+  tw.forEach((t, i) => sfx(t, 'typewriter_key', i ? .5 : .4));
+  const cells = [...'PRIME'].map((ch, i) => { const cx = 188 + i*176, c = R(k, cx - 80, 320, 160, 200, C.purple, { borderRadius:18, zIndex:9 }), L = text(k, [[ch]], { size:150, cx, cy:420, color:C.white, z:10 });
+    const cv = R(k, cx - 80, 320, 160, 200, C.purple, { borderRadius:18, zIndex:11 }), t1 = 11.20 + i*.08; show(cv, 0, t1);
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 5; b++) dots.push([R(cv, 19 + a*36, 21 + b*36, 14, 14, C.teal, { borderRadius:'50%' }), i*11 + a*5 + b*3]);
+    tl.fromTo(L.d, { scale:1.3 }, { scale:1, duration:.2, ease:'back.out(2)', immediateRender:false }, t1); sfx(t1, 'typewriter_key', .6); return c; });
+  hooks.push(t => { if (t < 9.4 || t > 12.4) return; const q = Math.floor(t/.07); for (const [d, s] of dots) d.style.opacity = ((q*31 + s*17) % 7) < 4 ? 1 : .22; });
+  sx(R(k, 108, 548, 864, 12, C.teal, { borderRadius:6, zIndex:9 }), 11.55, .2, '0% 50%'); cells.forEach(c => pulse(c, 11.55, 1.08)); sfx(11.55, 'glass_bell', .8);
+  const cg = clipG(k, 0, 640, 1080, 1280, 3);
+  for (let c = 0; c < 5; c++) { const cx = 188 + c*176, g = grp(cg, { zIndex:3 });
+    R(cg, cx - 52, 640, 5, 1166, C.dim); R(cg, cx + 47, 640, 5, 1166, C.dim); for (let y = 664; y < 1800; y += 40) R(cg, cx - 64, y, 128, 6, C.track, { borderRadius:3 });
+    R(cg, cx - 66, 1800, 132, 12, C.ink, { borderRadius:4 });
+    for (let r = 0; r < 4; r++) card(g, ids[c*4 + r], cx - 82, 700 + r*271, 164, tallH(164, 7), 'c', 7);
+    tl.fromTo(g, { y:-1180 }, { y:0, duration:.5, ease:'power3.out' }, 9.62 + c*.06); if (c % 2 === 0) sfx(9.66 + c*.06, 'paper_slide', .5); }
+}
+/* T6  the whole board recedes into the tunnel mouth */
+{ const k = K[5]; k.style.overflow = 'hidden';
+  show(R(k, 0, 0, 1080, 1920, 'transparent', { border:`30px solid ${C.ink}`, borderRadius:64, zIndex:20 }), 11.86); tl.set(k, { borderRadius:64 }, 11.86);
+  tl.to(k, { scale:.2, duration:.26, ease:'power3.inOut', transformOrigin:'540px 1560px' }, 11.86); tl.to(k, { scale:0, duration:.14, ease:'power2.in' }, 12.12);
+  sfx(11.86, 'air_whoosh', .8); sfx(12.14, 'soft_swish', .7);
+}
+/* ───── S7  11.86–13.50  tunnel arch of works · «بعد أسبوعين من التدريب» · words brake and bunch like wagons ───── */
+{ const k = K[6], ids = take(7, tall, 0), w = 230, h = tallH(230), GY = 1790;
+  R(k, 0, GY, 1080, 16, C.ink, { zIndex:2 }); for (let x = 20; x < 1080; x += 46) R(k, x, GY + 26, 20, 8, C.dim, { borderRadius:3 });
+  R(k, 340, 1030, 400, GY - 1030, C.ink, { borderRadius:'200px 200px 0 0', zIndex:1 });
+  const face = grp(k, { zIndex:3 }); show(face, 12.24);
+  R(face, 505, 1458, 70, 70, C.purple, { borderRadius:'10px 10px 0 0' }); R(face, 410, 1508, 260, 260, C.purple, { borderRadius:'50%' }); ring(face, 540, 1638, 84, 8, C.lav, 1); R(face, 520, 1618, 40, 40, C.teal, { borderRadius:'50%', zIndex:1 });
+  R(face, 390, 1760, 300, 30, C.teal, { borderRadius:6, zIndex:2 });
+  const lamps = [446, 634].map(cx => { R(face, cx - 26, 1704, 52, 52, C.white, { borderRadius:'50%', border:`6px solid ${C.ink}`, zIndex:3 }); return R(face, cx - 15, 1715, 30, 30, C.teal, { borderRadius:'50%', zIndex:4 }); });
+  tl.fromTo(face, { scale:.2 }, { scale:1.3, duration:.4, ease:'power2.out', transformOrigin:'540px 1790px', immediateRender:false }, 12.24);
+  const lampOn = [[12.51, 12.66], [12.75, 12.9], [12.99, 99]];
+  hooks.push(t => { if (t < 11.8 || t > 13.6) return; const on = lampOn.some(([a, b]) => t >= a && t < b); lamps.forEach(l => { l.style.visibility = on ? 'visible' : 'hidden'; }); });
+  [[160,1620],[920,1620],[160,1280],[920,1280],[290,925],[790,925],[540,790]].forEach(([cx, cy], i) => pop(card(k, ids[i], cx - w/2, cy - h/2, w, h, 'c'), 11.9 + Math.floor(i/2)*.08 + (i % 2)*.03, .7));
+  const A = text(k, [['بعد'],['أسبوعين', C.teal]], { size:128, cx:540, cy:250, max:860 }), Bq = text(k, [['من'],['التدريب']], { size:104, cx:540, cy:432, max:860 });
+  [[A,0,12.0],[A,1,12.14],[Bq,0,12.66],[Bq,1,12.80]].forEach(([T, i, t]) => { const wd = T.ws[i]; show(wd, t);
+    tl.fromTo(wd, { x:-(T.x + wd.offsetLeft + wd.offsetWidth + 60) }, { x:0, duration:.26, ease:'power3.out', immediateRender:false }, t);
+    for (let j = 0; j < i; j++) { tl.to(T.ws[j], { x:16, duration:.06, ease:'power2.out' }, t + .2); tl.to(T.ws[j], { x:0, duration:.14, ease:'power2.inOut' }, t + .26); }
+    sfx(t + (i ? .2 : .05), i ? 'soft_thump' : 'soft_swish', .6); });
+  sfx(12.51, 'ui_tick', .5); sfx(12.99, 'glass_bell', .5);
+}
+/* T7  carriage doors close and open */
+{ [[-1, 0], [1, 540]].forEach(([d, x]) => { const g = grp(OV, {}); R(g, x, 0, 540, 1920, SF, { border:`10px solid ${C.ink}` });
+    R(g, x + 80, 240, 380, 640, C.white, { border:`10px solid ${C.ink}`, borderRadius:44 });
+    R(g, x + 80, 1020, 380, 12, C.track, { borderRadius:6 }); R(g, x + 80, 1700, 380, 12, C.track, { borderRadius:6 });
+    R(g, d < 0 ? x + 470 : x + 54, 980, 16, 240, C.teal, { borderRadius:8 }); R(g, d < 0 ? x + 524 : x, 0, 16, 1920, C.ink);
+    show(g, 13.22, 13.85); tl.fromTo(g, { x:d*560 }, { x:0, duration:.24, ease:'power2.in', immediateRender:false }, 13.23); tl.to(g, { x:d*560, duration:.27, ease:'power3.out' }, 13.56); });
+  sfx(13.23, 'paper_slide', .8); sfx(13.47, 'soft_thump', 1); sfx(13.56, 'air_whoosh', .7);
+}
+/* ───── S8  13.50–16.54  the remaining route · «الحق وسجل بالمتبقي من المعسكر الآن» · whistle blast + drawer words ───── */
+{ const k = K[7], ids = take(6, tall, 1), LX = 540;
+  const A = text(k, [['الحق', C.teal],['وسجل']], { size:150, cx:540, cy:240, max:860 }), Bq = text(k, [['بالمتبقي'],['من'],['المعسكر'],['الآن', C.teal]], { size:70, cx:540, cy:420, max:860 });
+  R(k, LX - 7, 520, 14, 110, C.dim, { borderRadius:7, zIndex:1 }); R(k, LX - 7, 630, 14, 1185, C.teal, { zIndex:1 });
+  pth(svgEl(k, 1), C.teal, 14, 'M512 1802L540 1832L568 1802');
+  R(k, 500, 590, 80, 130, C.purple, { borderRadius:'22px 22px 30px 30px', zIndex:4 }); R(k, 506, 596, 68, 44, C.ink, { borderRadius:14, zIndex:5 }); R(k, 524, 702, 32, 14, C.teal, { borderRadius:7, zIndex:5 });
+  const tt = [13.56, 13.64, 13.9, 14.14, 14.38, 14.62];
+  [[150,570],[690,748],[150,926],[690,1104],[150,1282],[690,1460]].forEach(([x, y], i) => { const L = x < 500, yc = y + 168, n = card(k, ids[i], x, y, 240, 336, 'c');
+    sx(R(k, L ? 394 : 556, yc - 4, 130, 8, C.ink, { zIndex:2 }), tt[i], .1, L ? '100% 50%' : '0% 50%'); pop(ring(k, LX, yc, 17, 7, C.ink, 4, C.white), tt[i] - .04, .3);
+    show(n, tt[i] + .06); tl.fromTo(n, { scale:.2 }, { scale:1, duration:.26, ease:'back.out(1.5)', transformOrigin:L ? '100% 50%' : '0% 50%', immediateRender:false }, tt[i] + .06); if (i > 1) sfx(tt[i] + .06, 'liquid_bloop', .5); });
+  const dot = ring(k, LX, 0, 13, 6, C.teal, 3, C.white); show(dot, 14.9, 16.25); tl.fromTo(dot, { y:740 }, { y:1790, duration:1.35, ease:'none', immediateRender:false }, 14.9);
+  const blast = (wd, T, t, col, big) => { const X = T.x + wd.offsetLeft + wd.offsetWidth/2, Y = T.y + T.h/2, rx = wd.offsetWidth/2 + 30, ry = T.h/2; show(wd, t);
+    tl.fromTo(wd, { scale:big }, { scale:1, duration:.18, ease:'power4.out', immediateRender:false }, t);
+    [-1, 1, -1, 1, 0].forEach((d, j) => tl.to(wd, { x:d*12, duration:.045, ease:'none' }, t + .18 + j*.045));
+    for (let j = 0; j < 8; j++) { const a = j*45 + 22, ca = Math.cos(rad(a)), sa = Math.sin(rad(a)), nn = R(k, X - 22, Y - 5, 44, 10, col, { borderRadius:5, zIndex:4 }); show(nn, t + .04, t + .36);
+      tl.fromTo(nn, { rotation:a, x:ca*rx, y:sa*ry, scaleX:1 }, { x:ca*(rx + 64), y:sa*(ry + 64), scaleX:.3, duration:.3, ease:'power2.out', immediateRender:false }, t + .04); } };
+  blast(A.ws[0], A, 13.70, C.teal, 1.6); blast(A.ws[1], A, 14.08, C.ink, 1.4); sfx(13.70, 'soft_boom', .9); sfx(14.08, 'paper_slap', .7);
+  R(k, Bq.x + Bq.w + 10, Bq.y + 16, 8, Bq.h - 32, C.teal, { borderRadius:4, zIndex:4 });
+  [[0,14.48],[1,15.06],[2,15.18],[3,15.78]].forEach(([i, t]) => { const wd = Bq.ws[i], W = wd.offsetWidth + 16, pr = { v:W }; show(wd, t);
+    tl.fromTo(pr, { v:W }, { v:0, duration:.24, ease:'power3.out' }, t);
+    hooks.push(q => { if (q < 13.4 || q > 16.6) return; wd.style.transform = `translateX(${pr.v.toFixed(1)}px)`; wd.style.clipPath = `inset(-20px ${pr.v.toFixed(1)}px -20px -20px)`; }); if (i !== 1) sfx(t, 'paper_slide', .45); });
+}
+/* T8  the crossing barrier lifts */
+{ const pr = { y:1920 }; tl.fromTo(pr, { y:1920 }, { y:-80, duration:.3, ease:'power2.inOut' }, 16.22);
+  const bar = grp(OV, {}), bb = R(bar, -20, 0, 1120, 70, C.ink, { overflow:'hidden' }); for (let x = -40; x < 1140; x += 96) gsap.set(R(bb, x, -10, 44, 90, C.white), { skewX:-28 });
+  R(bar, -20, 0, 1120, 8, C.ink); R(bar, -20, 62, 1120, 8, C.ink); show(bar, 16.22, 16.53);
+  hooks.push(t => { const on = t >= 16.22 && t < 16.55; K[7].style.clipPath = on ? `inset(0 0 ${(1920 - pr.y - 35).toFixed(1)}px 0)` : 'none'; if (on) bar.style.transform = `translateY(${pr.y.toFixed(1)}px)`; });
+  sfx(16.22, 'heavy_whoosh', .8);
+}
+/* ───── S9  16.22–18.74  left-luggage lockers · «وكل المحتوى السابق متاح لك» · sliding locker doors ───── */
+{ const k = K[8], ids = take(12, tall, 2), cw = 232, chh = 330;
+  R(k, 30, 1724, 1020, 16, C.ink, { borderRadius:6 });
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = 52 + c*248, y = 660 + r*364, i = r*4 + c;
+    R(k, x, y, cw, chh, SF, { border:`6px solid ${C.ink}`, borderRadius:18, zIndex:1 }); card(k, ids[i], x + 12, y + 20, 208, tallH(208), 'c');
+    const d = R(k, x, y, cw, chh, C.track, { border:`6px solid ${C.ink}`, borderRadius:18, zIndex:5 });
+    [0, 1, 2].forEach(j => R(d, 60, 40 + j*22, 100, 8, C.ink, { borderRadius:4 })); R(d, cw - 62, chh/2 - 22, 32, 32, C.teal, { borderRadius:'50%', border:`5px solid ${C.ink}` });
+    const t = r === 0 ? 17.86 + c*.06 : 16.36 + (2 - r)*.18 + c*.05; show(d, 0, t + .3);
+    tl.to(d, { scaleX:0, duration:.28, ease:'power2.inOut', transformOrigin:'0% 50%' }, t); if (c % 2 === 0) sfx(t, 'mouse_click', .45); }
+  const A = text(k, [['وكل'],['المحتوى'],['السابق']], { size:84, cx:540, cy:232, max:820, z:3 }), Bq = text(k, [['متاح', C.teal],['لك', C.teal]], { size:150, cx:540, cy:430, max:820, z:3 });
+  [[A, 16.58, .9, -1, 'power1.inOut'], [Bq, 17.84, .3, 1, 'power2.inOut']].forEach(([T, t, d, dir, ease]) => { const x = T.x - 26, y = T.y - 4, w = T.w + 52, h = T.h + 8;
+    R(k, x, y, w, h, 'transparent', { border:`5px solid ${C.ink}`, borderRadius:18, zIndex:6 });
+    const g = clipG(k, x, y, w, h, 5); g.cb.style.borderRadius = '18px'; const dr = R(g, x, y, w, h, C.track, {}); R(dr, dir < 0 ? 24 : w - 44, h/2 - 26, 20, 52, C.ink, { borderRadius:10 });
+    tl.to(dr, { x:dir*(w + 4), duration:d, ease }, t); sfx(t, 'paper_slide', .7); });
+  pulse(Bq.d, 18.27, 1.07); sfx(17.88, 'glass_bell', .7);
+}
+/* T9  a diagonal track sweeps the frame */
+{ const pr = { c:-2060 }; tl.fromTo(pr, { c:-2060 }, { c:1220, duration:.3, ease:'power2.inOut' }, 18.42);
+  const g = grp(OV, {}), band = R(g, -1500, -40, 3000, 80, 'transparent', {}); g.style.transformOrigin = '0 0';
+  R(band, 0, 0, 3000, 10, C.ink); R(band, 0, 70, 3000, 10, C.ink); for (let x = 10; x < 3000; x += 56) R(band, x, 14, 14, 52, C.dim, { borderRadius:4 });
+  show(g, 18.42, 18.73);
+  hooks.push(t => { const on = t >= 18.42 && t < 18.75; K[8].style.clipPath = on ? `polygon(${pr.c.toFixed(1)}px 0px, 4000px 0px, 4000px 1920px, ${(pr.c + 1920).toFixed(1)}px 1920px)` : 'none';
+    if (on) g.style.transform = `translate(${(pr.c + 960).toFixed(1)}px, 960px) rotate(45deg)`; });
+  sfx(18.42, 'heavy_whoosh', .8);
+}
+/* ───── S10  18.42–20.74  inspected works + two word-trains · «بمتابعة دقيقة مع المدرب» · word wagons couple one by one ───── */
+{ const k = K[9], ids = take(10, tall, 2), w = 220, h = tallH(220);
+  const cards = [[100,100],[430,100],[760,100],[265,424],[595,424],[265,1196],[595,1196],[100,1520],[430,1520],[760,1520]].map(([x, y], i) => pop(card(k, ids[i], x, y, w, h, 'c'), 18.44 + i*.02, .85));
+  const fr = R(k, 0, 0, 100, 100, 'transparent', { border:`8px solid ${C.teal}`, borderRadius:26, zIndex:4 }); show(fr, 18.75, 20.62);
+  [0,1,2,4,3,5,6,9,8,7].forEach((ci, i) => { const r = cards[ci]._r, t = 18.75 + i*.18, to = { left:r.x - 12, top:r.y - 12, width:r.w + 24, height:r.h + 24 };
+    if (i) tl.to(fr, Object.assign({ duration:.12, ease:'power2.inOut' }, to), t - .12); else tl.set(fr, to, t - .01);
+    pop(R(k, r.x + r.w - 20, r.y - 16, 36, 36, C.teal, { borderRadius:'50%', border:`5px solid ${C.white}`, zIndex:5 }), t + .02, .2); if (i % 2 === 0) sfx(t, 'ui_tick', .5); });
+  const all = [];
+  const wordTrain = (ry, words, tw, tLoco, tealI) => { const gap = 30, S = .58, lw = 236*S, avail = 984 - (40 + lw + 22) - (words.length - 1)*gap; rail(k, 0, 1080, ry, 1);
+    const meas = s => words.map(wd => { const T = text(k, [[wd]], { size:s, left:0, cy:0 }), W = T.w; T.d.remove(); return W; });
+    let size = 112, ws = meas(size), tot = ws.reduce((a, b) => a + b, 0); if (tot > avail) { size = Math.floor(size*avail/tot); ws = meas(size); }
+    let xr = 984; const wag = words.map((wd, i) => { const W = ws[i], x = xr - W, g = grp(k, { zIndex:6 }); xr = x - gap;
+      text(g, [[wd, i === tealI ? C.teal : null]], { size, left:x, cy:ry - 30 - size*.62 });
+      R(g, x - 8, ry - 33, W + 16, 9, C.ink, { borderRadius:4 }); wheel(g, x + W*.25, ry - 12, 12); wheel(g, x + W*.75, ry - 12, 12);
+      if (i) R(g, x + W + 8, ry - 32, gap - 16, 7, C.teal, { borderRadius:3 }); return { g, x, W }; });
+    const last = wag[wag.length - 1], lg = grp(k, { zIndex:6 }), lx = last.x - 8 - 22 - lw; loco(lg, lx, ry, S); R(lg, lx + lw, ry - 32, 22, 7, C.teal, { borderRadius:3 });
+    wag.forEach(({ g, x, W }, i) => { const t = tw[i] - .2; show(g, t); tl.fromTo(g, { x:-(x + W + 80) }, { x:0, duration:.3, ease:'power3.out', immediateRender:false }, t);
+      for (let j = 0; j < i; j++) { tl.to(wag[j].g, { x:10, duration:.05, ease:'power2.out' }, t + .24); tl.to(wag[j].g, { x:0, duration:.12, ease:'power2.inOut' }, t + .29); }
+      sfx(t + .22, i ? 'soft_thump' : 'soft_swish', .55); });
+    show(lg, tLoco); tl.fromTo(lg, { x:-(lx + lw + 60) }, { x:0, duration:.22, ease:'power3.out', immediateRender:false }, tLoco); sfx(tLoco + .18, 'mouse_click', .7);
+    all.push(lg, ...wag.map(o => o.g)); };
+  wordTrain(940, ['بمتابعة','دقيقة'], [18.60, 19.24], 19.40, -1);
+  wordTrain(1160, ['مع','المدرب'], [19.66, 19.84], 19.98, 1);
+  all.forEach(g => { tl.to(g, { x:-16, duration:.08, ease:'power2.out' }, 20.21); tl.to(g, { x:0, duration:.16, ease:'power2.inOut' }, 20.29); });
+}
+/* T10  a shunting engine pushes the scene away */
+{ const pg = grp(OV, {}); loco(pg, 1090, 1160, 1.25); show(pg, 20.36, 20.9);
+  tl.fromTo(pg, { x:300 }, { x:0, duration:.1, ease:'none', immediateRender:false }, 20.35);
+  tl.to(K[9], { x:-1110, duration:.27, ease:'power2.in' }, 20.45); tl.to(pg, { x:-1110, duration:.27, ease:'power2.in' }, 20.45); tl.to(pg, { x:-1560, duration:.13, ease:'none' }, 20.72);
+  sfx(20.44, 'soft_thump', .9); sfx(20.47, 'heavy_whoosh', .8);
+}
+/* ───── S11  20.45–end  ticket machine → ticket · «استثمر في مستقبلك بخصم البلاك فرايدي» + offer ───── */
+{ const k = K[10], RT = 432, RB = 1836; rail(k, 0, 1080, RT, 1); rail(k, 0, 1080, RB, 1);
+  const mkTrain = (ry, ids, t0, t1, dir) => { const g = grp(k, { zIndex:3 }); ids.forEach((id, i) => { const x = 83.5 + i*236; wagon(g, id, x, ry, 205); if (i) R(g, x - 25, ry - 46, 25, 8, C.ink, { zIndex:2 }); });
+    show(g, t0, t1 + .4); tl.fromTo(g, { x:dir*1120 }, { x:0, duration:.5, ease:'power3.out', immediateRender:false }, t0); if (t1 < 90) tl.to(g, { x:-dir*1120, duration:.36, ease:'power2.in' }, t1); };
+  [[20.52, 23.28], [23.5, 25.52], [25.74, 99]].forEach(([t0, t1], s) => { const ids = take(8, tall, 2); mkTrain(RT, ids.slice(0, 4), t0, t1, 1); mkTrain(RB, ids.slice(4), t0 + .06, t1 + .06, -1); if (s) sfx(t0, 'soft_swish', .6); });
+  /* machine */
+  const mc = grp(k, { zIndex:6 }); show(mc, 0, 22.24);
+  R(mc, 270, 520, 540, 880, SF, { border:`8px solid ${C.ink}`, borderRadius:44 }); R(mc, 310, 566, 460, 340, C.white, { border:`6px solid ${C.ink}`, borderRadius:22 });
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) R(mc, 322 + c*62, 968 + r*62, 40, 40, C.track, { borderRadius:'50%' });
+  R(mc, 640, 950, 120, 190, C.white, { border:`6px solid ${C.ink}`, borderRadius:18 }); R(mc, 690, 990, 20, 110, C.ink, { borderRadius:10 });
+  R(mc, 380, 1250, 320, 34, C.ink, { borderRadius:17, zIndex:2 }); [330, 690].forEach(x => R(mc, x, 1400, 60, 26, C.ink, { borderRadius:'0 0 8px 8px' }));
+  const M1 = text(mc, [['استثمر'],['في']], { size:84, cx:540, cy:672, max:410 }), M2 = text(mc, [['مستقبلك', C.teal]], { size:106, cx:540, cy:806, max:410 });
+  [[M1, 20.98], [M2, 21.26]].forEach(([T, t]) => { const pr = { v:100 }; tl.fromTo(pr, { v:100 }, { v:0, duration:.2, ease:'none' }, t);
+    const ln = R(mc, 322, T.y, 436, 5, C.teal, { zIndex:6 }); show(ln, t, t + .2); tl.fromTo(ln, { y:0 }, { y:T.h, duration:.2, ease:'none', immediateRender:false }, t);
+    hooks.push(q => { if (q > 20.3 && q < 22.4) T.d.style.clipPath = `inset(0 0 ${pr.v.toFixed(1)}% 0)`; }); sfx(t, 'ui_tick', .6); });
+  const coin = el(mc, 'box', { width:0, height:0, zIndex:7 }); ring(coin, 0, 0, 44, 9, C.ink, 2, C.teal); ring(coin, 0, 0, 22, 5, C.white, 3);
+  show(coin, 20.6, 21.02); tl.fromTo(coin, { x:1140, y:1045, scaleX:1 }, { x:700, y:1045, duration:.3, ease:'power2.in', immediateRender:false }, 20.66); tl.to(coin, { scaleX:.05, duration:.06, ease:'none' }, 20.96); sfx(20.97, 'glass_bell', .8);
+  const tk0 = R(mc, 430, 1268, 220, 96, C.white, { border:`6px solid ${C.ink}`, borderRadius:'0 0 12px 12px', zIndex:1 }); R(tk0, 20, 30, 168, 10, C.teal, { borderRadius:5 }); R(tk0, 20, 54, 110, 10, C.track, { borderRadius:5 });
+  show(tk0, 21.6, 22.24); tl.fromTo(tk0, { scaleY:0 }, { scaleY:1, duration:.24, ease:'steps(4)', transformOrigin:'50% 0%', immediateRender:false }, 21.62); sfx(21.62, 'paper_slide', .7);
+  tl.to(mc, { scale:.05, duration:.2, ease:'back.in(1.3)', transformOrigin:'540px 1290px' }, 22.02);
+  /* ticket */
+  const tk = grp(k, { zIndex:5 }); show(tk, 22.08);
+  logo(R(tk, 110, 600, 860, 164, C.ink, { borderRadius:'34px 34px 0 0', zIndex:3 }), 280, 16, 300);
+  const mkBody = (p, z) => { const b = grp(p, { zIndex:z }); R(b, 110, 756, 860, 394, C.white, { border:`8px solid ${C.ink}`, borderRadius:'0 0 34px 34px' }); for (let x = 150; x < 920; x += 34) R(b, x, 774, 18, 5, C.track, { borderRadius:2 }); return b; };
+  const b2 = mkBody(clipG(tk, 60, 756, 960, 520, 1), 1), b1 = mkBody(tk, 2);
+  const ng = clipG(tk, 110, 600, 860, 550, 4); [110, 970].forEach(x => R(ng, x - 24, 732, 48, 48, C.white, { borderRadius:'50%', border:`8px solid ${C.ink}` }));
+  tl.fromTo(tk, { scale:.08, y:330 }, { scale:1, y:0, duration:.36, ease:'back.out(1.25)', transformOrigin:'540px 875px', immediateRender:false }, 22.08); sfx(22.08, 'rubber_boing', .5); sfx(22.12, 'soft_boom', .7);
+  const H = text(k, [['بخصم'],['البلاك'],['فرايدي']], { size:80, cx:540, cy:528, max:860, z:5 });
+  [22.18, 22.56, 22.96].forEach((t, i) => { const wd = H.ws[i]; show(wd, t); tl.fromTo(wd, { scaleX:.25 }, { scaleX:1, duration:.5, ease:'elastic.out(1,.5)', transformOrigin:'100% 50%', immediateRender:false }, t); sfx(t, 'ui_tick', .5); });
+  const OP = text(b1, [['من', C.mute, 62],['2660', C.mute]], { size:132, cx:540, cy:960 }); pop(OP.d, 22.61, .6); sfx(22.61, 'paper_slap', .6);
+  show(b1, 22.08, 24.4); tl.to(b1, { x:-14, duration:.05, ease:'none' }, 23.98); tl.to(b1, { x:-1100, duration:.34, ease:'power2.in' }, 24.03); sfx(24.0, 'scissors_snip', .9); sfx(24.05, 'air_whoosh', .5);
+  tl.fromTo(b2, { y:-400 }, { y:0, duration:.3, ease:'back.out(1.2)' }, 24.12); sfx(24.14, 'paper_slide', .7);
+  const mkP = () => text(b2, [['1396'],['ريال', C.teal, 86]], { size:196, cx:540, cy:955, max:780 }), P1 = mkP(), P2 = mkP();
+  P1.ws[0].style.color = 'transparent'; P1.ws[0].style.webkitTextStroke = `5px ${C.ink}`; P1.ws[1].style.opacity = 0;
+  const pf = { v:100 }; tl.fromTo(pf, { v:100 }, { v:0, duration:.34, ease:'power2.inOut' }, 24.51); hooks.push(q => { if (q > 22) P2.ws[0].style.clipPath = `inset(${pf.v.toFixed(1)}% 0 0 0)`; }); sfx(24.51, 'liquid_bloop', .8);
+  show(P2.ws[1], 24.86); tl.fromTo(P2.ws[1], { scale:.4 }, { scale:1, duration:.24, ease:'back.out(2)', immediateRender:false }, 24.86); sfx(24.86, 'glass_bell', .8);
+  tl.fromTo(b2, { scale:1.05 }, { scale:1, duration:.26, ease:'power2.out', transformOrigin:'540px 955px', immediateRender:false }, 26.83);
+  /* «لمدة يومين فقط» slips out from under the ticket, two punches */
+  const dg = clipG(k, 96, 1154, 888, 150, 4), D = text(dg, [['لمدة'],['يومين', C.teal],['فقط']], { size:74, cx:540, cy:1226 });
+  tl.fromTo(D.d, { y:-130 }, { y:0, duration:.34, ease:'back.out(1.4)' }, 24.97); sfx(24.97, 'paper_slide', .7); pulse(D.ws[1], 25.47, 1.25);
+  [[190, 25.47], [246, 25.62]].forEach(([x, t]) => { const hole = ring(k, x, 1106, 17, 6, C.ink, 7, C.white); show(hole, t); tl.fromTo(hole, { scale:2 }, { scale:1, duration:.12, ease:'power3.out', immediateRender:false }, t);
+    const chad = R(k, x - 8, 1098, 16, 16, C.ink, { borderRadius:'50%', zIndex:7 }); show(chad, t + .06, t + .5); tl.fromTo(chad, { y:0, opacity:1 }, { y:230, opacity:0, duration:.44, ease:'power2.in', immediateRender:false }, t + .06); sfx(t, 'ink_stamp', .7); });
+  /* CTA: a go-lamp that opens into the button */
+  const cg2 = grp(k, { zIndex:5 }); R(cg2, 240, 1300, 600, 130, C.teal, { borderRadius:65 }); show(text(cg2, [['سجل'],['الآن']], { size:78, cx:540, cy:1365, color:C.white, z:6 }).d, 26.19);
+  show(cg2, 25.93); const pc = { v:235 }; tl.fromTo(pc, { v:235 }, { v:0, duration:.26, ease:'back.out(1.6)' }, 26.19);
+  tl.fromTo(cg2, { scale:0 }, { scale:1, duration:.2, ease:'back.out(2.5)', transformOrigin:'540px 1365px', immediateRender:false }, 25.93);
+  hooks.push(q => { if (q > 25.8) cg2.style.clipPath = `inset(1300px ${(240 + pc.v).toFixed(1)}px 490px ${(240 + pc.v).toFixed(1)}px round 65px)`; });
+  sfx(25.95, 'liquid_bloop', .8); sfx(26.19, 'air_whoosh', .6); sfx(26.43, 'mouse_click', .8);
+  tl.fromTo(cg2, { scale:1.06 }, { scale:1, duration:.24, ease:'power2.out', immediateRender:false }, 26.83);
+  tl.fromTo(cg2, { scale:1.14 }, { scale:1, duration:.4, ease:'power2.out', immediateRender:false }, 27.63);
+  [0, .14].forEach(d => { const rg = R(k, 240, 1300, 600, 130, 'transparent', { border:`7px solid ${C.teal}`, borderRadius:65, zIndex:4 }); show(rg, 27.63 + d, 28.2);
+    tl.fromTo(rg, { scale:1, opacity:1 }, { scaleX:1.2, scaleY:1.7, opacity:0, duration:.5, ease:'power2.out', immediateRender:false }, 27.63 + d); });
+  sfx(26.83, 'soft_thump', .7); sfx(27.63, 'soft_boom', 1); sfx(27.65, 'glass_bell', .9);
+}
+
+function render(t){ K.forEach((c,i) => { c.style.display = (t >= SW[i][0] && t < SW[i][1]) ? 'block' : 'none'; }); for (const v of vis) v.node.style.visibility = (t >= v.t0 && t < v.t1) ? 'visible' : 'hidden'; for (const h of hooks) h(t); }
+window.__seek = t => { const u = Math.min(Math.max(t, 0), DUR - .001); tl.time(u + PRE, false); render(u); };
+await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+tl.time(DUR + PRE + .9, false); tl.time(0, false);
+window.__used = used; window.__ban = BAN; window.__seek(0); window.__ready = true;
+})();
+</script></body></html>
