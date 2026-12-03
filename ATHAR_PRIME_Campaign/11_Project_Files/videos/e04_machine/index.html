@@ -58,7 +58,7 @@ const show = (S, node, t0, t1=99) => vis.push({ S, node, t0, t1 });
 { const S = scene('s1', 0, 2.1, C.white, 10), sc = S.d, ws = take(24), CX = [300,780], CY = [700,1180,1660], ORD = [0,3,1,4,2,5]; let wi = 0;
   const piles = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) { for (let j = 3; j >= 1; j--) el(sc,'box',{ width:330, height:420, left:CX[c] - 165 + j*10, top:CY[r] - 210 + j*10, border:`3px solid ${C.ink}`, background:C.white });
       const cards = []; for (let j = 0; j < 4; j++) { const w = ws[wi++], [tw,th] = fitIn(w,400,430), O = tile(S, sc, [w], { x:CX[c] - tw/2, y:CY[r] - th/2, w:tw, h:th }); O.node.style.zIndex = 10 - j; cards.push(O); } piles.push({ cards, dir:c ? 1 : -1 }); }
-  for (let k = 0; k < 18; k++) { const p = piles[ORD[k % 6]], O = p.cards[Math.floor(k/6)], t = .3 + k*.085; tl.to(O, { x:`+=${p.dir*950}`, y:'-=300', r:p.dir*18, duration:.38, ease:'power2.in' }, t); if (!(k % 3)) sfx(t,'paper_slide',.3); }
+  for (let k = 0; k < 6; k++) { const p = piles[ORD[k]], O = p.cards[0], t = .4 + k*.23; tl.to(O, { x:`+=${p.dir*950}`, y:'-=220', r:p.dir*9, duration:.55, ease:'power2.in' }, t); sfx(t,'paper_slide',.3); }
   el(sc,'box',{ width:RX - LX, height:232, left:LX, top:118, background:C.lav });
   const T = text(sc, [['هذي'],['تطبيقات'],['متدربينا',C.purple]], { size:82, cx:540, cy:234 }), TT = [-.12,.38,.94];
   hooks.push(t => { if (S.on) T.ws.forEach((w,i) => { const u = t - TT[i]; w.style.opacity = u < 0 ? 0 : 1; w.style.transform = u < 0 ? 'none' : `translateY(${(40*Math.exp(-7*u)*Math.cos(21*u)).toFixed(2)}px)`; }); }); }
@@ -71,15 +71,15 @@ tl.to(P1, { a:360, duration:.42, ease:'power2.inOut' }, 1.7); sfx(1.72,'soft_swi
 /* =====================================================================================================
    2 — «الساعة»  1.9 → 4.65   a hand sweeps a full grid like a radar; every tile it passes changes.     text: flip-clock cards
    ===================================================================================================== */
-{ const S = scene('s2', 1.7, 4.86, C.lav, 20), sc = S.d, TW = 222, TH = 274, g = 14, X0 = 75, Y0 = 440, HX = 540, HY = Y0 + (5*TH + 4*g)/2, T = 1.0, ws = take(60, okP); let wi = 0;
+{ const S = scene('s2', 1.7, 4.86, C.lav, 20), sc = S.d, TW = 222, TH = 274, g = 14, X0 = 75, Y0 = 440, HX = 540, HY = Y0 + (5*TH + 4*g)/2, T = 2.25, ws = take(60, okP); let wi = 0;
   hooks.push(() => { if (!S.on) return; const a = P1.a;
     if (a >= 359.5) { sc.style.clipPath = 'none'; return; } const pts = ['540px 960px']; for (let q = 0; q <= a; q += 15) pts.push(q); if (pts[pts.length-1] !== a) pts.push(a);
     sc.style.clipPath = 'polygon(' + pts.map(q => typeof q === 'string' ? q : `${(540 + 2300*Math.sin(q*Math.PI/180)).toFixed(1)}px ${(960 - 2300*Math.cos(q*Math.PI/180)).toFixed(1)}px`).join(',') + ')'; });
   for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) { const x = X0 + c*(TW+g), y = Y0 + r*(TH+g), O = tile(S, sc, [ws[wi++], ws[wi++], ws[wi++]], { x, y, w:TW, h:TH });
       let th = Math.atan2(x + TW/2 - HX, -(y + TH/2 - HY))*180/Math.PI; if (th < 0) th += 360;
-      [0,1].forEach(n => { const t = 2.1 + (th/360 + n)*T; if (t < 4.4) tl.set(O, { k:n+1 }, t).fromTo(O, { s:.88 }, { s:1, duration:.2, ease:'power2.out', immediateRender:false }, t); }); }
+      [0].forEach(n => { const t = 2.1 + (th/360 + n)*T; if (t < 4.4) tl.set(O, { k:n+1 }, t).fromTo(O, { s:.95 }, { s:1, duration:.3, ease:'power2.out', immediateRender:false }, t); }); }
   const hand = el(sc,'box',{ width:8, height:1200, left:HX - 4, top:HY, background:C.teal, transformOrigin:'50% 0%', zIndex:30 }); el(sc,'box',{ width:56, height:56, left:HX - 28, top:HY - 28, borderRadius:'50%', background:C.ink, border:`12px solid ${C.teal}`, zIndex:31 });
-  hooks.push(t => { if (S.on) { hand.style.display = t > 2.1 && t < 4.4 ? 'block' : 'none'; hand.style.transform = `rotate(${180 + 360*((t - 2.1)/T)}deg)`; } }); [2.1,3.1,4.1].forEach(t => sfx(t,'ruler_tick',.3));
+  hooks.push(t => { if (S.on) { hand.style.display = t > 2.1 && t < 4.4 ? 'block' : 'none'; hand.style.transform = `rotate(${180 + 360*((t - 2.1)/T)}deg)`; } }); sfx(2.1,'ruler_tick',.3);
   /* flip-clock row */
   const row = el(sc,'fx',{ width:RX - LX, height:150, left:LX, top:124, gap:18 }), flip = (word, t, css) => { const c = el(row,null,Object.assign({ position:'relative', height:'150px', padding:'0 34px', background:C.ink, color:C.white, fontSize:'84px', display:'flex', alignItems:'center', overflow:'hidden' }, css)); c.textContent = word;
     const bg = (css && css.background) || C.ink, fa = el(c,'box',{ width:'100%', height:'50%', top:0, background:bg, transformOrigin:'50% 100%' }), fb = el(c,'box',{ width:'100%', height:'50%', top:'50%', background:bg, transformOrigin:'50% 100%' }); el(c,'box',{ width:'100%', height:3, top:'50%', marginTop:-1, background:C.lav });
@@ -100,8 +100,8 @@ tl.to(P2, { k:-2020, duration:.4, ease:'power2.inOut' }, 4.46); sfx(4.48,'air_wh
    ===================================================================================================== */
 { const S = scene('s3', 4.46, 6.68, C.white, 30), sc = S.d, clip = el(sc,'box',{ left:0, top:430, width:1080, height:1490, overflow:'hidden' }), SPC = 410, NL = 7, L = NL*SPC, ws = take(77, okP), lanes = []; let wi = 0;
   hooks.push(() => { if (!S.on) return; const k = P2.k; sc.style.clipPath = k <= -2015 ? 'none' : `polygon(${k}px 0px,3200px 0px,3200px 1920px,${k + 1920}px 1920px)`; });
-  for (let n = 0; n < 11; n++) { const items = []; for (let i = 0; i < NL; i++) { const w = ws[wi++ % ws.length], node = el(clip,'tl',{ width:210, height:270 }); node.appendChild(mkImg(w)); items.push({ node, dx:0, dy:0 }); } lanes.push({ c:60 + n*250, dir:n % 2 ? 1 : -1, items }); }
-  hooks.push((t) => { if (!S.on) return; const adv = 200*(t - 4.4); lanes.forEach(ln => ln.items.forEach((it,i) => { const s = (((i*SPC + ln.dir*adv) % L) + L) % L, y = -300 + s*.7071, x = ln.c - y - 105;
+  for (let n = 0; n < 11; n++) { const items = []; for (let i = 0; i < NL; i++) { const w = ws[wi++ % ws.length], node = el(clip,'tl',{ width:210, height:270 }); node.appendChild(mkImg(w)); items.push({ node, dx:0, dy:0 }); } lanes.push({ c:60 + n*250, dir:1, items }); }
+  hooks.push((t) => { if (!S.on) return; const adv = 60*(t - 4.4); lanes.forEach(ln => ln.items.forEach((it,i) => { const s = (((i*SPC + ln.dir*adv) % L) + L) % L, y = -300 + s*.7071, x = ln.c - y - 105;
     const v = y < 1500 && x > -220 && x < 1090; it.node.style.display = v ? 'block' : 'none'; if (v) it.node.style.transform = `translate(${x + it.dx}px,${y + it.dy}px)`; })); });
   el(sc,'box',{ width:1080, height:5, top:150, background:C.ink }); el(sc,'box',{ width:1080, height:5, top:320, background:C.ink });
   const tk = text(sc, [['ولسّا'],['ما'],['كملنا'],['الثلاثة'],['أشهر']], { size:64, cx:540, cy:236 }), a = tk.ws[4].offsetLeft, b = tk.ws[3].offsetLeft + tk.ws[3].offsetWidth;
@@ -128,7 +128,7 @@ tl.to(SC.s3.d, { scaleY:.003, duration:.17, ease:'power3.in' }, 6.48).set(line3,
   [8.08,8.4,8.8].forEach((t,i) => { const [x,w] = wr(i); if (!i) tl.set(BX, { x, w, o:1 }, t); else tl.to(BX, { x, w, duration:.12, ease:'power3.out' }, t); tl.set(l2.ws[i], { color:C.white }, t + (i ? .06 : 0)); if (i) tl.set(l2.ws[i-1], { color:C.ink }, t + .06); sfx(t,'ui_tick',.4); });
   tl.to(BX, { x:l2.x - 26, w:l2.w + 52, duration:.2, ease:RC }, 9.14).set(l2.ws, { color:C.white }, 9.2); sfx(9.14,'ui_tick',.45);
   tl.fromTo(sc, { scaleY:.003 }, { scaleY:1, duration:.2, ease:'power3.out' }, 6.66);
-  hooks.push(t => { if (!S.on) return; const adv = 46*(t - 6.6); rows.forEach(rw => { rw.wrap.style.transform = `translate(0px,${rw.y + (rw.up ? -1 : 1)*G.h/2}px)`; rw.items.forEach((n,c) => { const p = (((c*PXs + rw.off + rw.dir*adv) % LEN) + LEN) % LEN - PXs; n.style.transform = `translate(${p}px,0px)`; }); });
+  hooks.push(t => { if (!S.on) return; const adv = 14*(t - 6.6); rows.forEach(rw => { rw.wrap.style.transform = `translate(0px,${rw.y + (rw.up ? -1 : 1)*G.h/2}px)`; rw.items.forEach((n,c) => { const p = (((c*PXs + rw.off + rw.dir*adv) % LEN) + LEN) % LEN - PXs; n.style.transform = `translate(${p}px,0px)`; }); });
     const bh = Math.max(0, G.h - 170); blk.style.display = bh < 8 ? 'none' : 'block'; blk.style.height = bh + 'px'; blk.style.top = (MID - bh/2) + 'px'; const m = bh/2 - 4;
     l1.d.style.top = (m + L1.y - l1.h/2) + 'px'; l1.d.style.clipPath = `inset(${L1.c}% 0px ${L1.c}% 0px)`; l2.d.style.top = (m + 78 - l2.h/2) + 'px'; Object.assign(box.style, { top:(m + 78 - l2.h/2 + 3) + 'px', left:BX.x + 'px', width:BX.w + 'px', opacity:BX.o }); }); }
 
@@ -144,8 +144,7 @@ tl.set(TZ, { o:1 }, 9.34).to(TZ, { x:-228, y:0, w:1536, h:1920, duration:.2, eas
   const clip = el(sc,'box',{ left:0, top:70, width:1080, height:1440, overflow:'hidden' }); el(sc,'box',{ width:1080, height:16, top:54, background:C.ink });
   WXs.forEach((x,k) => { el(clip,'box',{ width:4, height:1440, left:x - 2, background:C.ink }); const order = k === 2 ? [0] : [], items = []; let len = 0;
     for (let i = 0; i < 6; i++) { const w = (k === 2 && i === 0) ? ws[0] : ws[1 + wi++], ih = 162/AR(w), h = ih + 28, node = el(clip,'box',{ width:190, height:h, left:x - 95, background:C.white, border:`3px solid ${C.ink}` }), im = mkImg(w); Object.assign(im.style, { position:'absolute', left:'11px', top:'11px', width:'162px', height:ih + 'px' }); node.appendChild(im); items.push({ node, pos:len, h }); len += h + 44; }
-    const W = { items, len, o:k === 2 ? 230 : 60 + k*110, dir:k % 2 ? -1 : 1 }; wires.push(W); [10.0,10.5,11.0,11.5,12.0].forEach((t,n) => tl.to(W, { o:W.o + W.dir*(n+1)*290, duration:.32, ease:RC }, t - .06)); });
-  [10.0,10.5,11.0,11.5,12.0].forEach(t => sfx(t,'ruler_tick',.35));
+    const W = { items, len, o:k === 2 ? 230 : 60 + k*110, dir:k % 2 ? -1 : 1 }; wires.push(W); tl.to(W, { o:W.o + W.dir*95, duration:2.4, ease:'none' }, 9.9); });
   const F0 = { x:540 - 95, y:70 + 230, w:190, h:wires[2].items[0].h }; tl.to(TZ, { x:F0.x, y:F0.y, w:F0.w, h:F0.h, duration:.26, ease:'power3.out' }, 9.56).set(TZ, { o:0 }, 9.84);
   hooks.push(() => { if (S.on) wires.forEach(W => W.items.forEach(it => { let p = (((it.pos + W.o) % W.len) + W.len) % W.len; if (p > W.len - it.h) p -= W.len; const v = p < 1440 && p + it.h > 0; it.node.style.display = v ? 'block' : 'none'; if (v) it.node.style.transform = `translate(0px,${p}px)`; })); });
   /* folding rule */
@@ -156,14 +155,14 @@ tl.set(TZ, { o:1 }, 9.34).to(TZ, { x:-228, y:0, w:1536, h:1920, duration:.2, eas
 hooks.push(() => { Object.assign(tzN.style, { display:TZ.o ? 'block' : 'none', width:TZ.w + 'px', height:TZ.h + 'px', transform:`translate(${TZ.x}px,${TZ.y}px)` }); });
 
 /* transition 5 — three tall prints are dealt up over the frame; the last one leaves and the next scene is there */
-{ const ws = take(3, TALL); ws.forEach((w,j) => { const n = el(stage,'tl',{ width:1080, height:1920, zIndex:56 + j, border:'none' }); n.appendChild(mkImg(w, true));
-    tl.fromTo(n, { y:1930 }, { y:0, duration:.14, ease:'power2.out' }, 12.0 + j*.1); if (j < 2) tl.set(n, { opacity:0 }, 12.3); else tl.to(n, { y:-1930, duration:.2, ease:'power2.in' }, 12.32); sfx(12.0 + j*.1,'paper_slide',.35); }); }
+{ const w = take(1, TALL)[0], n = el(stage,'tl',{ width:1080, height:1920, zIndex:56, border:'none' }); n.appendChild(mkImg(w, true));
+  tl.fromTo(n, { y:1930 }, { y:0, duration:.24, ease:'power2.out' }, 12.04).to(n, { y:-1930, duration:.24, ease:'power2.in' }, 12.32); sfx(12.06,'paper_slide',.35); }
 
 /* =====================================================================================================
    6 — «العدسة»  12.15 → 14.5   forty-eight small prints; a lens steps from one to the next and shows it large.
         text: first line snaps down a stair into place · key phrase resolves through a checker of cells · play plate
    ===================================================================================================== */
-{ const S = scene('s6', 12.3, 14.7, C.lav, 60), sc = S.d, ws = take(48), CWs = 150, CHs = 180, X0 = 90, Y0 = 452, STOPS = [[4,1],[1,2],[3,4],[0,5],[4,6]], TS = [12.46,12.88,13.24,13.68,14.1], LS = 430; sc.style.transformOrigin = '0 0';
+{ const S = scene('s6', 12.3, 14.7, C.lav, 60), sc = S.d, ws = take(48), CWs = 150, CHs = 180, X0 = 90, Y0 = 452, STOPS = [[4,1],[1,3],[3,5]], TS = [12.46,13.3,14.0], LS = 430; sc.style.transformOrigin = '0 0';
   ws.forEach((w,i) => { const c = i % 6, r = Math.floor(i/6), [tw,th] = fitIn(w,136,166), n = el(sc,'tl',{ width:tw, height:th, left:X0 + c*CWs + (CWs - tw)/2, top:Y0 + r*CHs + (CHs - th)/2, borderWidth:2 }); n.appendChild(mkImg(w)); });
   const pos = k => { const [c,r] = STOPS[k]; return { x:Math.min(1060 - LS, Math.max(20, X0 + c*CWs + CWs/2 - LS/2)), y:Y0 + r*CHs + CHs/2 - LS/2 }; }, LN = Object.assign({ k:0, s:0 }, pos(0));
   const lens = el(sc,'box',{ width:LS, height:LS, background:C.white, border:`8px solid ${C.ink}`, zIndex:20 }), hdl = el(sc,'box',{ width:30, height:170, background:C.ink, zIndex:19, transformOrigin:'50% 0%' });
@@ -184,9 +183,9 @@ hooks.push(() => { Object.assign(tzN.style, { display:TZ.o ? 'block' : 'none', w
   const H0 = cell(1,2); tl.to(SC.s6.d, { x:H0.x, y:H0.y, scaleX:TW/1080, scaleY:TH/1920, duration:.26, ease:'power3.inOut' }, 14.38); sfx(14.4,'soft_swish',.5);
   el(sc,'box',{ width:TW, height:TH, left:H0.x, top:H0.y, border:`3px dashed ${C.track}` });
   const grid = {}; for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) { if (c === 1 && r === 2) continue; const q = cell(c,r), O = tile(S, sc, [ws[wi++], ws[wi++], ws[wi++]], { x:q.x, y:q.y, w:TW, h:TH, n:0 }); grid[c + ',' + r] = O; }
-  for (let k = 0; k < 19; k++) { const t = 14.75 + k*.25, [hc,hr] = hole, nb = [[hc+1,hr],[hc-1,hr],[hc,hr+1],[hc,hr-1]].filter(([c,r]) => c >= 0 && c < 4 && r >= 0 && r < 5 && !(prev && prev[0] === c && prev[1] === r));
+  for (let k = 0; k < 9; k++) { const t = 15.0 + k*.5, [hc,hr] = hole, nb = [[hc+1,hr],[hc-1,hr],[hc,hr+1],[hc,hr-1]].filter(([c,r]) => c >= 0 && c < 4 && r >= 0 && r < 5 && !(prev && prev[0] === c && prev[1] === r));
     const pick = nb[Math.floor(hash(k*5.3 + 1.7)*nb.length)], O = grid[pick[0] + ',' + pick[1]], q = cell(hc,hr); delete grid[pick[0] + ',' + pick[1]]; grid[hc + ',' + hr] = O; prev = [hc,hr]; hole = pick;
-    tl.to(O, { x:q.x, y:q.y, duration:.2, ease:RC }, t); if (O.n < 2) { O.n++; tl.set(O, { k:O.n }, t + .02); } if (!(k % 2)) sfx(t,'ui_tick',.3); }
+    tl.to(O, { x:q.x, y:q.y, duration:.3, ease:RC }, t); if (O.n < 2) { O.n++; tl.set(O, { k:O.n }, t + .02); } sfx(t,'ui_tick',.3); }
   /* word tiles */
   const mkRow = (words, top, times, tf) => { const ns = words.map(([s,key]) => { const n = el(sc,'fx',{ height:112, top, padding:'0 26px', background:key ? C.teal : C.white, color:key ? C.white : C.ink, fontSize:60, border:`3px solid ${C.ink}` }); n.textContent = s; return { n, w:n.getBoundingClientRect().width, key }; });
     let x = 540 + (ns.reduce((a,q) => a + q.w, 0) + 10*(ns.length-1))/2; ns.forEach((q,i) => { x -= q.w; q.n.style.left = x + 'px'; x -= 10; show(S, q.n, times[i]); tl.fromTo(q.n, { x:130 }, { x:0, duration:.18, ease:RC }, times[i]); sfx(times[i],'typewriter_key',.35);
@@ -199,7 +198,7 @@ hooks.push(() => { Object.assign(tzN.style, { display:TZ.o ? 'block' : 'none', w
 { const S = scene('s8', 19.44, 22.9, C.lav, 80), sc = S.d, ws = take(12), cols = []; let wi = 0; S.vis = t => (t >= 19.44 && t < 19.48) || (t >= 19.54 && t < 19.58) || (t >= 19.64 && t < 22.9); sfx(19.44,'ui_tick',.5); sfx(19.54,'ui_tick',.5); sfx(19.64,'soft_thump',.45);
   const clip = el(sc,'box',{ left:0, top:500, width:1080, height:1420, overflow:'hidden' });
   [60,552].forEach((x,c) => { const wrap = el(clip,'box',{ left:x }), items = []; let len = 0; for (let i = 0; i < 6; i++) { const w = ws[wi++], h = 468/AR(w), node = el(wrap,'tl',{ width:468, height:h }); node.appendChild(mkImg(w)); items.push({ node, pos:len, h }); len += h + 20; } const o = { items, len, dir:c ? 1 : -1, out:0, wrap }; cols.push(o); tl.to(o, { out:(c ? 1 : -1)*2300, duration:.32, ease:'power3.in' }, 22.5); });
-  hooks.push(t => { if (S.on) cols.forEach(o => { o.wrap.style.transform = `translate(0px,${o.out}px)`; const adv = 250*(t - 19.4); o.items.forEach(it => { let p = (((it.pos + o.dir*adv) % o.len) + o.len) % o.len; if (p > o.len - it.h) p -= o.len; const v = p < 1420 && p + it.h > 0; it.node.style.display = v ? 'block' : 'none'; if (v) it.node.style.transform = `translate(0px,${p}px)`; }); }); });
+  hooks.push(t => { if (S.on) cols.forEach(o => { o.wrap.style.transform = `translate(0px,${o.out}px)`; const adv = 80*(t - 19.4); o.items.forEach(it => { let p = (((it.pos + o.dir*adv) % o.len) + o.len) % o.len; if (p > o.len - it.h) p -= o.len; const v = p < 1420 && p + it.h > 0; it.node.style.display = v ? 'block' : 'none'; if (v) it.node.style.transform = `translate(0px,${p}px)`; }); }); });
   const row = el(sc,'fx',{ width:RX - LX, height:140, left:LX, top:130, gap:22, fontSize:92, color:C.ink }), w1 = el(row,'ib'), w2 = el(row,'ib',{ background:C.teal, color:C.white, padding:'0 28px', lineHeight:'140px' }); w1.textContent = 'تطبيقات'; w2.textContent = 'فعلية';
   const row2 = el(sc,'fx',{ width:RX - LX, height:140, left:LX, top:294, fontSize:92, color:C.purple }), w3 = el(row2,'ib'); w3.textContent = 'للمتدربين';
   [[w1,20.0],[w2,20.72],[w3,21.32]].forEach(([n,t]) => { tl.set(n, { scale:0 }, 0).set(n, { scale:.35 }, t).set(n, { scale:.72 }, t + .05).set(n, { scale:1.1 }, t + .1).set(n, { scale:1 }, t + .16); sfx(t,'ui_tick',.45); }); show(S, row, 0, 22.56); show(S, row2, 0, 22.56); sfx(22.5,'air_whoosh',.5); }
@@ -210,10 +209,10 @@ hooks.push(() => { Object.assign(tzN.style, { display:TZ.o ? 'block' : 'none', w
    ===================================================================================================== */
 { const S = scene('s9', 22.5, 30.01, 'transparent', 90), sc = S.d, bg = el(sc,'box',{ width:1080, height:1920, background:C.lav }); show(S, bg, 22.88);
   /* equaliser */
-  const ws = take(30, okP), PAT = [[2,3,1,4,2,3],[3,1,4,2,3,1],[1,4,2,3,1,4],[4,2,3,1,4,2]], cols = []; let wi = 0;
+  const ws = take(30, okP), PAT = [[3,2,3,2,3,2],[2,3,2,3,2,3]], cols = []; let wi = 0;
   for (let i = 0; i < 6; i++) { const wrap = el(sc,'box',{ left:60 + i*162 }); for (let j = 0; j < 5; j++) { const n = el(wrap,'tl',{ width:150, height:188, top:j*198 }); n.appendChild(mkImg(ws[wi++])); } const o = { wrap, y:1930 }; cols.push(o);
-    tl.to(o, { y:1920 - PAT[0][i]*198 + 10, duration:.3, ease:RC }, 22.66 + i*.03); for (let b = 0; b <= 13; b++) tl.to(o, { y:1920 - PAT[(b+1) % 4][i]*198 + 10, duration:.22, ease:RC }, 23.0 + b*.5 - .04); }
-  for (let b = 0; b <= 13; b += 2) sfx(23.0 + b*.5,'soft_thump',.16);
+    tl.to(o, { y:1920 - PAT[0][i]*198 + 10, duration:.3, ease:RC }, 22.66 + i*.03); for (let b = 0; b < 3; b++) tl.to(o, { y:1920 - PAT[(b+1) % 2][i]*198 + 10, duration:.6, ease:'power2.inOut' }, 24.0 + b*2); }
+  [24,26,28].forEach(t => sfx(t,'soft_thump',.14));
   hooks.push(() => { if (S.on) cols.forEach(o => o.wrap.style.transform = `translate(0px,${o.y}px)`); });
   /* card */
   const CWd = RX - LX, card = el(sc,'box',{ width:CWd, height:968, left:LX, top:112, background:C.white, border:`4px solid ${C.ink}`, zIndex:20 }); tl.fromTo(card, { y:-1150 }, { y:0, duration:.34, ease:RC }, 22.6); sfx(22.62,'soft_thump',.45);
