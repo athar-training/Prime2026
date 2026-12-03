@@ -247,7 +247,7 @@ const OV = el(stage,'box',{ width:1080, height:1920, zIndex:60 });   // transiti
   const TM = text(S, [['بالمتبقي'],['من'],['المعسكر']], { size:76, cx:540, cy:992, max:760, z:6 });
   [14.46, 15.04, 15.18].forEach((t, i) => { const w = TM.ws[i]; show(w, t); tl.fromTo(w, { x:-560 }, { x:0, duration:.34, ease:'power3.out', immediateRender:false }, t); tl.fromTo(w, { y:150 }, { y:0, duration:.34, ease:'back.out(2.6)', immediateRender:false }, t); if (i !== 1) sfx(t, 'soft_swish', .5); });
   /* «الآن» crashes in from the camera; the board flashes, the frame shakes */
-  const TN = text(S, [['الآن', C.purple]], { size:180, cx:540, cy:1162, z:8 }); show(TN.d, 15.72); tl.fromTo(TN.d, { scale:1.9 }, { scale:1, duration:.14, ease:'power3.in', immediateRender:false }, 15.72);
+  const TN = text(S, [['الآن', C.purple]], { size:180, cx:540, cy:1162, z:8 }); show(TN.d, 15.72); tl.fromTo(TN.d, { scale:1.6 }, { scale:1, duration:.14, ease:'power3.in', immediateRender:false }, 15.72);
   [[12, .03], [-9, .03], [5, .03], [0, .04]].reduce((t, [x, d]) => { tl.to(S, { x, duration:d, ease:'none' }, t); return t + d; }, 15.86);
   tl.set(bb, { background:C.teal }, 15.86); tl.set(bb, { background:C.white }, 15.98); sfx(15.86, 'soft_boom', 1); sfx(15.88, 'glass_bell', .6);
   /* T8: rewind pan to the right */
