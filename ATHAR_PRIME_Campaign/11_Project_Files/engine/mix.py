@@ -2,7 +2,7 @@
 # ATHAR PRIME audio mix: VO (lead) + ducked music + cue-sheet SFX  ->  full mix / no-music mix, then mux
 # python3 engine/mix.py --video v.mp4 --vo vo.mp3 --music m.mp3 [--moff 0] --sfx cues.json --out final.mp4 [--mgain -11]
 import argparse,json,subprocess,os
-ap=argparse.ArgumentParser(); [ap.add_argument(a,**k) for a,k in [('--video',{}),('--vo',{}),('--music',{}),('--moff',dict(type=float,default=0)),('--sfx',{}),('--out',{}),('--mgain',dict(type=float,default=-11)),('--sgain',dict(type=float,default=-9)),('--dur',dict(type=float,default=30))]]
+ap=argparse.ArgumentParser(); [ap.add_argument(a,**k) for a,k in [('--video',{}),('--vo',{}),('--music',{}),('--moff',dict(type=float,default=0)),('--sfx',{}),('--out',{}),('--mgain',dict(type=float,default=-11)),('--sgain',dict(type=float,default=-9)),('--dur',dict(type=float,default=30)),('--mfade',dict(type=float,default=1.1))]]
 a=ap.parse_args(); SFXDIR=os.path.join(os.path.dirname(__file__),'..','..','08_Music_and_SFX','sfx')
 cues=json.load(open(a.sfx)) if a.sfx else []
 def peak(f):
@@ -13,7 +13,7 @@ def build(with_music,outwav):
     ins=['-i',a.vo]; fc=[f"[0:a]aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=9,apad=whole_dur={a.dur},asplit=2[vo][vosc]"]; mixin=['[vo]']; n=1
     if with_music:
         ins+=['-ss',str(a.moff),'-t',str(a.dur),'-i',a.music]
-        fc.append(f"[{n}:a]aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=7,volume={a.mgain}dB,afade=t=in:d=0.25,afade=t=out:st={a.dur-1.1}:d=1.1[mu];[mu][vosc]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=350:makeup=1[mud]"); mixin.append('[mud]'); n+=1
+        fc.append(f"[{n}:a]aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=7,volume={a.mgain}dB,afade=t=in:d=0.25,afade=t=out:st={a.dur-a.mfade}:d={a.mfade}[mu];[mu][vosc]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=350:makeup=1[mud]"); mixin.append('[mud]'); n+=1
     else: fc.append("[vosc]anullsink")
     for i,c in enumerate(cues):
         f=os.path.join(SFXDIR,c['name']+'.mp3'); pk.setdefault(f,peak(f)); g=-3-pk[f]+a.sgain; ms=int(c['t']*1000)

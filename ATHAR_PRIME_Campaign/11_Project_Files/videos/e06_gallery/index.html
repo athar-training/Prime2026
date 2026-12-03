@@ -245,6 +245,7 @@ const full = (bg, z) => el(stage,'box',{ width:1080, height:1920, background:bg,
 function render(t){ rooms.forEach((r,i) => { r.style.display = (t >= RW[i][0] && t < RW[i][1]) ? 'block' : 'none'; }); for (const v of vis) v.node.style.visibility = (t >= v.t0 && t < v.t1) ? 'visible' : 'hidden'; for (const h of hooks) h(t); }
 window.__seek = t => { tl.time(Math.min(Math.max(t,0), 26.499), false); render(t); };
 await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+tl.time(tl.duration(), false); tl.time(0, false);   // warm-up: every tween initialises while all rooms are still laid out (GSAP re-parents an element it has to measure inside a display:none room, which drops the spaces between words)
 window.__used = used; window.__seek(0); window.__ready = true;
 })();
 </script></body></html>

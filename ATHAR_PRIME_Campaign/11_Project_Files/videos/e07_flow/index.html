@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ATHAR PRIME — e07 «سير العمل» (Fahad, script 2)</title>
+<link rel="stylesheet" href="../../shared/base.css"><style>
+  html,body,#stage{background:#FFFFFF}
+  .box{position:absolute;left:0;top:0;box-sizing:border-box}
+  .sc{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+  .cd{position:absolute;left:0;top:0;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 0 0 3px #6B3FA0}
+  .cd img{position:absolute;max-width:none}
+  .pt{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#00B4AA;box-shadow:0 0 0 4px #fff}
+  .tx{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;font-weight:900;color:#3D1A6E}
+  .tx .w,.fx .w{display:inline-block}
+  .fx{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;box-sizing:border-box;line-height:1.3;font-weight:900}
+  svg.wr{position:absolute;left:0;top:0;overflow:visible}
+</style></head><body><div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script><script src="../../shared/vendor/CustomEase.min.js"></script>
+<script src="../../shared/dense_works.js"></script>
+<script>
+/* ATHAR PRIME — e07 «سير العمل»: second script, Fahad's voice, 26.4 s, 125 BPM. The film is a node graph: every sentence is a different
+   graph (ladder, hourglass, mesh, split-and-merge chart, chain with a free slot, layered net, loop, fan, staircase, run-and-refresh),
+   the work sits still on rounded cards at its true proportions, and what moves is the wiring: lines draw, pulses run, nodes pop.
+   No layout, text entrance or transition from e01–e06 is reused. All text stays 96 px clear of the frame. */
+(async function(){
+gsap.registerPlugin(CustomEase);
+await Promise.all([200,400,500,600,700,800,900].map(w => document.fonts.load(`${w} 40px Cairo`, 'أثر 123')));
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', white:'#FFFFFF', lav:'#EDE7F6', mint:'#E0F7F5', track:'#D6CCE9', dim:'#B9AED3' };
+const DUR = 26.4, PRE = .3;                 // the timeline runs PRE seconds ahead of the film, so the opening is already in motion on frame 0
+window.DURATION = DUR; window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t:Math.max(0,t), name, gain });
+const stage = document.querySelector('#stage'), DW = window.DW, N = DW.length;
+const tl = gsap.timeline({ paused:true }), hooks = [], vis = [];
+['to','fromTo','set'].forEach(m => { const f = tl[m].bind(tl); tl[m] = (...a) => { const i = a.length - 1; if (typeof a[i] === 'number') a[i] += PRE; return f(...a); }; });
+tl.set({}, {}, DUR + 1);
+const px = o => { const r = {}; for (const k in o) r[k] = (typeof o[k] === 'number' && !/^(zIndex|opacity|fontWeight|lineHeight|flex)$/.test(k)) ? o[k] + 'px' : o[k]; return r; };
+const el = (parent, cls, css) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) Object.assign(d.style, px(css)); parent.appendChild(d); return d; };
+const mkImg = i => { const im = new Image(); im.src = `../../shared/works_s/${DW[i][0]}.jpg`; return im; };
+const AR = i => DW[i][1], clamp = (v,a=0,b=1) => Math.min(b, Math.max(a, v)), lerp = (a,b,u) => a + (b-a)*u, hash = n => { const s = Math.sin(n*127.1 + 311.7)*43758.5453; return s - Math.floor(s); };
+const E = { o2:u => 1 - (1-u)*(1-u), o3:u => 1 - Math.pow(1-u,3), i2:u => u*u, i3:u => u*u*u, io:u => u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2 };
+const show = (node, t0, t1=99) => { const v = { node, t0, t1 }; vis.push(v); node._v = v; return node; };
+const ORDER = [...Array(N)].map((_,k) => (29 + 37*k) % N), used = new Array(N).fill(0);
+function take(n){ const out = []; for (let k = 0; k < n; k++) { let best = -1; for (const strict of [1,0]) { if (best >= 0) break; for (const i of ORDER) { if (strict && out.includes(i)) continue; if (best < 0 || used[i] < used[best]) best = i; } } used[best]++; out.push(best); } return out; }
+/* a work shown whole (never cropped) on a rounded node card, centred in its cell */
+function card(parent, wi, x, y, cw, ch, m=7){ const w = Math.min(cw - 2*m, (ch - 2*m)*AR(wi)), h = w/AR(wi), fw = w + 2*m, fh = h + 2*m, fx = x + (cw - fw)/2, fy = y + (ch - fh)/2,
+  n = el(parent,'cd',{ left:fx, top:fy, width:fw, height:fh, zIndex:3 }), im = mkImg(wi); Object.assign(im.style, px({ left:m, top:m, width:w, height:h })); n.appendChild(im); n._r = { x:fx, y:fy, w:fw, h:fh, cx:fx + fw/2, cy:fy + fh/2 }; return n; }
+const port = (parent, x, y) => el(parent,'pt',{ left:x, top:y, zIndex:4 });
+function text(parent, words, o){ const d = el(parent,'tx',{ fontSize:o.size, fontWeight:o.weight || 900, color:o.color || C.ink, zIndex:o.z || 5 });
+  const ws = words.map((w,i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w[0]; if (w[1]) s.style.color = w[1]; d.appendChild(s); if (i < words.length-1) d.appendChild(document.createTextNode(' ')); return s; });
+  if (o.max && d.offsetWidth > o.max) d.style.fontSize = Math.floor(o.size*o.max/d.offsetWidth) + 'px';
+  const W = d.offsetWidth, H = d.offsetHeight, x = o.cx != null ? o.cx - W/2 : (o.right != null ? o.right - W : o.left), y = o.cy - H/2;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; return { d, ws, x, y, w:W, h:H }; }
+/* a text node: a solid block with its words centred in it */
+function node(parent, words, o){ const d = el(parent,'fx',{ left:o.left, top:o.top, width:o.width, height:o.height, background:o.bg || C.ink, color:o.color || C.white, fontSize:o.size, fontWeight:o.weight || 900, borderRadius:o.radius == null ? 28 : o.radius, zIndex:o.z || 5 });
+  const s = document.createElement('span'); s.className = 'w'; d.appendChild(s);
+  const ws = words.map((w,i) => { const q = document.createElement('span'); q.className = 'w'; q.textContent = w[0]; if (w[1]) q.style.color = w[1]; s.appendChild(q); if (i < words.length-1) s.appendChild(document.createTextNode(' ')); return q; });
+  if (o.max && s.offsetWidth > o.max) d.style.fontSize = Math.floor(o.size*o.max/s.offsetWidth) + 'px'; return { d, s, ws }; }
+const NS = 'http://www.w3.org/2000/svg';
+const sv$ = (tag, at, parent) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (parent) parent.appendChild(n); return n; };
+const svg = (parent, z=2) => { const s = sv$('svg',{ width:1080, height:1920, viewBox:'0 0 1080 1920', class:'wr' }, parent); s.style.zIndex = z; return s; };
+function wire(sv, d, o={}){ const p = sv$('path',{ d, fill:'none', stroke:o.color || C.purple, 'stroke-width':o.w || 4, 'stroke-linecap':'round', 'stroke-linejoin':'round' }, sv); p._L = p.getTotalLength(); return p; }
+function draw(p, t, dur=.3, ease='power2.out'){ p.style.strokeDasharray = p._L + ' ' + (p._L + 4); show(p, t - .002); tl.fromTo(p, { strokeDashoffset:p._L }, { strokeDashoffset:0, duration:dur, ease }, t); return p; }
+const undraw = (p, t, dur=.14) => { tl.to(p, { strokeDashoffset:p._L, duration:dur, ease:'power2.in' }, t); if (p._v) p._v.t1 = t + dur; };
+function sample(p){ if (!p._pts) { const n = Math.max(2, Math.ceil(p._L/6)); p._pts = [...Array(n+1)].map((_,i) => { const q = p.getPointAtLength(p._L*i/n); return [q.x, q.y]; }); } return p._pts; }
+function at(p, u){ const a = sample(p), f = clamp(u)*(a.length-1), i = Math.min(a.length-2, Math.floor(f)), k = f - i; return [lerp(a[i][0], a[i+1][0], k), lerp(a[i][1], a[i+1][1], k)]; }
+function pulse(sv, p, t0, dur, o={}){ const c = sv$('circle',{ r:o.r || 10, fill:o.color || C.teal }, sv), ez = o.ease || (u => u); sample(p);
+  hooks.push(t => { const u = (t - t0)/dur; if (u < 0 || u > 1) { c.style.display = 'none'; return; } c.style.display = ''; const q = at(p, o.rev ? 1 - ez(u) : ez(u)); c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1]); }); return c; }
+const orth = (pts, r=16) => { pts = pts.filter((p,i) => !i || p[0] !== pts[i-1][0] || p[1] !== pts[i-1][1]); let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 1; i < pts.length; i++) { const [x,y] = pts[i], [a,b] = pts[i-1]; if (i < pts.length - 1) { const [nx,ny] = pts[i+1], l1 = Math.hypot(x-a, y-b), l2 = Math.hypot(nx-x, ny-y), rr = Math.min(r, l1/2, l2/2);
+  d += ` L${x - (x-a)/l1*rr} ${y - (y-b)/l1*rr} Q${x} ${y} ${x + (nx-x)/l2*rr} ${y + (ny-y)/l2*rr}`; } else d += ` L${x} ${y}`; } return d; };
+const RING = '0 0 0 3px #6B3FA0', HOT = '0 0 0 8px #00B4AA', KEEP = '0 0 0 5px #00B4AA';
+const flash = (n, t, keep) => tl.fromTo(n, { boxShadow:HOT }, { boxShadow:keep ? KEEP : RING, duration:.34, ease:'power2.out', immediateRender:false }, t);
+const pop = (n, t, s=.74) => { show(n, t); tl.fromTo(n, { scale:s }, { scale:1, duration:.22, ease:'back.out(2.4)', immediateRender:false }, t); return n; };
+const unpop = (n, t) => { tl.to(n, { scale:.6, duration:.1, ease:'power2.in' }, t); if (n._v) n._v.t1 = t + .1; };
+
+/* ---------- ten graphs on a dotted board ---------- */
+const BG = { w:[C.white,'#E2DAF0'], l:[C.lav,'#D2C6E8'], m:[C.mint,'#B3E4DF'] };
+const cont = z => el(stage,'box',{ width:1080, height:1920, zIndex:z });
+const scene = (parent, kind, css) => { const d = el(parent,'sc', css); d.style.backgroundColor = BG[kind][0]; d.style.backgroundImage = `radial-gradient(circle, ${BG[kind][1]} 0 3px, transparent 3.6px)`; d.style.backgroundSize = '48px 48px'; d.style.backgroundPosition = '6px 0'; return d; };
+const K = [cont(10), cont(30), cont(20), cont(40), cont(50), cont(60), cont(70), cont(80), cont(100), cont(90)];
+const SW = [[0,2.02],[1.94,4.77],[4.44,6.80],[6.70,9.17],[9.14,11.35],[11.30,13.73],[13.72,16.54],[16.20,18.95],[18.60,22.04],[21.72,99]];   // scenes are switched with display, so nothing shown inside a closed scene can leak through
+const over = svg(stage, 200);
+
+/* =====================================================================================================
+   1 — the condition: a ladder. One trunk, three rungs, each a large card on one side and two smaller on the other.
+        the root grows out of a dot · the key phrase is squeezed out of the root's port
+   ===================================================================================================== */
+{ const sc = scene(K[0],'w'), ws = take(9), sv = svg(sc);
+  const root = node(sc, [['لو'],['بدأت'],['معنا']], { left:190, top:150, width:700, height:170, size:78, weight:800, radius:0, z:6 }); root.d.style.clipPath = 'polygon(0 50%, 8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%)';
+  tl.fromTo(root.d, { scale:.15 }, { scale:1, duration:.3, ease:'back.out(1.7)' }, -.14); sfx(0,'soft_thump',.4);
+  const tr = draw(wire(sv, 'M540 318 V1796', { w:5 }), -.2, .56, 'power1.inOut'), rung = [];
+  [600, 1010, 1420].forEach((y,r) => { const R = r % 2 === 0, tA = -.1 + r*.19, ym = y + 190,
+      big = card(sc, ws[3*r], R ? 580 : 60, y, 440, 380), m1 = card(sc, ws[3*r+1], R ? 290 : 580, y, 210, 380), m2 = card(sc, ws[3*r+2], R ? 60 : 810, y, 210, 380);
+    draw(wire(sv, `M540 ${ym} H${big._r.cx}`), tA, .12); draw(wire(sv, `M540 ${ym} H${m2._r.cx}`), tA, .16);
+    [[big, R ? big._r.x : big._r.x + big._r.w], [m1, R ? m1._r.x + m1._r.w : m1._r.x], [m2, R ? m2._r.x + m2._r.w : m2._r.x]].forEach(([c,x],i) => { pop(c, tA + .05 + i*.05); show(port(sc, x, ym), tA + .05 + i*.05); });
+    rung.push([ym, big, m1, m2]); sfx(tA + .05,'ui_tick',.3); });
+  const pill = node(sc, [['قبل'],['أسبوعين']], { left:220, top:356, width:640, height:164, bg:C.teal, size:100, radius:82, z:7, max:540 });
+  show(pill.d, .82); tl.fromTo(pill.d, { scaleX:.2, scaleY:0 }, { scaleX:1, scaleY:1, duration:.3, ease:'back.out(1.6)', transformOrigin:'50% 0%', immediateRender:false }, .82)
+    .fromTo(root.d, { y:-12 }, { y:0, duration:.26, ease:'back.out(3)', immediateRender:false }, .84); sfx(.82,'liquid_bloop',.45);
+  [1.0, 1.48].forEach(T => { pulse(sv, tr, T, .44); rung.forEach(([ym, ...cs]) => cs.forEach((c,i) => flash(c, T + .44*(ym - 318)/1478 + i*.03))); sfx(T,'ui_tick',.25); }); }
+
+/* transition 1 — a wire crosses the frame and swells until it is the next board */
+{ const a = wire(over, 'M1180 380 C700 520 420 1300 -100 1560', { w:7 }), b = wire(over, 'M1180 380 C700 520 420 1300 -100 1560', { color:C.lav, w:7 }); draw(a, 1.72, .13, 'power1.in'); a._v.t1 = 2.0;
+  show(b, 1.82, 2.12); tl.fromTo(b, { attr:{ 'stroke-width':7 } }, { attr:{ 'stroke-width':2700 }, duration:.17, ease:'power2.in' }, 1.82).to(b, { opacity:0, duration:.1 }, 2.01); sfx(1.74,'air_whoosh',.35); }
+
+/* =====================================================================================================
+   2 — the hourglass: ten cards feed one point, the same point feeds ten more.   (built in six strips so the frame can come apart)
+        the line resolves out of the board's dots · the key node travels down the middle wire and docks in the waist
+   ===================================================================================================== */
+const strips = [...Array(6)].map((_,i) => el(K[1],'box',{ top:i*320, width:1080, height:320, overflow:'hidden' }));
+{ const ws = take(20), CW = 177, CH = 236, GP = (960 - 5*CW)/4, RY = [262, 516, 1348, 1602];
+  strips.forEach((st,k) => { const sc = scene(st,'l',{ top:-k*320 }), sv = svg(sc), c = [];
+    const L = text(sc, [['كان'],['ممكن'],['تكون'],['هالتصاميم']], { size:66, weight:800, cx:540, cy:168, max:860 });
+    L.ws.forEach((s,i) => { const t0 = [1.98, 2.18, 2.6, 2.82][i]; s.style.maskSize = s.style.webkitMaskSize = '12px 12px';
+      hooks.push(t => { const r = 8.8*E.i2(clamp((t - t0)/.36)), g = r >= 8.75 ? 'none' : `radial-gradient(circle, #000 ${r.toFixed(2)}px, transparent ${(r + .7).toFixed(2)}px)`; s.style.maskImage = g; s.style.webkitMaskImage = g; }); });
+    RY.forEach((y,r) => [...Array(5)].forEach((_,j) => { const n = card(sc, ws[r*5 + j], 960 - j*(CW + GP) - CW + 60, y, CW, CH); c.push(n); pop(n, (r < 2 ? 1.97 : 2.12) + (r*5 + j)*.02); }));
+    const top = [], bot = [];
+    [...Array(5)].forEach((_,j) => { const a = c[j], b = c[5 + j], d = c[10 + j], e = c[15 + j];
+      draw(wire(sv, `M${a._r.cx} ${a._r.cy} V${b._r.cy}`), 2.2, .1); draw(wire(sv, `M${d._r.cx} ${d._r.cy} V${e._r.cy}`), 2.3, .1);
+      top.push(draw(wire(sv, `M${b._r.cx} ${b._r.cy} C${b._r.cx} 900 540 880 540 1050`), 2.34 + j*.05, .3)); bot.push(draw(wire(sv, `M540 1050 C540 1220 ${d._r.cx} 1200 ${d._r.cx} ${d._r.cy}`), 2.5 + j*.05, .3));
+      show(port(sc, b._r.cx, b._r.y + b._r.h), 2.34 + j*.05); show(port(sc, d._r.cx, d._r.y), 2.7 + j*.05); });
+    show(port(sc, 540, 1050), 2.4, 3.66);
+    const tk = node(sc, [['من'],['تنفيذك']], { left:230, top:960, width:620, height:180, bg:C.teal, size:108, radius:44, z:7, max:520 });
+    show(tk.d, 3.40); tl.fromTo(tk.d, { y:-300, scale:.2 }, { y:0, scale:.46, duration:.26, ease:'power2.in', immediateRender:false }, 3.40).to(tk.d, { scale:1, duration:.26, ease:'back.out(2.2)' }, 3.66);
+    top.forEach((p,j) => { pulse(sv, p, 2.92, .3); pulse(sv, p, 3.36, .3); flash(c[5 + j], 2.92); });
+    bot.forEach((p,j) => { [3.74, 4.2].forEach(T => { pulse(sv, p, T, .28); flash(c[10 + j], T + .26); flash(c[15 + j], T + .34); }); });
+    if (!k) { sfx(2.0,'soft_swish',.25); sfx(2.36,'pen_stroke',.25); sfx(3.42,'soft_swish',.3); sfx(3.66,'soft_thump',.5); sfx(3.76,'ui_tick',.3); sfx(4.2,'ui_tick',.25); } }); }
+
+/* transition 2 — the frame comes apart in six strips that leave to alternate sides */
+{ strips.forEach((s,i) => tl.to(s, { x:i % 2 ? 1120 : -1120, duration:.26, ease:'power3.in' }, 4.47 + i*.012)); sfx(4.46,'heavy_whoosh',.35); }
+
+/* =====================================================================================================
+   3 — the mesh: twenty-five cards, each linked to its neighbours; they switch on in a wave from the top.
+        the three words ride three wires in from above · the title node is a loading ring that stretches into a block
+   ===================================================================================================== */
+let s3h, s3t, s3cards;
+{ const sc = scene(K[2],'w'), ws = take(25), sv = svg(sc), CW = 164, CH = 222, GX = 35, GY = 46, c = [], tp = [];
+  [...Array(25)].forEach((_,i) => { const r = Math.floor(i/5), j = i % 5, n = card(sc, ws[i], 60 + j*(CW + GX), 500 + r*(CH + GY), CW, CH); c.push(n); tp.push(4.5 + (r + Math.abs(j - 2))*.08); pop(n, tp[i]); });
+  c.forEach((n,i) => { const r = Math.floor(i/5), j = i % 5; if (j < 4) draw(wire(sv, `M${n._r.cx} ${n._r.cy} H${c[i+1]._r.cx}`), Math.max(tp[i], tp[i+1]) - .05, .1); if (r < 4) draw(wire(sv, `M${n._r.cx} ${n._r.cy} V${c[i+5]._r.cy}`), tp[i+5] - .05, .1); });
+  draw(wire(sv, `M540 345 V${c[2]._r.cy}`), 5.6, .12); show(port(sc, 540, c[2]._r.y), 5.66);
+  const L = text(sc, [['كل'],['اللي'],['تشوفه']], { size:62, weight:800, cx:540, cy:176 }); L.d.style.clipPath = `inset(${96 - L.y}px -400px -60px -400px)`;
+  L.ws.forEach((s,i) => { const t0 = [4.58, 4.74, 4.96][i], wx = L.x + s.offsetLeft + s.offsetWidth/2, wy = L.y + 10, sx = wx + [170, -50, -210][i], p = wire(sv, `M${sx} -30 C${sx} 90 ${wx} 40 ${wx} ${wy}`, { w:3.5 });
+    draw(p, t0 - .03, .2); undraw(p, t0 + .42, .16); show(s, t0); sample(p); sfx(t0 + .2,'ui_tick',.3);
+    hooks.push(t => { const u = E.o3(clamp((t - t0)/.26)), q = at(p, u); s.style.transform = u >= 1 ? 'none' : `translate(${q[0] - wx}px,${q[1] - wy}px)`; }); });
+  const ring = el(sc,'box',{ left:498, top:303, width:84, height:84, borderRadius:'50%', border:`10px solid ${C.teal}`, borderLeftColor:'transparent', zIndex:6 }); show(ring, 5.14, 5.5); tl.fromTo(ring, { rotation:0 }, { rotation:620, duration:.36, ease:'none' }, 5.14); sfx(5.14,'ruler_tick',.25);
+  s3h = node(sc, [['تطبيقات'],['متدربين', C.teal]], { left:150, top:260, width:780, height:170, size:98, radius:28, z:5, max:690 }); show(s3h.d, 5.44, 6.60);
+  tl.fromTo(s3h.d, { left:498, top:303, width:84, height:84, borderRadius:42 }, { left:150, top:260, width:780, height:170, borderRadius:28, duration:.26, ease:'back.out(1.5)', immediateRender:false }, 5.44);
+  show(s3h.s, 5.5); tl.fromTo(s3h.s, { scale:.6 }, { scale:1, duration:.2, ease:'back.out(2)', immediateRender:false }, 5.5); sfx(5.46,'liquid_bloop',.45);
+  [5.80, 6.28].forEach((T,k) => { c.forEach((n,i) => flash(n, T + (Math.floor(i/5) + (k ? 4 - i % 5 : i % 5))*.03)); sfx(T,'ui_tick',.25); });
+  c.forEach((n,i) => unpop(n, 6.56 + (4 - Math.floor(i/5))*.03)); L.d._v = null; show(L.d, 0, 6.66); s3cards = c; }
+
+/* transition 3 — the title node itself becomes the next root: it changes size and place while everything else is swapped under it */
+{ const sh = el(stage,'fx',{ left:150, top:260, width:780, height:170, background:C.ink, color:C.white, fontSize:98, borderRadius:28, zIndex:210 }), sp = s3h.s.cloneNode(true); sp.style.visibility = ''; sp.style.transform = 'none'; sh.style.fontSize = s3h.d.style.fontSize; sh.appendChild(sp);
+  show(sh, 6.60, 6.87); tl.to(sp, { scale:0, duration:.1, ease:'power2.in' }, 6.60).to(sh, { left:110, top:140, width:860, height:300, borderRadius:34, duration:.23, ease:'power3.inOut' }, 6.62).fromTo(K[3], { opacity:0 }, { opacity:1, duration:.14, ease:'none' }, 6.70); sfx(6.62,'soft_swish',.35); }
+
+/* =====================================================================================================
+   4 — the camp: a split-and-merge chart. The root feeds three large cards, each splits into four and merges into one.
+        the name grows word by word, every word pushing its neighbours · «برايم» lands and the board's dots ripple
+   ===================================================================================================== */
+const s4w = [], s4c = []; let s4root;
+{ const sc = scene(K[3],'m'), ws = take(18), sv = svg(sc), rp = svg(sc, 1), CX = [870, 540, 210];
+  s4root = el(sc,'box',{ left:110, top:140, width:860, height:300, background:C.ink, borderRadius:34, zIndex:5 }); show(s4root, 6.86);
+  const l1 = el(s4root,'box',{ left:0, top:22, width:860, height:100, display:'flex', justifyContent:'center', alignItems:'center', gap:'18px', whiteSpace:'nowrap', lineHeight:'100px', fontWeight:800, color:C.dim, fontSize:26 });
+  ['معسكر','المصمم','المحترف'].forEach((w,i) => { const s = document.createElement('span'); s.textContent = w; l1.appendChild(s); const t0 = [6.88, 7.30, 7.74][i]; tl.to(s, { fontSize:64, color:C.white, duration:.24, ease:'back.out(2.2)' }, t0); sfx(t0,'ui_tick',.3); });
+  const l2 = el(s4root,'box',{ left:0, top:122, width:860, height:160, display:'flex', justifyContent:'center', alignItems:'center', gap:'44px', whiteSpace:'nowrap', lineHeight:'160px', fontWeight:900, color:C.teal, fontSize:124 });
+  const pr = document.createElement('span'); pr.textContent = 'برايم'; pr.style.display = 'inline-block'; l2.appendChild(pr); const lg = new Image(); lg.src = '../../shared/brand/logo-white.png'; lg.style.cssText = 'width:238px;height:104px;display:block'; l2.appendChild(lg);
+  show(pr, 8.30); tl.fromTo(pr, { scale:1.3 }, { scale:1, duration:.22, ease:'back.out(2.6)', immediateRender:false }, 8.30).fromTo(s4root, { scale:1.035 }, { scale:1, duration:.3, ease:'back.out(3)', immediateRender:false }, 8.30);
+  show(lg, 8.42); tl.fromTo(lg, { scale:.8 }, { scale:1, duration:.2, ease:'back.out(2.2)', immediateRender:false }, 8.42); sfx(8.30,'soft_boom',.45);
+  const dots = []; for (let j = 0; j < 40; j++) for (let i = 0; i < 22; i++) dots.push([30 + 48*i, 24 + 48*j, sv$('circle',{ cx:30 + 48*i, cy:24 + 48*j, r:0, fill:BG.m[1] }, rp)]); show(rp, 8.28, 9.0);
+  hooks.push(t => { if (t < 8.28 || t > 9.0) return; const R = 1500*E.o2((t - 8.30)/.66); for (const [x,y,c] of dots) { const d = Math.hypot(x - 540, y - 290) - R, k = Math.max(0, 1 - Math.abs(d)/110); c.setAttribute('r', k > 0 ? (3 + 12*k*k).toFixed(1) : 0); } });
+  const W = (d, t, dur) => { const p = draw(wire(sv, d), t, dur); s4w.push(p); return p; }, bus = [W(orth([[540,300],[540,486]]), 6.78, .1)];
+  CX.forEach((cx,f) => { const t0 = 6.84 + f*.1, P = card(sc, ws[f*6], cx - 150, 530, 300, 375), B = card(sc, ws[f*6 + 5], cx - 150, 1440, 300, 375), ch = [0,1,2,3].map(i => card(sc, ws[f*6 + 1 + i], cx + (i % 2 ? 8 : -150), 960 + Math.floor(i/2)*220, 142, 200));
+    const a = W(orth([[540,486],[cx,486],[cx,P._r.cy]]), t0 - .04, .14); pop(P, t0); show(port(sc, cx, P._r.y), t0);
+    const sp = [-79, 79].map(dx => W(orth([[cx,P._r.cy],[cx,934],[cx + dx,934],[cx + dx,1280]]), t0 + .26, .22)); ch.forEach((n,i) => pop(n, t0 + .34 + i*.05));
+    const mg = [-79, 79].map(dx => W(orth([[cx + dx,1280],[cx + dx,1410],[cx,1410],[cx,B._r.cy]]), t0 + .66, .18)); pop(B, t0 + .76); show(port(sc, cx, B._r.y), t0 + .76);
+    s4c.push(P, B, ...ch); pulse(sv, a, 8.68, .14); flash(P, 8.80); sp.forEach(p => pulse(sv, p, 8.80, .12)); ch.forEach(n => flash(n, 8.90)); mg.forEach(p => pulse(sv, p, 8.90, .08)); flash(B, 8.98); });
+  sfx(6.86,'pen_stroke',.25); sfx(8.68,'ui_tick',.25); }
+
+/* transition 4 — the graph is unplugged: every wire runs back into its node and the cards drop out, bottom row first */
+{ s4w.forEach(p => undraw(p, 8.99, .13)); s4c.forEach(n => unpop(n, 9.0 + (1 - n._r.cy/1920)*.1)); tl.to(s4root, { scale:.2, duration:.1, ease:'power2.in' }, 9.07); s4root._v.t1 = 9.17; sfx(8.98,'paper_slide',.3); }
+
+/* =====================================================================================================
+   5 — the chain: seven two-up nodes linked one to the next, and a free slot at the end of the line.
+        two lines, the second pushing the first up into place · a loose wire is plugged into the slot and it fills from the socket
+   ===================================================================================================== */
+{ const sc = scene(K[4],'l'), ws = take(14), sv = svg(sc), Y = k => 110 + 205*k, nd = [];
+  [...Array(7)].forEach((_,k) => { const R = k % 2 === 0, x = R ? 580 : 60, n = el(sc,'cd',{ left:x, top:Y(k), width:440, height:270, zIndex:3 });
+    [0,1].forEach(j => { const wi = ws[k*2 + j], w = Math.min(202, 246*AR(wi)), h = w/AR(wi), im = mkImg(wi); Object.assign(im.style, px({ left:(j ? 12 : 226) + (202 - w)/2, top:12 + (246 - h)/2, width:w, height:h })); n.appendChild(im); });
+    nd.push(n); pop(n, 9.17 + k*.085, .8); if (k) { const y = Y(k) + 32; draw(wire(sv, `M${R ? 300 : 780} ${y} H${R ? 780 : 300}`), 9.13 + k*.085, .1); show(port(sc, 500, y), 9.17 + k*.085); show(port(sc, 580, y), 9.17 + k*.085); } });
+  sfx(9.18,'ui_tick',.25); sfx(9.44,'ui_tick',.25);
+  const a = text(sc, [['لكن'],['لسّا']], { size:76, cx:298, cy:162 }), b = text(sc, [['عندك'],['فرصة', C.teal]], { size:76, cx:298, cy:250 });
+  show(a.d, 9.22); tl.fromTo(a.d, { y:140 }, { y:88, duration:.2, ease:'power3.out', immediateRender:false }, 9.22).to(a.d, { y:0, duration:.24, ease:'back.out(1.8)' }, 9.72);
+  show(b.d, 9.72); tl.fromTo(b.d, { y:70 }, { y:0, duration:.24, ease:'back.out(1.8)', immediateRender:false }, 9.72); sfx(9.72,'soft_swish',.25);
+  const slot = el(sc,'box',{ left:60, top:1640, width:960, height:170, border:`4px dashed ${C.purple}`, borderRadius:38, zIndex:4 }); show(slot, 9.84, 10.6);
+  const fill = node(sc, [['تكمّل'],['معاهم']], { left:60, top:1640, width:960, height:170, bg:C.teal, size:112, radius:38, z:5, max:800 }), FP = { r:0 };
+  show(fill.d, 10.33); show(fill.s, 10.38); tl.to(FP, { r:1000, duration:.3, ease:'power2.out' }, 10.34).fromTo(fill.s, { scale:.78 }, { scale:1, duration:.24, ease:'back.out(2.4)', immediateRender:false }, 10.38);
+  hooks.push(() => { fill.d.style.clipPath = FP.r >= 999 ? 'none' : `circle(${FP.r}px at 240px 0px)`; });
+  const dw = sv$('path',{ fill:'none', stroke:C.ink, 'stroke-width':5, 'stroke-linecap':'round' }, sv), plug = el(sc,'box',{ width:28, height:36, background:C.ink, borderRadius:8, zIndex:6 }); show(dw, 9.86); show(plug, 9.86); show(port(sc, 580, Y(6) + 200), 9.86); show(port(sc, 300, 1640), 9.86);
+  hooks.push(t => { const u = E.i3(clamp((t - 10.22)/.11)), k = clamp((t - 9.86)/.2), sway = (1 - u)*Math.sin((t - 9.86)*9)*14, qx = lerp(340 + sway, 300, u), qy = lerp(1440 + 110*E.o3(k), 1622, u);
+    dw.setAttribute('d', `M580 ${Y(6) + 200} C470 ${Y(6) + 200} ${qx} ${qy - 120} ${qx} ${qy}`); plug.style.transform = `translate(${qx - 14}px,${qy - 14}px)`; });
+  const spk = sv$('g',{ stroke:C.ink, 'stroke-width':5, 'stroke-linecap':'round' }, svg(sc, 7)); [...Array(8)].forEach((_,i) => { const g = Math.PI*(1 + (i + .5)/8); sv$('line',{ x1:300 + 34*Math.cos(g), y1:1636 + 34*Math.sin(g), x2:300 + 64*Math.cos(g), y2:1636 + 64*Math.sin(g) }, spk); });
+  show(spk, 10.33, 10.55); tl.fromTo(spk, { scale:.4, svgOrigin:'300 1636' }, { scale:1.25, duration:.2, ease:'power2.out', immediateRender:false }, 10.33); sfx(10.33,'mouse_click',.7); sfx(10.37,'glass_bell',.3);
+  [10.60, 10.92].forEach(T => { nd.forEach((n,k) => flash(n, T + k*.035)); tl.fromTo(fill.d, { scale:1.03 }, { scale:1, duration:.26, ease:'back.out(3)', immediateRender:false }, T + .26); sfx(T,'ui_tick',.25); }); }
+
+/* transition 5 — the whole graph is drawn into the socket, and the next one bursts out of a single point */
+{ tl.to(K[4], { scale:0, duration:.16, ease:'power3.in', transformOrigin:'300px 1725px' }, 11.17).fromTo(K[5], { scale:0 }, { scale:1, duration:.26, ease:'back.out(1.3)', transformOrigin:'540px 300px' }, 11.30); sfx(11.16,'heavy_whoosh',.35); sfx(11.36,'soft_thump',.45); }
+
+/* =====================================================================================================
+   6 — intensive training: a layered net, 4-5-5-4, every card wired to the whole next layer; connections fire in quick succession.
+        the two words trade sizes like a see-saw before they level · the sub-line appears word by word as a pulse runs under it
+   ===================================================================================================== */
+{ const sc = scene(K[5],'w'), ws = take(18), sv = svg(sc), hot = svg(sc, 2), CNT = [4,5,5,4], rows = []; let wi = 0;
+  CNT.forEach((n,i) => { const gap = n === 5 ? 35 : 70, x0 = (1080 - n*164 - (n-1)*gap)/2; rows.push([...Array(n)].map((_,j) => pop(card(sc, ws[wi++], 1080 - x0 - 164 - j*(164 + gap), 520 + i*366, 164, 222), 11.34 + i*.07 + j*.02))); });
+  const links = []; for (let i = 0; i < 3; i++) rows[i].forEach((a,ai) => rows[i+1].forEach((b,bi) => { const d = `M${a._r.cx} ${a._r.cy} L${b._r.cx} ${b._r.cy}`; draw(wire(sv, d, { color:C.track, w:2.5 }), 11.58 + i*.13 + (ai*5 + bi)*.005, .16); links.push([i, d, b]); }));
+  [...Array(12)].forEach((_,n) => { const T = 12.2 + n*.12, L = links.filter(l => l[0] === n % 3), [, d, b] = L[Math.floor(hash(n + 3)*L.length)], p = wire(hot, d, { color:C.teal, w:5 }); draw(p, T, .1, 'none'); tl.to(p, { opacity:0, duration:.22 }, T + .16); flash(b, T + .09); if (n % 2 === 0) sfx(T,'typewriter_key',.16); });
+  rows[3].forEach((n,j) => flash(n, 13.48 + j*.02));
+  const l1 = el(sc,'box',{ left:96, top:150, width:888, height:170, display:'flex', justifyContent:'center', alignItems:'center', gap:'28px', whiteSpace:'nowrap', lineHeight:'170px', fontWeight:900, color:C.ink, zIndex:5 });
+  const s1 = document.createElement('span'), s2 = document.createElement('span'); s1.textContent = 'بشهرين'; s2.textContent = 'ونص'; s2.style.color = C.dim; l1.append(s1, s2);
+  tl.fromTo(s1, { fontSize:60 }, { fontSize:156, duration:.24, ease:'back.out(2)' }, 11.38).fromTo(s2, { fontSize:20 }, { fontSize:46, duration:.24, ease:'back.out(2)' }, 11.38)
+    .to(s1, { fontSize:84, duration:.22, ease:'power3.inOut' }, 11.88).to(s2, { fontSize:156, color:C.teal, duration:.22, ease:'power3.inOut' }, 11.88).to([s1, s2], { fontSize:122, duration:.3, ease:'back.out(2.6)' }, 12.13); sfx(11.88,'soft_swish',.25); sfx(12.13,'soft_thump',.35);
+  const L = text(sc, [['من'],['التدريب'],['المكثّف']], { size:58, weight:800, color:C.purple, cx:540, cy:388 }), TW = [12.24, 12.38, 12.80], ln = draw(wire(sv, `M${L.x + L.w + 60} 440 H${L.x - 60}`, { color:C.track, w:3.5 }), 12.12, .14, 'none');
+  const wx = L.ws.map(s => L.x + s.offsetLeft + s.offsetWidth/2), key = [[12.14, L.x + L.w + 60], ...TW.map((t,i) => [t, wx[i]]), [12.96, L.x - 60]], pc = sv$('circle',{ r:10, cy:440, fill:C.teal }, sv);
+  hooks.push(t => { if (t < key[0][0] || t > key[4][0]) { pc.style.display = 'none'; return; } pc.style.display = ''; let i = 0; while (i < 3 && t > key[i+1][0]) i++; pc.setAttribute('cx', lerp(key[i][1], key[i+1][1], (t - key[i][0])/(key[i+1][0] - key[i][0]))); });
+  L.ws.forEach((s,i) => { show(s, TW[i]); tl.fromTo(s, { y:-22 }, { y:0, duration:.2, ease:'back.out(3)', immediateRender:false }, TW[i]); }); }
+
+/* transition 6 — the dots of the board swell until they close the frame, then shrink away on the next board */
+{ const hs = svg(stage, 205), ds = []; for (let j = 0; j < 18; j++) for (let i = 0; i < 10; i++) { const x = 54 + 108*i, y = 54 + 108*j; ds.push([Math.hypot(x - 540, y - 1700)/2200, sv$('circle',{ cx:x, cy:y, r:0, fill:C.teal }, hs)]); } show(hs, 13.5, 13.96);
+  hooks.push(t => { if (t < 13.5 || t > 13.96) return; for (const [d, c] of ds) { const g = E.i2(clamp((t - 13.52 - d*.1)/.15)), s = E.o2(clamp((t - 13.74 - (1 - d)*.08)/.15)); c.setAttribute('r', (80*Math.min(g, 1 - s)).toFixed(1)); } }); sfx(13.52,'air_whoosh',.35); }
+
+/* =====================================================================================================
+   7 — recorded: six large cards inside a loop that runs backwards; when the pulse completes a lap the cards are replayed.
+        the line assembles from its last word to its first · the key word is switched on by a toggle
+   ===================================================================================================== */
+{ const sc = scene(K[6],'m'), A = take(6), B = take(6), sv = svg(sc);
+  const loop = draw(wire(sv, 'M910 560 H170 Q110 560 110 620 V1770 Q110 1830 170 1830 H910 Q970 1830 970 1770 V620 Q970 560 910 560', { w:5 }), 13.82, .5, 'power1.inOut');
+  [[540,560,'-16,-13 -16,13 -40,0'], [110,1195,'-13,16 13,16 0,40'], [540,1830,'16,-13 16,13 40,0'], [970,1195,'-13,-16 13,-16 0,-40']].forEach(([x,y,pts],i) => show(sv$('polygon',{ points:pts, transform:`translate(${x} ${y})`, fill:C.purple }, sv), 13.92 + i*.1));
+  [14.44, 15.40].forEach(T => pulse(sv, loop, T, .96, { r:12 }));
+  [...Array(6)].forEach((_,i) => { const x = i % 2 ? 170 : 555, y = 620 + Math.floor(i/2)*391, a = card(sc, A[i], x, y, 355, 366), b = card(sc, B[i], x, y, 355, 366); pop(a, 13.78 + i*.04); unpop(a, 15.36 + i*.03); pop(b, 15.45 + i*.03); });
+  sfx(13.8,'soft_swish',.25); sfx(15.40,'paper_slide',.3);
+  const l1 = text(sc, [['وكل'],['المحتوى'],['السابق']], { size:62, weight:800, cx:540, cy:166 }), l2 = text(sc, [['تقدر'],['تشوفه']], { size:62, weight:800, cx:540, cy:254 }), all = [...l1.ws, ...l2.ws];
+  all.forEach((s,i) => { const t0 = 13.78 + (4 - i)*.07; show(s, t0); tl.fromTo(s, { x:46 }, { x:0, duration:.18, ease:'power2.out', immediateRender:false }, t0); });
+  const g = el(sc,'box',{ left:96, top:330, width:888, height:160, display:'flex', justifyContent:'center', alignItems:'center', gap:'38px', whiteSpace:'nowrap', lineHeight:'160px', fontWeight:900, fontSize:118, color:'#96CDC8', zIndex:5 });
+  const wd = document.createElement('span'); wd.textContent = 'مسجّل'; wd.style.display = 'inline-block'; const tg = document.createElement('span'); tg.style.cssText = 'display:inline-block;position:relative;width:150px;height:80px;border-radius:40px;background:#96CDC8'; const kn = document.createElement('span'); kn.style.cssText = 'position:absolute;right:9px;top:9px;width:62px;height:62px;border-radius:50%;background:#fff'; tg.appendChild(kn); g.append(wd, tg);
+  show(g, 14.5); tl.fromTo(g, { scale:.8 }, { scale:1, duration:.2, ease:'back.out(2)', immediateRender:false }, 14.5)
+    .to(kn, { x:-70, duration:.18, ease:'back.out(2.6)' }, 15.70).set(tg, { background:C.teal }, 15.72).set(wd, { color:C.ink }, 15.72).fromTo(wd, { scale:1.12 }, { scale:1, duration:.26, ease:'back.out(3)', immediateRender:false }, 15.72); sfx(15.70,'mouse_click',.7); }
+
+/* transition 7 — a chevron sweeps the frame from right to left with the next board behind it */
+{ const band = el(stage,'box',{ width:1080, height:1920, background:C.teal, zIndex:79 }); show(band, 16.2, 16.56);
+  const P = (x, w) => `polygon(${x}px 960px, ${x + 420}px 0px, ${x + 420 + w}px 0px, ${x + w}px 960px, ${x + 420 + w}px 1920px, ${x + 420}px 1920px)`;
+  hooks.push(t => { if (t < 16.19 || t > 16.56) { K[7].style.clipPath = 'none'; return; } const x = lerp(1160, -560, E.io(clamp((t - 16.2)/.33))); K[7].style.clipPath = P(x, 2400); band.style.clipPath = P(x - 64, 90); }); sfx(16.2,'heavy_whoosh',.35); }
+
+/* =====================================================================================================
+   8 — the trainer: a fan. Eleven cards on two arcs, every one on a spoke to the same node.
+        the line is small until a loupe passes over it · the node is two pills that slide together and fuse
+   ===================================================================================================== */
+{ const sc = scene(K[7],'l'), ws = take(11), sv = svg(sc), HX = 880, HY = 1730, cs = [];
+  [[560,[5,34,63,93]], [900,[38,62,86]], [1240,[55,68,81,91]]].forEach(([R, an], q) => an.forEach((a,i) => { const g = a*Math.PI/180, n = card(sc, ws[cs.length], HX - R*Math.cos(g) - 100, HY - R*Math.sin(g) - 125, 200, 250); n._a = a; n._q = q; cs.push(n); pop(n, 16.22 + q*.05 + i*.03); }));
+  const sp = cs.map((n,i) => draw(wire(sv, `M${HX} ${HY} L${n._r.cx} ${n._r.cy}`, { w:3.5 }), 17.72 + i*.02, .2)); show(port(sc, HX, HY), 16.44, 17.5);
+  [...cs].sort((a,b) => a._a - b._a || a._q - b._q).forEach((n,k) => { const T = 18.0 + k*.05, pd = .1 + n._q*.04; pulse(sv, sp[cs.indexOf(n)], T, pd); flash(n, T + pd - .02, true); if (k % 3 === 0) sfx(T,'ui_tick',.2); });
+  const L = text(sc, [['مع'],['متابعة'],['دقيقة', C.teal]], { size:86, cx:540, cy:200 }), sm = L.d.cloneNode(true); sm.style.color = C.mute; [...sm.children].forEach(s => s.style.color = C.mute); sm.style.transform = 'scale(.5)'; sc.appendChild(sm);
+  const lp = el(sc,'box',{ width:210, height:210, borderRadius:'50%', border:`9px solid ${C.ink}`, zIndex:6 }), hd = el(lp,'box',{ left:-52, top:176, width:70, height:14, background:C.ink, borderRadius:7 }); hd.style.transform = 'rotate(-45deg)'; show(lp, 16.44, 17.42); show(sm, 16.3, 17.3);
+  hooks.push(t => { const u = clamp((t - 16.46)/.8), bx = lerp(L.x + L.w + 120, L.x - 120, u), s = 1 - E.i2(clamp((t - 17.26)/.14)); lp.style.transform = `translate(${bx - 105}px,${200 - 105}px) scale(${s})`;
+    L.d.style.clipPath = u >= 1 ? 'none' : `inset(-20px -20px -20px ${bx - L.x}px)`; sm.style.clipPath = `inset(-40px ${Math.max(0, L.w - ((bx - 540)/.5 + L.w/2))}px -40px -40px)`; }); sfx(16.5,'soft_swish',.2);
+  const A = node(sc, [['من']], { left:0, top:1658, width:10, height:144, size:56, radius:40, z:6 }), B = node(sc, [['المدرّب']], { left:0, top:1658, width:10, height:144, size:56, radius:40, z:6 }), wa = A.s.offsetWidth + 44, wb = B.s.offsetWidth + 44;
+  Object.assign(A.d.style, px({ left:984 - wa, width:wa })); Object.assign(B.d.style, px({ left:984 - wa - wb, width:wb + 2 })); A.d.style.padding = '0 28px 0 16px'; B.d.style.padding = '0 16px 0 28px';
+  show(A.d, 17.5); show(B.d, 17.5); tl.fromTo(A.d, { x:0, y:-90 }, { x:0, y:0, duration:.16, ease:'power3.in', immediateRender:false }, 17.5).fromTo(B.d, { x:-90, y:0 }, { x:0, y:0, duration:.16, ease:'power3.in', immediateRender:false }, 17.5)
+    .to(A.d, { borderRadius:'0px 40px 40px 0px', duration:.05 }, 17.64).to(B.d, { borderRadius:'40px 0px 0px 40px', duration:.05 }, 17.64).fromTo([A.d, B.d], { scaleY:1.16 }, { scaleY:1, duration:.3, ease:'back.out(3)', immediateRender:false }, 17.66);
+  tl.fromTo([A.d, B.d], { scale:1.07 }, { scale:1, duration:.26, ease:'back.out(3)', immediateRender:false }, 18.28); sfx(17.64,'soft_thump',.45); }
+
+/* transition 8 — a staircase climbs the frame with the next board on it */
+{ const band = el(stage,'box',{ width:1080, height:1920, background:C.teal, zIndex:99 }); show(band, 18.6, 18.96);
+  const P = p => { const y = i => clamp(1920 - (p - i*250), 0, 1920); return `polygon(0px 1920px, 0px ${y(0)}px, 294px ${y(0)}px, 294px ${y(1)}px, 540px ${y(1)}px, 540px ${y(2)}px, 786px ${y(2)}px, 786px ${y(3)}px, 1080px ${y(3)}px, 1080px 1920px)`; };
+  hooks.push(t => { if (t < 18.59 || t > 18.96) { K[8].style.clipPath = 'none'; return; } const p = 2760*E.io(clamp((t - 18.6)/.34)); K[8].style.clipPath = P(p); band.style.clipPath = P(p + 46); }); sfx(18.6,'air_whoosh',.35); }
+
+/* =====================================================================================================
+   9 — invest in yourself: a staircase of cards, 1-2-3-4, with a stepped line climbing it; the cards are replaced once.   (built in two halves)
+        the two words grow up from their baseline · the reminder fades up · the black-friday tag is pushed in by an arrow
+   ===================================================================================================== */
+const halves = [0, 540].map(x => el(K[8],'box',{ left:x, width:540, height:1920, overflow:'hidden' }));
+{ const A = take(14), B = take(14), XS = [798, 552, 306, 60];
+  halves.forEach((hf,k) => { const sc = scene(hf,'w',{ left:-k*540 }), sv = svg(sc); let wi = 0;
+    XS.forEach((x,ci) => [...Array(ci + 2)].forEach((_,j) => { const y = 1800 - (j + 1)*278 - j*16, a = card(sc, A[wi], x, y, 222, 278), b = card(sc, B[wi], x, y, 222, 278); wi++; pop(a, 18.62 + (3 - ci)*.05 + j*.03); unpop(a, 20.16 + (ci + j)*.025); pop(b, 20.25 + (ci + j)*.025); }));
+    const st = draw(wire(sv, orth([[1024,1200],[786,1200],[786,906],[540,906],[540,612],[294,612],[294,318],[171,318],[171,262]], 14), { w:6 }), 18.72, .8, 'power1.inOut'), ah = sv$('polygon',{ points:'-22,0 22,0 0,-36', fill:C.purple }, sv$('g',{ transform:'translate(171 262)' }, sv));
+    show(ah, 19.5); [19.72, 20.68, 21.16].forEach(T => { pulse(sv, st, T, .4, { r:12, ease:E.i2 }); tl.fromTo(ah, { y:-16 }, { y:0, duration:.24, ease:'back.out(3)', immediateRender:false }, T + .4); });
+    [['استثمر', C.ink, 200, 18.84], ['بنفسك', C.teal, 348, 19.11]].forEach(([w, col, cy, t0]) => { const T = text(sc, [[w]], { size:124, color:col, right:984, cy, max:424 }); show(T.d, t0); tl.fromTo(T.d, { scaleY:0 }, { scaleY:1, duration:.42, ease:'elastic.out(1,0.55)', transformOrigin:'50% 86%', immediateRender:false }, t0); if (!k) sfx(t0,'liquid_bloop',.35); });
+    const rm = text(sc, [['ولا'],['تفوّت']], { size:50, weight:800, color:C.purple, right:984, cy:476 }); show(rm.d, 19.84); tl.fromTo(rm.d, { opacity:0, y:26 }, { opacity:1, y:0, duration:.26, ease:'power2.out', immediateRender:false }, 19.84);
+    const tag = node(sc, [['خصم', C.teal],['البلاك'],['فرايدي']], { left:554, top:536, width:430, height:108, size:50, radius:22, z:6, max:372 });
+    const ar = el(sc,'box',{ left:739, top:662, width:60, height:104, background:C.teal, zIndex:6 }); ar.style.clipPath = 'polygon(50% 0, 100% 40%, 70% 40%, 70% 100%, 30% 100%, 30% 40%, 0 40%)';
+    show(tag.d, 20.5); show(ar, 20.5); tl.fromTo([tag.d, ar], { y:140 }, { y:0, duration:.24, ease:'power3.out', immediateRender:false }, 20.5).to(ar, { y:28, duration:.14, ease:'power2.out' }, 20.76).to(ar, { y:0, duration:.3, ease:'back.out(3)' }, 20.9).fromTo(tag.d, { scaleY:.9 }, { scaleY:1, duration:.26, ease:'back.out(3)', transformOrigin:'50% 0%', immediateRender:false }, 20.74);
+    if (!k) { sfx(18.86,'ui_tick',.25); sfx(19.84,'soft_swish',.2); sfx(20.2,'paper_slide',.25); sfx(20.5,'heavy_whoosh',.3); sfx(20.74,'soft_thump',.45); } }); }
+
+/* transition 9 — the frame is cut down the middle: one half leaves upward, the other downward */
+{ tl.to(halves[0], { y:-1960, duration:.28, ease:'power3.in' }, 21.74).to(halves[1], { y:1960, duration:.28, ease:'power3.in' }, 21.74); sfx(21.72,'scissors_snip',.45); sfx(21.76,'heavy_whoosh',.3); }
+
+/* =====================================================================================================
+   10 — the offer: from → to on one selector, a two-day timer, and a run button that refreshes a board of twelve outputs.
+        the selector slides from the old price to the new one and they trade sizes · the timer drains to uncover its text ·
+        a loading bar fills and becomes the button
+   ===================================================================================================== */
+{ const sc = scene(K[9],'l'), G = [take(12), take(6), take(12), take(6)], sv = svg(sc);
+  const br = el(sc,'fx',{ left:415, top:104, width:250, height:96, background:C.ink, borderRadius:48, zIndex:5 }), lg = new Image(); lg.src = '../../shared/brand/logo-white.png'; lg.style.cssText = 'width:142px;height:62px;display:block'; br.appendChild(lg);
+  el(sc,'box',{ left:110, top:244, width:860, height:220, background:C.white, borderRadius:110, boxShadow:`0 0 0 3px ${C.purple}`, zIndex:4 });
+  const hl = el(sc,'box',{ left:556, top:258, width:400, height:192, background:C.ink, borderRadius:96, zIndex:5 });
+  const grp = (left, width, parts) => { const d = el(sc,'fx',{ left, top:258, width, height:192, gap:'16px', zIndex:6 }), s = document.createElement('span'); s.style.cssText = 'display:inline-flex;align-items:baseline;gap:16px;direction:rtl'; d.appendChild(s);
+    parts.forEach(([t, size, wt]) => { const q = document.createElement('span'); q.textContent = t; q.style.fontSize = size + 'px'; q.style.fontWeight = wt; s.appendChild(q); }); return { d, s }; };
+  const gR = grp(556, 400, [['من', 42, 700], ['2660', 96, 900]]), gL = grp(124, 418, [['إلى', 40, 700], ['1396', 108, 900], ['ريال', 46, 800]]); gR.d.style.color = C.white; gL.d.style.color = C.mute; gsap.set(gL.s, { scale:.52 });
+  tl.to(hl, { left:124, width:560, duration:.34, ease:'back.out(1.5)' }, 22.60).to(gR.d, { left:698, width:258, color:C.mute, duration:.3, ease:'power3.out' }, 22.60).to(gR.s, { scale:.5, duration:.3, ease:'power3.out' }, 22.60)
+    .to(gL.d, { width:560, color:C.white, duration:.3, ease:'power3.out' }, 22.60).to(gL.s, { scale:1, duration:.36, ease:'back.out(2.2)' }, 22.62); sfx(22.60,'mouse_click',.6); sfx(22.64,'soft_thump',.4);
+  draw(wire(sv, 'M540 464 V520'), 21.92, .08); draw(wire(sv, 'M540 620 V690'), 21.98, .08);
+  [[290,520,500,100,50,23.08],[260,690,560,170,36,24.04]].forEach(([l,t,w,h,r,t1]) => show(el(sc,'box',{ left:l, top:t, width:w, height:h, border:`3px dashed ${C.dim}`, borderRadius:r, zIndex:4 }), 21.7, t1 + .05));   // empty nodes waiting for the timer and the button
+  const dy = node(sc, [['لمدة'],['يومين'],['فقط']], { left:290, top:520, width:500, height:100, bg:C.white, color:C.ink, size:50, weight:800, radius:50, z:5 }); dy.d.style.boxShadow = `0 0 0 3px ${C.teal}`; dy.d.style.overflow = 'hidden';
+  const dr = el(dy.d,'box',{ width:500, height:100, background:C.teal }), tm = el(dy.d,'box',{ left:0, top:92, width:500, height:8, background:C.teal }), DP = { p:0, w:100 };
+  show(dy.d, 23.08); tl.fromTo(dy.d, { scale:.84 }, { scale:1, duration:.2, ease:'back.out(2.4)', immediateRender:false }, 23.08).to(DP, { p:100, duration:.36, ease:'power2.inOut' }, 23.16).to(DP, { w:30, duration:2.7, ease:'none' }, 23.56);
+  hooks.push(() => { dr.style.clipPath = `inset(0 ${DP.p}% 0 0)`; tm.style.clipPath = `inset(0 ${100 - DP.w}% 0 0)`; }); sfx(23.08,'liquid_bloop',.35);
+  const bt = node(sc, [['سجل'],['الآن']], { left:260, top:690, width:560, height:170, bg:'#D2C6E8', size:94, radius:36, z:5 }), bf = el(bt.d,'box',{ width:560, height:170, background:C.teal }), BP = { p:100 }; bt.d.style.overflow = 'hidden'; bt.s.style.position = 'relative'; gsap.set(bt.d, { top:768, height:14, borderRadius:7 });
+  show(bt.d, 23.56); show(bt.s, 24.1); show(bf, 23.56, 24.2); tl.to(BP, { p:0, duration:.44, ease:'none' }, 23.58).to(bt.d, { top:690, height:170, borderRadius:36, backgroundColor:C.ink, duration:.26, ease:'back.out(1.7)' }, 24.04)
+    .set(bf, { background:C.ink }, 24.04).fromTo(bt.s, { scale:.7 }, { scale:1, duration:.22, ease:'back.out(2.4)', immediateRender:false }, 24.1);
+  hooks.push(() => { bf.style.clipPath = `inset(0 0 0 ${BP.p}%)`; }); sfx(23.58,'ruler_tick',.2); sfx(24.04,'soft_boom',.5);
+  const CXS = [0,1,2,3].map(c => 60 + (3 - c)*246 + 111), drops = CXS.map(cx => draw(wire(sv, orth([[540,860],[540,908],[cx,908],[cx,1680]])), 21.84, .3)), cells = [];
+  [...Array(12)].forEach((_,i) => { const r = Math.floor(i/4), c = i % 4, x = CXS[c] - 111, y = 960 + r*290; cells.push({ x, y, cur:pop(card(sc, G[0][i], x, y, 222, 280), 21.84 + r*.06 + c*.03) }); });
+  const refresh = (T, g, sel) => { let n = 0; cells.forEach((ce,i) => { if (!sel(i)) return; const d = T + .1 + Math.floor(i/4)*.05; unpop(ce.cur, d); ce.cur = pop(card(sc, G[g][n++], ce.x, ce.y, 222, 280), d + .09); }); drops.forEach(p => pulse(sv, p, T, .24)); };
+  refresh(23.08, 1, i => (Math.floor(i/4) + i) % 2 === 0); refresh(24.52, 2, () => true); refresh(25.48, 3, i => (Math.floor(i/4) + i) % 2 === 1);
+  [24.52, 25.00, 25.48, 25.96].forEach((T,i) => { tl.to(bt.d, { y:9, scale:.965, duration:.07, ease:'power2.in' }, T).to(bt.d, { y:0, scale:1, duration:.24, ease:'back.out(3)' }, T + .07); sfx(T, i < 3 ? 'mouse_click' : 'soft_thump', .5); if (i % 2) drops.forEach(p => pulse(sv, p, T, .24)); }); }
+
+/* ---------- run ---------- */
+function render(t){ K.forEach((c,i) => { c.style.display = (t >= SW[i][0] && t < SW[i][1]) ? 'block' : 'none'; }); for (const v of vis) v.node.style.visibility = (t >= v.t0 && t < v.t1) ? 'visible' : 'hidden'; for (const h of hooks) h(t); }
+window.__seek = t => { const u = Math.min(Math.max(t, 0), DUR - .001); tl.time(u + PRE, false); render(u); };
+await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+tl.time(DUR + PRE + .9, false); tl.time(0, false);   // warm-up: every tween initialises while all ten scenes are still laid out (GSAP re-parents an element it has to measure inside a display:none scene, which drops the spaces between words)
+window.__used = used; window.__seek(0); window.__ready = true;
+})();
+</script></body></html>
