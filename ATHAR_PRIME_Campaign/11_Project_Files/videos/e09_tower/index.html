@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ATHAR PRIME — E9 tower</title>
+<link rel="stylesheet" href="../../shared/base.css"><style>
+  html,body,#stage{background:#FFFFFF}
+  .box{position:absolute;left:0;top:0;box-sizing:border-box}
+  .cd{position:absolute;left:0;top:0;background:#fff;overflow:hidden;box-shadow:0 0 0 3px #3D1A6E}
+  .cd img{position:absolute;max-width:none}
+  .tx{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;font-weight:900;color:#3D1A6E}
+  .tx .w{display:inline-block}
+</style></head><body><div id="stage"></div>
+<script src="../../shared/vendor/gsap.min.js"></script><script src="../../shared/vendor/CustomEase.min.js"></script>
+<script src="../../shared/dense_works.js"></script>
+<script>
+/* E9 «البرج» — the portfolio is built like a construction site: crane, floors, arcade, piles, scaffold, rooftop billboard. */
+(async function(){
+gsap.registerPlugin(CustomEase);
+await Promise.all([200,400,500,600,700,800,900].map(w => document.fonts.load(`${w} 40px Cairo`, 'أثر 123 PRIME')));
+const C = { ink:'#3D1A6E', purple:'#6B3FA0', teal:'#00B4AA', mute:'#9388B3', white:'#FFFFFF', lav:'#EDE7F6', mint:'#E0F7F5', track:'#D6CCE9', dim:'#B9AED3' };
+const DUR = 28.2, PRE = .3, GY = 1760, X0 = 96;
+window.DURATION = DUR; window.SFX = [];
+const sfx = (t,name,gain=1) => window.SFX.push({ t:Math.max(0,t), name, gain });
+const stage = document.querySelector('#stage'), DW = window.DW, N = DW.length;
+const tl = gsap.timeline({ paused:true }), hooks = [], vis = [];
+['to','fromTo','set'].forEach(m => { const f = tl[m].bind(tl); tl[m] = (...a) => { const i = a.length - 1; if (typeof a[i] === 'number') a[i] += PRE; return f(...a); }; });
+tl.set({}, {}, DUR + 1);
+const px = o => { const r = {}; for (const k in o) r[k] = (typeof o[k] === 'number' && !/^(zIndex|opacity|fontWeight|lineHeight|flex)$/.test(k)) ? o[k] + 'px' : o[k]; return r; };
+const el = (parent, cls, css) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) Object.assign(d.style, px(css)); parent.appendChild(d); return d; };
+const R = (p, x, y, w, h, bg, o) => el(p, 'box', Object.assign({ left:x, top:y, width:w, height:h, background:bg }, o || {}));
+const grp = (p, o) => el(p, 'box', Object.assign({ width:1080, height:1920 }, o || {}));
+const clipG = (p, x, y, w, h, z) => { const cb = el(p, 'box', { left:x, top:y, width:w, height:h, overflow:'hidden', zIndex:z || 5 }), g = el(cb, 'box', { left:-x, top:-y, width:1080, height:1920 }); g.cb = cb; return g; };
+const mkImg = i => { const im = new Image(); im.src = `../../shared/works_s/${DW[i][0]}.jpg`; return im; };
+const AR = i => DW[i][1];
+const show = (node, t0, t1=99) => { const v = { node, t0, t1 }; vis.push(v); node._v = v; return node; };
+const BAN = DW.findIndex(w => w[0] === 'HA_PS05');   // pink donut, never taken
+const ORDER = [...Array(N)].map((_,k) => (17 + 41*k) % N).filter(i => i !== BAN), used = new Array(N).fill(0);
+const MU = [41, 29, 13, 53, 9], rk = i => ((i + 3)*MU[used[i] % 5] + 7*used[i]) % N;   // a different order on every pass through the works
+/* least-used first; works outside the filter (wide formats) are allowed only up to `cap` per call, so they never cluster */
+function take(n, f, cap=0){ const out = []; let wide = 0;
+  for (let k = 0; k < n; k++) { let best = -1;
+    for (const ok of [i => !out.includes(i) && (f(i) || wide < cap), i => !out.includes(i), () => true]) { if (best >= 0) break;
+      for (const i of ORDER) { if (!ok(i)) continue; if (best < 0 || used[i] < used[best] || (used[i] === used[best] && rk(i) < rk(best))) best = i; } }
+    if (!f(best)) wide++; used[best]++; out.push(best); }
+  return out; }
+const tall = i => AR(i) < .9;
+function card(parent, wi, x, y, cw, ch, m=4){ const w = Math.min(cw - 2*m, (ch - 2*m)*AR(wi)), h = w/AR(wi), fw = w + 2*m, fh = h + 2*m, fx = x + (cw - fw)/2, fy = y + (ch - fh),
+  n = el(parent,'cd',{ left:fx, top:fy, width:fw, height:fh, zIndex:3 }), im = mkImg(wi); Object.assign(im.style, px({ left:m, top:m, width:w, height:h })); n.appendChild(im);
+  n._r = { x:fx, y:fy, w:fw, h:fh }; return n; }
+function text(parent, words, o){ const d = el(parent,'tx',{ fontSize:o.size, fontWeight:o.weight || 900, color:o.color || C.ink, zIndex:o.z || 5 });
+  const ws = words.map((w,i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w[0]; if (w[1]) s.style.color = w[1]; if (w[2]) s.style.fontSize = w[2] + 'px'; d.appendChild(s); if (i < words.length-1) d.appendChild(document.createTextNode(' ')); return s; });
+  if (o.max && d.offsetWidth > o.max) d.style.fontSize = Math.floor(o.size*o.max/d.offsetWidth) + 'px';
+  const W = d.offsetWidth, H = d.offsetHeight, x = o.cx != null ? o.cx - W/2 : (o.right != null ? o.right - W : o.left), y = o.cy - H/2;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; return { d, ws, x, y, w:W, h:H }; }
+/* a sign plate: solid block (optional border) with a centred text line */
+function plate(p, words, o){ const b = o.bd ? (o.bw || 6) : 0, d = el(p,'box',{ background:o.bg || 'transparent', zIndex:o.z || 6, borderRadius:o.r || 0 });
+  if (b) d.style.border = b + 'px solid ' + o.bd;
+  const T = text(d, words, { size:o.size, color:o.color, cx:0, cy:0, max:o.max }), W = o.w || T.w + 2*(o.px ?? 36), H = o.h || T.h + 2*(o.py ?? 12);
+  T.d.style.left = (W - T.w)/2 - b + 'px'; T.d.style.top = (H - T.h)/2 - b + 'px';
+  const x = o.cx != null ? o.cx - W/2 : (o.right != null ? o.right - W : o.left), y = o.cy != null ? o.cy - H/2 : o.top;
+  Object.assign(d.style, px({ left:x, top:y, width:W, height:H })); return { d, T, ws:T.ws, x, y, w:W, h:H, b }; }
+const pop = (n, t, s=.78, e='back.out(1.7)') => { show(n, t); tl.fromTo(n, { scale:s }, { scale:1, duration:.24, ease:e, immediateRender:false }, t); return n; };
+const sx = (n, t, d=.16, o='0% 50%') => { show(n, t); tl.fromTo(n, { scaleX:0 }, { scaleX:1, duration:d, ease:'power2.out', transformOrigin:o, immediateRender:false }, t); return n; };
+const sy = (n, t, d=.2, o='50% 100%') => { show(n, t); tl.fromTo(n, { scaleY:0 }, { scaleY:1, duration:d, ease:'power2.out', transformOrigin:o, immediateRender:false }, t); return n; };
+const pulse = (n, t, s=1.16) => tl.fromTo(n, { scale:s }, { scale:1, duration:.26, ease:'power2.out', immediateRender:false }, t);
+const tint = (n, t, c) => tl.to(n, { color:c, duration:.08, ease:'none' }, t);
+const logo = (parent, x, y, w) => { const im = new Image(); im.src = '../../shared/brand/logo-white.png'; Object.assign(im.style, px({ position:'absolute', left:x, top:y, width:w, height:w*525/1200 })); parent.appendChild(im); return im; };
+/* a block of floors: ink slabs + thin columns, one work per bay standing on its slab */
+function bld(p, x, base, bays, floors, bw, fh, o={}){ const sh = o.sh || 14, g = o.g || 9, F = [], cols = [], skip = o.skip || (() => false);
+  if (o.cols !== false) for (let b = 0; b <= bays; b++) cols.push(R(p, x + b*bw - 3, base - floors*fh, 6, floors*fh, C.ink, { zIndex:2 }));
+  for (let f = 0; f < floors; f++){ const top = base - (f+1)*fh, cards = [], bs = [...Array(bays).keys()].filter(b => !skip(f,b)), ids = take(bs.length, tall, o.wide || 0);
+    const slab = o.slabs === false ? null : R(p, x - 10, base - f*fh - sh, bays*bw + 20, sh, C.ink, { zIndex:4 });
+    bs.forEach((b,i) => cards.push(card(p, ids[i], x + b*bw + g, top + g, bw - 2*g, fh - sh - g)));
+    F.push({ slab, cards, top }); }
+  const roof = R(p, x - 10, base - floors*fh - sh, bays*bw + 20, sh, C.ink, { zIndex:4 });
+  return { F, cols, roof, top: base - floors*fh - sh, x, w: bays*bw, base }; }
+function floorIn(B, f, t, ds=.04){ const fl = B.F[f]; if (fl.slab) sx(fl.slab, t); fl.cards.forEach((c,i) => pop(c, t + .06 + i*ds)); }
+const SW = [[0,3.24],[3.04,5.54],[5.2,7.02],[6.7,8.5],[8.2,9.62],[9.44,12.2],[11.86,13.82],[13.6,16.56],[16.56,18.94],[18.56,20.72],[20.72,22.3],[22.28,99]];
+const K = SW.map((_,i) => el(stage,'box',{ width:1080, height:1920, zIndex:30 - i }));
+const OV = el(stage,'box',{ width:1080, height:1920, zIndex:60 });   // transition props above every scene
+
+/* ===== SC1 0–3.24 · crane lowers the first sign, the tower rises floor by floor, boards queue on the jib ===== */
+{ const k = K[0]; R(k, 0, GY, 1080, 160, C.ink, { zIndex:8 });
+  const g = clipG(k, 0, 0, 1080, GY), B = bld(g, X0, GY, 4, 4, 222, 296, { wide:1 });
+  B.cols.forEach(c => { tl.fromTo(c, { scaleY:.5 }, { scaleY:1, duration:1.0, ease:'power1.inOut', transformOrigin:'50% 100%' }, -.2); });
+  [-.28, -.12, .3, .7].forEach((t,f) => { floorIn(B, f, t); if (f > 1) sfx(t, 'ruler_tick', .8); }); sx(B.roof, .9);
+  const cr = grp(k, { zIndex:7 }); R(cr, 1004, 118, 22, GY - 118, C.teal); R(cr, 140, 118, 940, 14, C.teal); R(cr, 1030, 132, 50, 64, C.ink); R(cr, 516, 132, 48, 18, C.ink);
+  const P1 = plate(k, [['بعد'],['شهرين'],['ونص']], { cx:540, cy:300, size:100, color:C.white, bg:C.ink, px:46, py:18, z:9 });
+  R(P1.d, P1.w/2 - 3, -2000, 6, 2000, C.ink);
+  show(P1.d, -.3, 1.36); tl.fromTo(P1.d, { y:-430 }, { y:0, duration:.5, ease:'back.out(1.1)' }, -.3); sfx(.12, 'soft_thump', .9);
+  [[1,.32],[2,.72]].forEach(([i,t]) => { tint(P1.ws[i], t, C.teal); pulse(P1.ws[i], t); });
+  tl.to(P1.d, { y:-560, duration:.24, ease:'power2.in' }, 1.1); sfx(1.1, 'air_whoosh', .7);
+  const mk = (w, top, o) => { const b = plate(k, [[w]], Object.assign({ left:0, top, z:9 }, o)); [.2,.8].forEach(u => R(b.d, b.w*u - 2 - b.b, 132 - top - b.b, 4, top - 132, C.ink)); return b; };
+  const rowA = ['ممكن','بيكون','عندك'].map(w => mk(w, 196, { size:62, color:C.ink, bg:C.white, bd:C.ink, bw:5, px:26, py:6 }));
+  const rowB = ['ملف','أعمال'].map(w => mk(w, 338, { size:108, color:C.ink, bg:C.teal, px:34, py:4 }));
+  const lay = (row, gap) => { let x = 540 + (row.reduce((s,b) => s + b.w, 0) + gap*(row.length - 1))/2; row.forEach(b => { x -= b.w; b.x = x; b.d.style.left = x + 'px'; x -= gap; }); };
+  lay(rowA, 16); lay(rowB, 20);
+  [...rowA, ...rowB].forEach((b,i) => { const t = [1.3, 1.7, 1.98, 2.36, 2.62][i]; show(b.d, t);
+    tl.fromTo(b.d, { x:-(b.x + b.w + 30) }, { x:0, duration:.36, ease:'back.out(0.8)' }, t); sfx(t + .1, 'paper_slide', .7);
+    tl.to(b.d, { x:1200, duration:.26, ease:'power2.in' }, 2.9 + i*.012); });
+  tl.to(g, { y:1720, duration:.3, ease:'power2.in' }, 2.92); tl.to(cr, { x:1000, duration:.3, ease:'power2.in' }, 2.92); sfx(2.94, 'heavy_whoosh', .8);
+}
+/* ===== SC2 3.04–5.54 · three towers rise out of the ground, the billboard rides the tallest ===== */
+{ const k = K[1]; R(k, 0, GY, 1080, 160, C.ink, { zIndex:8 });
+  const g = clipG(k, 0, 0, 1080, GY), bbT = 120, bbH = 330;
+  const Bs = [[96,5],[400,6],[704,4]].map(([x,fl]) => { const gg = grp(g), B = bld(gg, x, GY, 2, fl, 140, 196, { sh:12, g:7, strict:0 }); B.g = gg; return B; });
+  const M = Bs[1]; [452, 618].forEach(x => R(M.g, x, bbT + bbH, 10, M.top - bbT - bbH, C.ink));
+  R(M.g, 130, bbT, 820, bbH, C.white, { border:'8px solid ' + C.ink, zIndex:5 });
+  text(M.g, [['تستعرض'],['فيه']], { size:104, cx:540, cy:bbT + 104, max:680, z:6 });
+  const L2 = text(M.g, [['مهاراتك'],['كمصمم']], { size:104, cx:540, cy:bbT + 228, max:680, z:6 });
+  [[1,3.06,GY - bbT + 20],[0,3.14,GY - Bs[0].top + 30],[2,3.22,GY - Bs[2].top + 30]].forEach(([i,t,d]) => tl.fromTo(Bs[i].g, { y:d }, { y:0, duration:.38, ease:'power3.out' }, t));
+  sfx(3.1, 'soft_boom', .8);
+  tint(L2.ws[0], 3.84, C.teal); pulse(L2.ws[0], 3.84, 1.14); tint(L2.ws[1], 4.52, C.purple); pulse(L2.ws[1], 4.52, 1.12); sfx(3.84, 'glass_bell', .6);
+  /* T2 · a teal slab presses the scene away from the top */
+  tl.fromTo(k, { clipPath:'inset(0px 0px 0px 0px)' }, { clipPath:'inset(1920px 0px 0px 0px)', duration:.32, ease:'power2.inOut', immediateRender:false }, 5.2);
+  const bar = R(OV, 0, -40, 1080, 34, C.teal); show(bar, 5.2, 5.54); tl.fromTo(bar, { y:0 }, { y:1960, duration:.32, ease:'power2.inOut', immediateRender:false }, 5.2); sfx(5.2, 'heavy_whoosh', .8);
+}
+
+/* ===== SC3 5.2–7.02 · the arcade: twelve arched openings, sign hoisted over a pulley with a counterweight ===== */
+{ const k = K[2]; R(k, 0, GY, 1080, 160, C.ink, { zIndex:8 });
+  R(k, X0, 560, 888, 1200, C.purple); R(k, X0 - 10, 546, 908, 14, C.ink);
+  const ids = [0,1,2].flatMap(() => take(4, tall, 1));
+  for (let r = 0; r < 3; r++) for (let b = 0; b < 4; b++){ const x = X0 + b*222 + 14, y = 560 + r*400 + 17;
+    R(k, x, y, 194, 383, C.white, { borderRadius:'97px 97px 0 0' }); card(k, ids[r*4 + b], x + 8, y + 104, 178, 271); }
+  const cg = clipG(k, 0, 150, 1080, 396, 6);
+  const P = plate(cg, [['مثل'],['اللي'],['تشوفه'],['الآن']], { cx:530, cy:335, size:92, color:C.ink, bg:C.white, bd:C.ink, bw:6, px:36, py:20, max:700 });
+  const cx = P.x + P.w - 64; R(P.d, P.w - 64 - P.b, -700, 6, 700, C.ink);
+  const cw = R(cg, cx + 19, 170, 76, 120, C.teal); R(cw, 35, -700, 6, 700, C.ink);
+  R(k, cx, 120, 60, 60, C.ink, { borderRadius:'50%', zIndex:7 }); R(k, cx + 20, 140, 20, 20, C.teal, { borderRadius:'50%', zIndex:7 });
+  tl.fromTo(P.d, { y:350 }, { y:0, duration:.4, ease:'power3.out' }, 5.36); tl.fromTo(cw, { y:0 }, { y:240, duration:.4, ease:'power3.out' }, 5.36); sfx(5.38, 'soft_swish', .7);
+  tint(P.ws[3], 6.11, C.teal); pulse(P.ws[3], 6.11, 1.2); sfx(6.11, 'glass_bell', .6);
+  /* T3 · two cables drop and lift the whole arcade away */
+  [106, 968].forEach(x => { const c = R(k, x, -1400, 6, 1946, C.ink, { zIndex:9 }); show(c, 6.54); tl.fromTo(c, { y:-700 }, { y:0, duration:.16, ease:'power2.out', immediateRender:false }, 6.54); });
+  tl.to(k, { y:-1990, duration:.3, ease:'power2.in' }, 6.72); sfx(6.72, 'air_whoosh', .8);
+}
+/* ===== SC4 6.7–8.5 · below ground: five piles driven into the soil, words knocked out of the ground, «بداية» hammered in ===== */
+{ const k = K[3], g = grp(k);
+  R(g, 0, 590, 1080, 1330, C.lav); R(g, 0, 560, 1080, 30, C.ink, { zIndex:6 });
+  const cg = clipG(g, 0, 590, 1080, 1330, 5);
+  for (let i = 0; i < 5; i++){ const x = X0 + i*182, pg = grp(cg), ids = take(5, tall), t = 6.86 + i*.12;
+    R(pg, x, 560, 160, 1140, C.ink); el(pg, 'box', { left:x, top:1699, width:160, height:100, background:C.ink, clipPath:'polygon(0 0,100% 0,50% 100%)' });
+    ids.forEach((id,j) => card(pg, id, x + 10, 604 + j*218, 140, 206));
+    tl.fromTo(pg, { y:-1280 }, { y:0, duration:.26, ease:'power2.in' }, t - .26); sfx(t, 'soft_thump', .7); }
+  const tg = clipG(k, 0, 0, 1080, 558, 7), T = text(tg, [['وهذي'],['مجرد']], { size:96, right:984, cy:196 });
+  [[0,6.9],[1,7.28]].forEach(([i,t]) => { show(T.ws[i], t); tl.fromTo(T.ws[i], { y:420 }, { y:0, duration:.36, ease:'back.out(1.5)' }, t); });
+  const P = plate(k, [['بداية']], { cx:330, cy:461, size:130, color:C.ink, bg:C.teal, px:40, py:10, z:8 });
+  const H = R(k, P.x + P.w/2 - 130, P.y - 110, 260, 110, C.ink, { zIndex:8 }); R(H, 105, -1600, 50, 1600, C.ink);
+  show(P.d, 7.74); tl.fromTo(P.d, { y:-110, scale:.8 }, { y:-110, scale:1, duration:.14, ease:'back.out(2)' }, 7.74);
+  show(H, 7.8, 8.5); tl.fromTo(H, { y:-760 }, { y:-110, duration:.12, ease:'power2.in' }, 7.82);
+  tl.to([H, P.d], { y:-50, duration:.06, ease:'power4.out' }, 7.94);
+  tl.to(H, { y:-240, duration:.1, ease:'power2.out' }, 8.0); tl.to(H, { y:-50, duration:.05, ease:'power2.in' }, 8.1);
+  tl.to([H, P.d], { y:0, duration:.06, ease:'power4.out' }, 8.15); tl.to(H, { y:-900, duration:.2, ease:'power2.in' }, 8.24);
+  [7.94, 8.15].forEach(t => { tl.fromTo(g, { y:8 }, { y:0, duration:.12, ease:'power2.out', immediateRender:false }, t); sfx(t, 'soft_boom', .9); });
+  tl.to([tg.cb, P.d, H], { opacity:0, duration:.08, ease:'none' }, 8.18);
+  tl.to(k, { y:1220, duration:.3, ease:'power2.inOut' }, 8.2);   /* T4 · the camera rises back above ground */
+}
+/* ===== SC5 8.2–9.62 · the neighbourhood: nine gabled houses, the title drops from under its own roof ===== */
+{ const k = K[4]; tl.fromTo(k, { y:-1220 }, { y:0, duration:.3, ease:'power2.inOut', immediateRender:false }, 8.2);
+  R(k, 0, 1780, 1080, 30, C.ink, { zIndex:6 }); R(k, 0, 1810, 1080, 110, C.lav);
+  const ids = [0,1,2].flatMap(() => take(3, tall, 1)), rc = [C.ink, C.teal, C.purple];
+  for (let r = 0; r < 3; r++){ const base = 1780 - r*404; if (r) R(k, X0 - 10, base, 908, 6, C.ink);
+    for (let c = 0; c < 3; c++){ const cx = X0 + 148 + c*296;
+      R(k, cx - 128, base - 322, 256, 322, C.white, { border:'5px solid ' + C.ink }); card(k, ids[r*3 + c], cx - 119, base - 313, 238, 308);
+      const rf = el(k, 'box', { left:cx - 146, top:base - 398, width:292, height:78, background:rc[(r + c)%3], clipPath:'polygon(50% 0,100% 100%,0 100%)' }), t = 8.34 + ((2 - r)*3 + c)*.035;
+      show(rf, t); tl.fromTo(rf, { y:-70 }, { y:0, duration:.22, ease:'back.out(2.2)', immediateRender:false }, t); } }
+  sfx(8.4, 'paper_slap', .6);
+  el(k, 'box', { left:150, top:96, width:780, height:124, background:C.ink, clipPath:'polygon(50% 0,100% 100%,0 100%)', zIndex:7 });
+  R(k, 190, 220, 700, 290, C.white, { border:'6px solid ' + C.ink, zIndex:5 });
+  const tg = clipG(k, 196, 226, 688, 278, 6), T = text(tg, [['لنتائج'],['متدربينا', C.purple]], { size:108, cx:540, cy:365, max:600 });
+  [[0,8.26],[1,8.8]].forEach(([i,t]) => { show(T.ws[i], t); tl.fromTo(T.ws[i], { y:-300 }, { y:0, duration:.34, ease:'back.out(1.4)' }, t); sfx(t + .2, 'soft_thump', .6); });
+  tl.to(k, { opacity:0, duration:.12, ease:'none' }, 9.5);   /* T5 · fades while the next structure draws itself */
+}
+
+/* ===== SC6 9.44–12.2 · the big block with an atrium: a lift cab comes down storey by storey and uncovers the name ===== */
+{ const k = K[5], g = grp(k); R(g, 0, GY, 1080, 160, C.ink, { zIndex:8 });
+  const bw = 148, fh = 214, top = GY - 7*fh, ax = X0 + bw, aw = 4*bw, ay = GY - 5*fh, ah = 4*fh, t0 = 9.44;
+  const inA = (f,b) => f >= 1 && f <= 4 && b >= 1 && b <= 4;
+  for (let b = 0; b <= 6; b++){ const x = X0 + b*bw - 3;
+    if (b >= 2 && b <= 4){ sy(R(g, x, GY - fh, 6, fh, C.ink, { zIndex:2 }), t0, .2); sy(R(g, x, top, 6, 2*fh, C.ink, { zIndex:2 }), t0 + .1, .2); }
+    else sy(R(g, x, top, 6, 7*fh, C.ink, { zIndex:2 }), t0, .3); }
+  for (let f = 0; f <= 7; f++){ const y = GY - f*fh - 14, t = t0 + .04 + f*.03;
+    if (f >= 2 && f <= 4){ sx(R(g, X0 - 10, y, bw + 10, 14, C.ink, { zIndex:4 }), t); sx(R(g, X0 + 5*bw, y, bw + 10, 14, C.ink, { zIndex:4 }), t, .16, '100% 50%'); }
+    else sx(R(g, X0 - 10, y, 6*bw + 20, 14, C.ink, { zIndex:4 }), t, .2); }
+  let n = 0; for (let f = 0; f < 7; f++){ const bs = [...Array(6).keys()].filter(b => !inA(f,b)), ids = take(bs.length, tall);
+    bs.forEach((b,i) => pop(card(g, ids[i], X0 + b*bw + 8, GY - (f + 1)*fh + 8, bw - 16, fh - 22), t0 + .14 + (n++)*.016)); }
+  sfx(9.5, 'soft_swish', .7); sfx(9.7, 'typewriter_key', .5);
+  R(g, 440, top - 78, 200, 64, C.ink); R(g, ax + 3, ay, aw - 6, ah - 14, C.lav, { zIndex:1 });
+  [1,2,3].forEach(s => R(g, ax + 3, ay + s*fh - 3, aw - 6, 6, C.track, { zIndex:1 }));
+  const L = [['في معسكر', 80, C.purple], ['المصمم', 122, C.ink], ['المحترف', 122, C.ink]].map(([w,s,c],i) => text(g, w.split(' ').map(x => [x]), { size:s, color:c, cx:540, cy:ay + i*fh + fh/2 - 6, max:500, z:6 }));
+  const cg = clipG(g, ax + 3, ay, aw - 6, ah - 14, 7), cab = R(cg, ax + 18, ay, aw - 36, fh - 26, C.teal); [130, aw - 172].forEach(x => R(cab, x, -1000, 6, 1000, C.ink));
+  const cy = s => s*fh + 6;
+  tl.fromTo(cab, { y:-230 }, { y:cy(0), duration:.14, ease:'power2.out' }, 9.4);
+  [[1,9.56],[2,10.2],[3,10.64]].forEach(([s,t]) => { tl.to(cab, { y:cy(s), duration:.18, ease: s === 3 ? 'back.out(1.3)' : 'power2.inOut' }, t); show(L[s - 1].d, t - .02); sfx(t + .1, 'ui_tick', .8); });
+  const PR = text(cab, [['PRIME']], { size:150, color:C.white, cx:(aw - 36)/2, cy:(fh - 26)/2 }); PR.d.style.direction = 'ltr';
+  show(PR.d, 11.2); tl.fromTo(PR.d, { scale:1.5 }, { scale:1, duration:.2, ease:'power4.out', immediateRender:false }, 11.2);
+  tl.to(cab, { backgroundColor:C.ink, duration:.08, ease:'none' }, 11.2); sfx(11.2, 'soft_boom', .9); sfx(11.24, 'glass_bell', .7);
+  tl.to(k, { x:1150, duration:.34, ease:'power2.inOut' }, 11.86);   /* T6 · tracking shot along the street */
+}
+/* ===== SC7 11.86–13.82 · nine large windows on stilts, the text rolls in as sliding site gates ===== */
+{ const k = K[6]; tl.fromTo(k, { x:-1150 }, { x:0, duration:.34, ease:'power2.inOut', immediateRender:false }, 11.86); sfx(11.86, 'heavy_whoosh', .7);
+  R(k, 0, GY, 1080, 160, C.ink, { zIndex:8 });
+  bld(k, X0, 1392, 3, 3, 296, 404, { wide:1 });
+  for (let b = 0; b <= 3; b++) R(k, X0 + b*296 - 5, 1392, 10, GY - 1392, C.ink, { zIndex:2 });
+  [1582, 1742].forEach(y => R(k, 0, y, 1080, 6, C.ink, { zIndex:3 }));
+  const gate = (words, cy, o, t) => { const G = plate(k, words, Object.assign({ cx:540, cy, z:6 }, o));
+    [.16, .84].forEach(u => { R(G.d, G.w*u - 13, G.h - 8, 26, 26, C.ink, { borderRadius:'50%' }); R(G.d, G.w*u - 5, G.h, 10, 10, C.teal, { borderRadius:'50%' }); });
+    show(G.d, t); tl.fromTo(G.d, { x:1100 }, { x:0, duration:.38, ease:'back.out(0.7)' }, t); sfx(t + .08, 'paper_slide', .8); return G; };
+  const G1 = gate([['بعد'],['أسبوعين']], 1486, { size:112, color:C.white, bg:C.ink, px:50, py:4 }, 11.92);
+  gate([['من'],['التدريب']], 1668, { size:78, color:C.ink, bg:C.teal, px:44, py:6 }, 12.6);
+  tint(G1.ws[1], 12.12, C.teal); pulse(G1.ws[1], 12.14, 1.16); sfx(12.14, 'glass_bell', .6);
+  tl.to(k, { opacity:0, duration:.14, ease:'none' }, 13.68);
+}
+
+/* ===== SC8 13.6–16.56 · T7 a teal scaffold wraps the frame, its empty bays fill up, the text is pulled as site tape ===== */
+{ const k = K[7]; R(k, 0, GY, 1080, 160, C.ink, { zIndex:8 });
+  const bw = 177.6, fh = 262, top = GY - 5*fh;
+  for (let b = 0; b <= 5; b++){ const p = sy(R(OV, X0 + b*bw - 3, top, 6, 5*fh, C.teal), 13.56 + b*.02, .24); p._v.t1 = 16.56; }
+  for (let f = 0; f <= 5; f++){ const l = sx(R(OV, X0 - 10, GY - f*fh - 3, 908, 6, C.teal), 13.62 + f*.025, .2); l._v.t1 = 16.56; }
+  sfx(13.58, 'ruler_tick', .8); sfx(13.7, 'soft_swish', .6);
+  const ft = [13.72, 13.84, 14.08, 14.5, 15.2], cards = [];
+  for (let f = 0; f < 5; f++){ const ids = take(5, tall);
+    for (let b = 0; b < 5; b++){ const x = X0 + b*bw + 9, y = GY - (f + 1)*fh + 9, t = ft[f] + b*.05; cards.push(pop(card(k, ids[b], x, y, bw - 18, fh - 18), t));
+      const br = el(k, 'box', { left:x, top:y, width:bw - 18, height:fh - 18 }); br.innerHTML = `<svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 10 10"><line x1="0" y1="10" x2="10" y2="0" stroke="${C.teal}" stroke-width="5" vector-effect="non-scaling-stroke"/></svg>`; show(br, 13.66, t); }
+    if (f > 1) sfx(ft[f], 'typewriter_key', .6); }
+  [100, 964].forEach(x => R(k, x, 104, 16, top - 104, C.ink, { zIndex:7 }));
+  const tape = (y, h, bg, words, o, steps) => { const W = 848, d = h + 16, c = el(k, 'box', { left:116, top:y, width:W, height:h, background:bg, zIndex:6 });
+    c.innerHTML = `<svg style="position:absolute;left:0;bottom:0" width="${W}" height="14"><defs><pattern id="hz${y}" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="28" fill="${C.white}"/></pattern></defs><rect width="${W}" height="14" fill="url(#hz${y})"/></svg>`;
+    const T = text(c, words, Object.assign({ cx:W/2, cy:(h - 14)/2, max:W - 110 }, o)), rw = el(k, 'box', { left:116 - d/2, top:y - 8, width:d, height:d, zIndex:7 }),
+      roll = R(rw, 0, 0, d, d, C.white, { borderRadius:'50%', border:'12px solid ' + C.ink }), st = { v:W }, n = steps.length;
+    steps.forEach(([t, wi]) => tl.to(st, { v: wi < 0 ? 0 : T.x + T.ws[wi].offsetLeft - 26, duration:.26, ease:'power2.out' }, t));
+    tl.to(roll, { scale:0, duration:.14, ease:'power2.in' }, steps[n - 1][0] + .2);
+    hooks.push(() => { c.style.clipPath = `inset(0px 0px 0px ${st.v}px)`; rw.style.transform = `translateX(${st.v}px)`; });
+    show(rw, steps[0][0], steps[n - 1][0] + .34); show(c, steps[0][0]); sfx(steps[0][0], 'paper_slide', .8); return T; };
+  const T1 = tape(120, 130, C.ink, [['الحق'],['وسجل']], { size:92, color:C.white }, [[13.66,0],[14.04,1],[14.3,-1]]);
+  const T2 = tape(286, 124, C.teal, [['بالمتبقي'],['من'],['المعسكر'],['الآن']], { size:60, color:C.ink }, [[14.44,0],[15.04,1],[15.16,2],[15.76,3],[16.0,-1]]);
+  pulse(T1.ws[0], 13.86, 1.14); pulse(T2.ws[0], 14.62, 1.12); pulse(T2.ws[3], 15.9, 1.2); sfx(15.84, 'glass_bell', .6);
+  /* T8 · shutters come down on every window, cut, and the next scene opens them again */
+  cards.forEach((c,i) => { const s = R(c, 0, 0, 400, 400, C.ink); show(s, 16.3); tl.fromTo(s, { scaleY:0 }, { scaleY:1, duration:.14, ease:'power2.in', transformOrigin:'50% 0%', immediateRender:false }, 16.32 + (24 - i)*.006); });
+  sfx(16.34, 'page_turn', .7);
+}
+/* ===== SC9 16.56–18.94 · the lift goes down, each floor's shutters roll up; the text sits behind two roller shutters ===== */
+{ const k = K[8]; R(k, 0, GY, 1080, 160, C.ink, { zIndex:8 });
+  const B = bld(k, X0, GY, 3, 4, 244, 318, { wide:1 });
+  R(k, 846, 474, 138, GY - 474, C.lav, { border:'6px solid ' + C.ink, zIndex:2 });
+  const sg = clipG(k, 852, 480, 126, GY - 480, 3), cab = R(sg, 858, GY - 3*318 - 172, 114, 150, C.teal); R(cab, 54, -1500, 6, 1500, C.ink);
+  const ot = [16.6, 16.78, 16.96, 17.14];
+  [3,2,1,0].forEach((f,i) => { if (i) tl.to(cab, { y:i*318, duration:.2, ease:'power2.inOut' }, ot[i] - .2);
+    B.F[f].cards.forEach((c,j) => { const s = R(c, 0, 0, 400, 400, C.ink); [1,2,3,4,5,6].forEach(u => R(s, 0, u*44, 400, 4, C.purple));
+      tl.to(s, { scaleY:0, duration:.2, ease:'power2.out', transformOrigin:'50% 0%' }, ot[i] + j*.04); show(s, 0, ot[i] + j*.04 + .2); });
+    sfx(ot[i], 'paper_slide', .6); });
+  const shut = (P, t) => { const s = R(k, P.x, P.y, P.w, P.h, C.ink, { zIndex:7 }); for (let u = 1; u*26 < P.h - 20; u++) R(s, 0, u*26, P.w, 4, C.purple); R(s, P.w/2 - 40, P.h - 16, 80, 8, C.teal);
+    tl.to(s, { scaleY:0, duration:.22, ease:'power2.inOut', transformOrigin:'50% 0%' }, t); show(s, 0, t + .22); };
+  shut(plate(k, [['وكل'],['المحتوى'],['السابق']], { cx:540, cy:186, size:78, color:C.ink, bg:C.white, bd:C.ink, bw:6, px:40, py:12 }), 16.6);
+  const P2 = plate(k, [['متاح'],['لك']], { cx:540, cy:368, size:120, color:C.ink, bg:C.teal, px:60, py:8 }); shut(P2, 17.84);
+  pulse(P2.d, 18.06, 1.06); sfx(17.86, 'glass_bell', .7);
+  /* T9 · a boom pivots from the top-right corner and sweeps the scene away */
+  const bo = { a:0 }, boom = R(OV, 1067, 0, 26, 2400, C.teal, { transformOrigin:'50% 0%' }); show(boom, 18.56, 18.94);
+  tl.to(bo, { a:90, duration:.36, ease:'power2.inOut' }, 18.56); sfx(18.56, 'heavy_whoosh', .8);
+  hooks.push(() => { const r = bo.a*Math.PI/180;
+    k.style.clipPath = bo.a <= 0 ? 'none' : `polygon(1080px 0px, ${1080 - 3000*Math.sin(r)}px ${3000*Math.cos(r)}px, ${bo.a < 29 ? '0px 1920px, ' : ''}0px 0px)`; boom.style.transform = `rotate(${bo.a}deg)`; });
+}
+
+/* ===== SC10 18.56–20.72 · twin towers with a hoist between them; two misaligned words are levelled as the bubble centres ===== */
+{ const k = K[9]; R(k, 0, GY, 1080, 160, C.ink, { zIndex:8 });
+  const Bl = bld(k, X0, GY, 2, 5, 190, 252, { sh:12, g:8, strict:0 }), Br = bld(k, 604, GY, 2, 5, 190, 252, { sh:12, g:8, strict:0 });
+  [506, 566].forEach(x => R(k, x, 488, 8, GY - 488, C.teal, { zIndex:2 })); for (let y = 520; y < GY; y += 42) R(k, 506, y, 68, 4, C.teal, { zIndex:2 });
+  const pf = R(k, 484, GY - 32, 112, 22, C.ink, { zIndex:5 });
+  [18.72, 19.02, 19.32, 19.7, 20.08].forEach((t,f) => { if (f) tl.to(pf, { y:-f*252, duration:.2, ease:'power2.inOut' }, t - .2);
+    [Bl, Br].forEach(B => { tl.to(B.F[f].slab, { backgroundColor:C.teal, duration:.1, ease:'none' }, t); B.F[f].cards.forEach(c => tl.fromTo(c, { scale:1.05 }, { scale:1, duration:.22, ease:'power2.out', immediateRender:false }, t)); }); sfx(t, 'ui_tick', .7); });
+  const T = text(k, [['بمتابعة'],['دقيقة']], { size:108, cx:540, cy:186, color:C.mute });
+  tl.fromTo(T.ws[0], { y:26 }, { y:0, duration:.3, ease:'back.out(2.4)' }, 19.24); tl.fromTo(T.ws[1], { y:-26 }, { y:0, duration:.3, ease:'back.out(2.4)' }, 19.24);
+  tl.to(T.ws, { color:C.ink, duration:.1, ease:'none' }, 19.3); sfx(19.3, 'glass_bell', .6);
+  R(k, 170, 286, 740, 64, C.ink, { borderRadius:32, zIndex:6 }); R(k, 290, 300, 500, 36, C.lav, { borderRadius:18, zIndex:7 });
+  [512, 563].forEach(x => R(k, x, 296, 5, 44, C.ink, { zIndex:8 }));
+  const bub = R(k, 525, 303, 30, 30, C.teal, { borderRadius:'50%', zIndex:8 });
+  tl.fromTo(bub, { x:215 }, { x:-150, duration:.62, ease:'power1.inOut' }, 18.62); tl.to(bub, { x:0, duration:.5, ease:'elastic.out(1,0.5)' }, 19.24);
+  const cg = clipG(k, 0, 350, 1080, 130, 5), P = plate(cg, [['مع'],['المدرب']], { cx:540, cy:412, size:76, color:C.ink, bg:C.teal, px:44, py:6 });
+  show(P.d, 19.64); tl.fromTo(P.d, { y:-125 }, { y:0, duration:.3, ease:'back.out(1.2)' }, 19.64); sfx(19.7, 'paper_slide', .7);
+}
+/* ===== SC11 20.72–22.3 · hard cut: a mast shoots up from the campus roof and the flag is hoisted ===== */
+{ const k = K[10]; R(k, 0, GY, 1080, 160, C.ink, { zIndex:8 });
+  const B = bld(k, X0, GY, 6, 4, 148, 210, { sh:12, g:7, strict:0 });
+  B.F.forEach((fl,f) => fl.cards.forEach((c,b) => tl.fromTo(c, { scale:.86 }, { scale:1, duration:.24, ease:'back.out(1.6)' }, 20.72 + (f*6 + b)*.008)));
+  sy(R(k, 893, 110, 14, 798, C.teal, { zIndex:4 }), 20.72, .22); pop(R(k, 886, 96, 28, 28, C.ink, { borderRadius:'50%', zIndex:5 }), 20.92); sfx(20.72, 'soft_boom', .8);
+  const fl = R(k, 253, 130, 640, 400, C.ink, { zIndex:6 }); text(fl, [['استثمر']], { size:150, color:C.white, cx:320, cy:122, max:520 });
+  const Bt = text(fl, [['في'],['مستقبلك']], { size:128, color:C.white, cx:320, cy:288, max:540 });
+  tl.fromTo(fl, { y:366 }, { y:0, duration:.5, ease:'back.out(1.05)' }, 20.84); sfx(20.86, 'air_whoosh', .7);
+  tint(Bt.ws[1], 21.28, C.teal); pulse(Bt.ws[1], 21.3, 1.12); sfx(21.3, 'glass_bell', .6);
+  /* T11 · the ground rises over the frame and settles at the last scene's level */
+  const cur = R(OV, 0, 0, 1080, 1920, C.ink); show(cur, 22.06, 22.62);
+  tl.fromTo(cur, { y:1920 }, { y:0, duration:.24, ease:'power2.in', immediateRender:false }, 22.06); tl.to(cur, { y:1500, duration:.3, ease:'power3.out' }, 22.32); sfx(22.08, 'heavy_whoosh', .9);
+}
+/* ===== SC12 22.28–end · rooftop billboard: gondola uncovers the discount, a wrecking ball knocks the old price up, offer + CTA ===== */
+{ const k = K[11]; R(k, 0, 1500, 1080, 420, C.ink, { zIndex:8 });
+  const bw = 177.6, fh = 250, cells = [];
+  for (let b = 0; b <= 5; b++) R(k, X0 + b*bw - 3, 1000, 6, 500, C.ink, { zIndex:2 });
+  [0,1,2].forEach(f => R(k, X0 - 10, 1500 - f*fh - 14, 908, 14, C.ink, { zIndex:4 }));
+  [22.3, 24.72, 26.5].forEach((t0, s) => { for (let f = 0; f < 2; f++){ const ids = take(5, tall);
+      for (let b = 0; b < 5; b++){ const i = f*5 + b, t = t0 + i*.03, c = card(k, ids[b], X0 + b*bw + 9, 1500 - (f + 1)*fh + 9, bw - 18, fh - 23);
+        if (s) pop(c, t, .8); if (cells[i]) cells[i]._v ? (cells[i]._v.t1 = t + .05) : show(cells[i], 0, t + .05); cells[i] = c; } }
+    if (s) sfx(t0, 'page_turn', .6); });
+  [250, 816].forEach(x => R(k, x, 700, 14, 286, C.ink, { zIndex:2 }));
+  R(k, 130, 110, 820, 590, C.white, { border:'8px solid ' + C.ink, zIndex:4 });
+  const hg = clipG(k, 138, 118, 804, 574, 5), hw = grp(hg);
+  text(hw, [['بخصم']], { size:160, cx:540, cy:290, color:C.ink }); text(hw, [['البلاك'],['فرايدي']], { size:128, cx:540, cy:490, color:C.purple, max:680 });
+  const gd = R(k, 150, 118, 780, 18, C.teal, { zIndex:6 }), gs = { v:0 }; [14, 760].forEach(x => R(gd, x, -600, 6, 600, C.ink));
+  tl.to(gs, { v:280, duration:.26, ease:'power1.inOut' }, 22.3); tl.to(gs, { v:574, duration:.7, ease:'power1.inOut' }, 22.56);
+  hooks.push(() => { hg.cb.style.clipPath = `inset(0px 0px ${574 - gs.v}px 0px)`; gd.style.transform = `translateY(${gs.v}px)`; });
+  show(gd, 22.28, 23.5); tl.to(gd, { opacity:0, duration:.1, ease:'none' }, 23.4); sfx(22.6, 'soft_swish', .6);
+  tl.to(hw, { scale:.4, duration:.3, ease:'power3.inOut', transformOrigin:'540px 118px' }, 23.6); sx(R(k, 190, 318, 700, 6, C.ink, { zIndex:5 }), 23.82, .2, '50% 50%'); sfx(23.62, 'air_whoosh', .6);
+  const F = text(k, [['من'],['2660'],['إلى']], { size:66, cx:540, cy:378, color:C.mute, z:6 }), S = 2.5;
+  const vc = (F.ws[1].offsetLeft + F.ws[0].offsetLeft + F.ws[0].offsetWidth)/2 - F.w/2;
+  show(F.d, 23.84); tl.fromTo(F.d, { scale:S*.8, x:-vc*S, y:150 }, { scale:S, x:-vc*S, y:150, duration:.2, ease:'back.out(2)' }, 23.84); show(F.ws[2], 24.64); sfx(23.86, 'liquid_bloop', .7);
+  tl.to(F.d, { scale:1, x:0, y:0, duration:.26, ease:'power3.out' }, 24.46);
+  const N1 = text(k, [['1396']], { size:190, cx:0, cy:540, color:C.ink, z:6 }), RL = text(k, [['ريال']], { size:92, cx:0, cy:566, color:C.teal, z:6 });
+  const tw = N1.w + 28 + RL.w, xr = 540 + tw/2; N1.d.style.left = xr - N1.w + 'px'; RL.d.style.left = xr - tw + 'px';
+  [N1, RL].forEach((o,i) => { show(o.d, 24.5 + i*.08); tl.fromTo(o.d, { scale:1.6 }, { scale:1, duration:.2, ease:'power4.out', immediateRender:false }, 24.5 + i*.08); });
+  const bg = el(k, 'box', { left:880, top:-160, width:0, height:0, zIndex:9, transformOrigin:'0px 0px' });
+  R(bg, -3, 0, 6, 640, C.ink); R(bg, -70, 630, 140, 140, C.ink, { borderRadius:'50%' }); R(bg, -22, 678, 44, 44, C.teal, { borderRadius:'50%' });
+  show(bg, 24.1, 25); tl.fromTo(bg, { rotation:-80 }, { rotation:-3, duration:.34, ease:'power2.in', immediateRender:false }, 24.12); tl.to(bg, { rotation:-84, duration:.46, ease:'power2.out' }, 24.46);
+  sfx(24.2, 'air_whoosh', .7); sfx(24.46, 'soft_boom', 1); sfx(24.52, 'glass_bell', .8);
+  const BR = plate(k, [['لمدة'],['يومين'],['فقط']], { cx:540, cy:815, size:66, color:C.white, bg:C.ink, w:552, py:8, z:5 });
+  show(BR.d, 25.2); tl.fromTo(BR.d, { x:-900 }, { x:0, duration:.36, ease:'back.out(1.1)' }, 25.2); sfx(25.44, 'ink_stamp', .8);
+  [BR.x + 18, BR.x + BR.w - 34].forEach(x => pop(R(k, x, 807, 16, 16, C.teal, { borderRadius:'50%', zIndex:6 }), 25.56)); tint(BR.ws[1], 25.62, C.teal); pulse(BR.ws[1], 25.62, 1.14);
+  const CT = plate(k, [['سجل'],['الآن']], { cx:540, cy:1606, size:76, color:C.ink, bg:C.teal, w:520, h:124, r:62, z:9 });
+  show(CT.d, 25.95); tl.fromTo(CT.d, { scale:.6 }, { scale:1, duration:.3, ease:'back.out(2)', immediateRender:false }, 25.95); sfx(25.97, 'liquid_bloop', .9);
+  tl.fromTo(CT.d, { scale:1.06 }, { scale:1, duration:.3, ease:'power2.out', immediateRender:false }, 27.2);
+  const dots = [], PP = 792 + 2*Math.PI*82;
+  for (let i = 0; i < 26; i++){ let s = i*PP/26, x, y;
+    if (s < 396){ x = 342 + s; y = 1524; } else if ((s -= 396) < Math.PI*82){ const a = -Math.PI/2 + s/82; x = 738 + 82*Math.cos(a); y = 1606 + 82*Math.sin(a); }
+    else if ((s -= Math.PI*82) < 396){ x = 738 - s; y = 1688; } else { const a = Math.PI/2 + (s - 396)/82; x = 342 + 82*Math.cos(a); y = 1606 + 82*Math.sin(a); }
+    dots.push(show(R(k, x - 6, y - 6, 12, 12, C.white, { borderRadius:'50%', zIndex:9 }), 26.2 + i*.012)); }
+  hooks.push(t => { const ph = Math.floor(t*9); dots.forEach((d,i) => { d.style.opacity = ((i - ph) % 3 + 3) % 3 === 0 ? 1 : .28; }); });
+  const lg = logo(k, 395, 1712, 290); lg.style.zIndex = 9; show(lg, 22.7); tl.fromTo(lg, { opacity:0, y:18 }, { opacity:1, y:0, duration:.3, ease:'power2.out', immediateRender:false }, 22.7);
+}
+
+
+function render(t){ K.forEach((c,i) => { c.style.display = (t >= SW[i][0] && t < SW[i][1]) ? 'block' : 'none'; }); for (const v of vis) v.node.style.visibility = (t >= v.t0 && t < v.t1) ? 'visible' : 'hidden'; for (const h of hooks) h(t); }
+window.__seek = t => { const u = Math.min(Math.max(t, 0), DUR - .001); tl.time(u + PRE, false); render(u); };
+await Promise.all([...document.images].map(im => im.decode().catch(e => console.error('img fail', im.src))));
+tl.time(DUR + PRE + .9, false); tl.time(0, false);
+window.__used = used; window.__ban = BAN; window.__seek(0); window.__ready = true;
+})();
+</script></body></html>
